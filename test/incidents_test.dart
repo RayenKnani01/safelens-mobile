@@ -211,6 +211,16 @@ void main() {
     expect(VoiceLanguageX.parse(null), VoiceLanguage.fr);
   });
 
+  test('retry asks for a new transcription of a note that failed', () async {
+    final api = FakeApi()
+      ..aiStatuses = ['done']
+      ..transcriptStatus = 'unavailable';
+    final repo = IncidentsRepository(api);
+    final d = draft();
+    await repo.analyze(d, pollEvery: fast);
+    expect(api.calls.where((c) => c.endsWith('/transcribe')), isNotEmpty);
+  });
+
   test('when the AI is down, analyze returns and the form stays manual', () async {
     final api = FakeApi()..aiFails = true;
     final i = await IncidentsRepository(api).analyze(draft(), pollEvery: fast);

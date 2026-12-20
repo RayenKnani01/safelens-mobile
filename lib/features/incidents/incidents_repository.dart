@@ -167,6 +167,7 @@ class IncidentsRepository {
     await syncMedia(d, onStep: onStep);
     if (d.audioPath != null) {
       onStep?.call(SubmitStep.transcribing);
+      await _retryFailedTranscripts(incident.id);
       await _waitForTranscript(incident.id, transcriptWait, pollEvery);
     }
     onStep?.call(SubmitStep.analyzing);
@@ -177,6 +178,18 @@ class IncidentsRepository {
       incident = await get(incident.id); // IA indisponible : le formulaire reste manuel
     }
     return incident;
+  }
+
+  /// « Réessayer » après une panne du service IA : relance la transcription des notes en échec.
+  Future<void> _retryFailedTranscripts(String id) async {
+    final i = await get(id);
+    for (final a in i.audios.where((a) => a.transcriptStatus == 'failed' || a.transcriptStatus == 'unavailable')) {
+      try {
+        await api.post('/incidents/$id/media/${a.id}/transcribe', null);
+      } on ApiException {
+        // toujours indisponible : l'analyse le dira
+      }
+    }
   }
 
   /// Envoi au superviseur avec les valeurs du formulaire.
