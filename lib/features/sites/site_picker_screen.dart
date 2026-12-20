@@ -179,10 +179,10 @@ class _SitePickerScreenState extends State<SitePickerScreen> with TickerProvider
         onTap: (_, __) => setState(() => _selected = null),
       ),
       children: [
+        // Tuiles OpenStreetMap : gratuites, sans clé (attribution obligatoire).
         TileLayer(
-          urlTemplate: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
-          subdomains: const ['a', 'b', 'c', 'd'],
-          retinaMode: RetinaMode.isHighDensity(context),
+          urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+          maxNativeZoom: 19,
           userAgentPackageName: 'tn.etap.safelens_mobile',
         ),
         MarkerLayer(markers: [
@@ -202,7 +202,7 @@ class _SitePickerScreenState extends State<SitePickerScreen> with TickerProvider
         ]),
         const RichAttributionWidget(
           alignment: AttributionAlignment.bottomLeft,
-          attributions: [TextSourceAttribution('OpenStreetMap'), TextSourceAttribution('CARTO')],
+          attributions: [TextSourceAttribution('OpenStreetMap contributors')],
         ),
       ],
     );
