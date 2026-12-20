@@ -9,6 +9,7 @@ Map<String, dynamic> incidentJson({
   List<Map<String, dynamic>> media = const [],
   List<String> allowed = const ['submitted'],
   String description = '',
+  Map<String, dynamic>? aiDraft,
 }) =>
     {
       'id': 'i1',
@@ -29,6 +30,7 @@ Map<String, dynamic> incidentJson({
       ],
       'allowedTransitions': [for (final a in allowed) {'to': a, 'commentRequired': false}],
       'canEdit': status == 'draft' || status == 'returned',
+      if (aiDraft != null) 'aiDraft': aiDraft,
     };
 
 /// Faux client : enregistre les appels, renvoie des réponses scénarisées.
@@ -41,6 +43,28 @@ class FakeApi extends ApiClient {
   String? failOnUploadOf;
   String description = '';
   String status = 'draft';
+  List<String> aiStatuses = []; // statut renvoyé à chaque lecture après la demande IA
+  bool aiRequested = false;
+  bool aiFails = false;
+  Map<String, dynamic>? accepted;
+
+  Map<String, dynamic>? get _aiDraft {
+    if (!aiRequested) return {'status': 'none'};
+    final st = aiStatuses.length > 1 ? aiStatuses.removeAt(0) : aiStatuses.first;
+    return {
+      'status': st,
+      'detectionRan': true,
+      'detections': [{'mediaId': 'p1', 'label': 'no_helmet', 'confidence': 0.8, 'box': [0, 0, 1, 1]}],
+      'proposal': st == 'done'
+          ? {'title': 'Ouvrier sans casque', 'description': 'Proposé', 'type': 'ppe', 'probability': 3, 'consequence': 4,
+             'hazards': ['Chute d’objets'], 'actions': ['Porter le casque'], 'questions': ['Y a-t-il un blessé ?']}
+          : null,
+      'suggestedSeverity': st == 'done' ? 'high' : null,
+      'riskScore': 12,
+      'riskReason': 'Probabilité 3 × conséquence 4 = 12',
+      'accepted': accepted != null,
+    };
+  }
 
   List<Map<String, dynamic>> get _media => [
         {'id': 'm1', 'kind': 'audio', 'url': '/incidents/i1/media/m1',
@@ -51,6 +75,11 @@ class FakeApi extends ApiClient {
   Future<Map<String, dynamic>> post(String path, Object? body) async {
     calls.add('POST $path');
     if (path.endsWith('/transitions')) status = (body as Map)['to'] as String;
+    if (path.endsWith('/ai-draft')) {
+      if (aiFails) throw ApiException('Service IA indisponible', statusCode: 503);
+      aiRequested = true;
+    }
+    if (path.endsWith('/ai-draft/accept')) accepted = Map<String, dynamic>.from(body as Map);
     return incidentJson(status: status, description: description);
   }
 
@@ -58,7 +87,7 @@ class FakeApi extends ApiClient {
   Future<Map<String, dynamic>> get(String path) async {
     calls.add('GET $path');
     if (pollsBeforeDone-- <= 0 && transcriptStatus == 'pending') transcriptStatus = 'done';
-    return incidentJson(status: status, media: _media, description: description);
+    return incidentJson(status: status, media: _media, description: description, aiDraft: _aiDraft);
   }
 
   @override
@@ -126,11 +155,46 @@ void main() {
       SubmitStep.transcribing, SubmitStep.sending, SubmitStep.done]);
   });
 
-  test('keeps a typed description and skips waiting for the transcript', () async {
+  test('keeps a typed description (never overwritten by the transcript)', () async {
     final api = FakeApi();
-    await IncidentsRepository(api).submit(draft(description: 'Écrit à la main'), onStep: (_) {});
+    final d = draft(description: 'Écrit à la main');
+    await IncidentsRepository(api).submit(d, onStep: (_) {});
     expect(api.calls.any((c) => c.startsWith('PATCH')), isFalse);
-    expect(api.calls.any((c) => c.startsWith('GET')), isFalse);
+    expect(d.description, 'Écrit à la main');
+  });
+
+  test('prepare asks the AI and waits until the draft is ready', () async {
+    final api = FakeApi()..aiStatuses = ['pending', 'pending', 'done'];
+    final steps = <SubmitStep>[];
+    final i = await IncidentsRepository(api).prepare(draft(), onStep: steps.add, pollEvery: Duration.zero);
+    expect(steps.last, SubmitStep.analyzing);
+    expect(api.calls, contains('POST /incidents/i1/ai-draft'));
+    expect(i.aiDraft.isReady, isTrue);
+    expect(i.aiDraft.title, 'Ouvrier sans casque');
+    expect(i.aiDraft.suggestedSeverity, Severity.high);
+    expect(i.aiDraft.questions, ['Y a-t-il un blessé ?']);
+    expect(i.aiDraft.detectionSummary, ['Sans casque']);
+  });
+
+  test('finalize sends only what the inspector accepted, then submits', () async {
+    final api = FakeApi()..aiStatuses = ['done'];
+    final repo = IncidentsRepository(api);
+    final d = draft();
+    final i = await repo.prepare(d, onStep: (_) {}, pollEvery: Duration.zero);
+    final sent = await repo.finalize(i, d, onStep: (_) {},
+        accepted: const AcceptedFields(title: 'Titre corrigé', description: 'Desc', type: IncidentType.ppe, severity: Severity.critical));
+    expect(api.accepted, {'title': 'Titre corrigé', 'description': 'Desc', 'type': 'ppe', 'severity': 'critical'});
+    expect(api.calls.indexOf('POST /incidents/i1/ai-draft/accept'), lessThan(api.calls.indexOf('POST /incidents/i1/transitions')));
+    expect(sent.status, IncidentStatus.submitted);
+    expect(api.calls.any((c) => c.startsWith('PATCH')), isFalse); // pas d'écrasement par la transcription
+  });
+
+  test('when the AI is down, prepare continues and the draft is not ready', () async {
+    final api = FakeApi()..aiFails = true;
+    final i = await IncidentsRepository(api).prepare(draft(), onStep: (_) {}, pollEvery: Duration.zero);
+    expect(i.aiDraft.isReady, isFalse);
+    final sent = await IncidentsRepository(api).finalize(i, draft(), onStep: (_) {});
+    expect(sent.status, IncidentStatus.submitted);
   });
 
   test('sends without text when transcription is unavailable', () async {

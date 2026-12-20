@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../core/theme.dart';
+import 'ai_review_screen.dart';
 import 'incident.dart';
 import 'incidents_repository.dart';
 import 'widgets/voice_recorder.dart';
@@ -110,12 +111,18 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
       _busy = true;
       _error = null;
     });
+    void step(SubmitStep s) => mounted ? setState(() => _step = s) : null;
     try {
-      final incident = await widget.repository.submit(
-        _draft,
-        uploaded: _uploaded,
-        onStep: (s) => mounted ? setState(() => _step = s) : null,
-      );
+      final prepared = await widget.repository.prepare(_draft, uploaded: _uploaded, onStep: step);
+      AcceptedFields? accepted;
+      if (prepared.aiDraft.isReady && mounted) {
+        accepted = await Navigator.push<AcceptedFields>(
+          context,
+          MaterialPageRoute(builder: (_) => AiReviewScreen(incident: prepared)),
+        );
+        if (accepted == null) return; // retour arrière : le brouillon reste, rien n'est envoyé
+      }
+      final incident = await widget.repository.finalize(prepared, _draft, accepted: accepted, onStep: step);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${incident.reference} envoyé au superviseur')));
       Navigator.pop(context, incident);
@@ -131,6 +138,7 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
         SubmitStep.uploadingPhotos => 'Envoi des photos…',
         SubmitStep.uploadingAudio => 'Envoi de la note vocale…',
         SubmitStep.transcribing => 'Transcription de la note…',
+        SubmitStep.analyzing => 'Analyse par l’IA…',
         SubmitStep.sending => 'Envoi au superviseur…',
         _ => 'Envoi…',
       };

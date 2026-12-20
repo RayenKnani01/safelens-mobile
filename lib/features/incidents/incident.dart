@@ -135,6 +135,79 @@ class MediaItem {
   bool get isPhoto => kind == 'photo';
 }
 
+/// Proposition de l'IA (détection + rapport LLM), à valider par l'inspecteur.
+class AiDraft {
+  const AiDraft({
+    required this.status,
+    this.error,
+    this.detectionRan = false,
+    this.detectedLabels = const [],
+    this.title,
+    this.description,
+    this.type,
+    this.hazards = const [],
+    this.actions = const [],
+    this.questions = const [],
+    this.suggestedSeverity,
+    this.riskScore,
+    this.riskReason,
+    this.accepted = false,
+  });
+
+  factory AiDraft.fromJson(Map<String, dynamic>? j) {
+    if (j == null) return const AiDraft(status: 'none');
+    final p = j['proposal'] as Map<String, dynamic>?;
+    List<String> strings(Object? v) => ((v as List?) ?? const []).map((e) => '$e').toList();
+    final labels = ((j['detections'] as List?) ?? const []).map((d) => (d as Map)['label'] as String).toList();
+    return AiDraft(
+      status: (j['status'] as String?) ?? 'none',
+      error: j['error'] as String?,
+      detectionRan: (j['detectionRan'] as bool?) ?? false,
+      detectedLabels: labels,
+      title: p?['title'] as String?,
+      description: p?['description'] as String?,
+      type: p == null ? null : IncidentTypeX.parse(p['type'] as String?),
+      hazards: strings(p?['hazards']),
+      actions: strings(p?['actions']),
+      questions: strings(p?['questions']),
+      suggestedSeverity: j['suggestedSeverity'] == null ? null : SeverityX.parse(j['suggestedSeverity'] as String?),
+      riskScore: (j['riskScore'] as num?)?.toInt(),
+      riskReason: j['riskReason'] as String?,
+      accepted: (j['accepted'] as bool?) ?? false,
+    );
+  }
+
+  final String status; // none | pending | done | failed | unavailable
+  final String? error;
+  final bool detectionRan;
+  final List<String> detectedLabels;
+  final String? title;
+  final String? description;
+  final IncidentType? type;
+  final List<String> hazards;
+  final List<String> actions;
+  final List<String> questions;
+  final Severity? suggestedSeverity;
+  final int? riskScore;
+  final String? riskReason;
+  final bool accepted;
+
+  bool get isReady => status == 'done' && title != null;
+
+  /// Libellés lisibles des objets détectés, avec leur nombre.
+  List<String> get detectionSummary {
+    const names = {
+      'person': 'Personne', 'helmet': 'Casque', 'no_helmet': 'Sans casque', 'vest': 'Gilet',
+      'no_vest': 'Sans gilet', 'fire': 'Flammes', 'smoke': 'Fumée', 'spill': 'Déversement',
+    };
+    final counts = <String, int>{};
+    for (final l in detectedLabels) {
+      counts[l] = (counts[l] ?? 0) + 1;
+    }
+    return [for (final e in counts.entries) '${names[e.key] ?? e.key}${e.value > 1 ? ' ×${e.value}' : ''}'];
+  }
+}
+
 class HistoryEntry {
   const HistoryEntry({required this.at, required this.by, required this.to, this.comment});
 
@@ -166,6 +239,7 @@ class Incident {
     required this.history,
     required this.allowedTransitions,
     required this.canEdit,
+    this.aiDraft = const AiDraft(status: 'none'),
     this.lat,
     this.lng,
   });
@@ -190,6 +264,7 @@ class Incident {
           .map((t) => IncidentStatusX.parse((t as Map<String, dynamic>)['to'] as String?))
           .toList(),
       canEdit: (j['canEdit'] as bool?) ?? false,
+      aiDraft: AiDraft.fromJson(j['aiDraft'] as Map<String, dynamic>?),
     );
   }
 
@@ -208,6 +283,10 @@ class Incident {
   final List<HistoryEntry> history;
   final List<IncidentStatus> allowedTransitions;
   final bool canEdit;
+  final AiDraft aiDraft;
+
+  /// Texte de la note vocale, s'il est disponible.
+  String get transcript => audios.where((a) => a.transcriptStatus == 'done').map((a) => a.transcriptText).join(' ').trim();
 
   List<MediaItem> get photos => media.where((m) => m.isPhoto).toList();
   List<MediaItem> get audios => media.where((m) => !m.isPhoto).toList();
