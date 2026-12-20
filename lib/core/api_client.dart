@@ -52,10 +52,12 @@ class ApiClient {
   Future<Map<String, dynamic>> delete(String path) => _send(() => dio.delete(path));
 
   /// Envoi d'un fichier (champ multipart « file »).
-  Future<Map<String, dynamic>> upload(String path, String filePath, {required String filename, required String contentType}) {
+  Future<Map<String, dynamic>> upload(String path, String filePath,
+      {required String filename, required String contentType, Map<String, String> fields = const {}}) {
     return _send(() async => dio.post(
           path,
           data: FormData.fromMap({
+            ...fields,
             'file': await MultipartFile.fromFile(filePath, filename: filename, contentType: DioMediaType.parse(contentType)),
           }),
           options: Options(sendTimeout: const Duration(minutes: 2), receiveTimeout: const Duration(minutes: 2)),

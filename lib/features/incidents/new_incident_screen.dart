@@ -18,12 +18,14 @@ class NewIncidentScreen extends StatefulWidget {
   const NewIncidentScreen({
     super.key,
     required this.repository,
+    this.languagePrefs,
     this.picker,
     this.locate = true,
     this.pollEvery = const Duration(seconds: 2),
   });
 
   final IncidentsRepository repository;
+  final VoiceLanguagePrefs? languagePrefs;
   final ImagePicker? picker;
 
   /// false dans les tests (pas de GPS).
@@ -38,6 +40,7 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
   final _formKey = GlobalKey<FormState>();
   final _draft = IncidentDraft(clientUuid: const Uuid().v4());
   late final ImagePicker _picker = widget.picker ?? ImagePicker();
+  late final VoiceLanguagePrefs _languagePrefs = widget.languagePrefs ?? VoiceLanguagePrefs();
 
   final _title = TextEditingController();
   final _place = TextEditingController();
@@ -69,6 +72,9 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
     for (final c in [_title, _description]) {
       c.addListener(() => setState(() {})); // met à jour le badge « IA »
     }
+    _languagePrefs.read().then((l) {
+      if (mounted && _draft.audioPath == null) setState(() => _draft.voiceLanguage = l);
+    });
     if (widget.locate) {
       _locate();
     } else {
@@ -163,6 +169,13 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
         ]),
       ),
     );
+  }
+
+  void _setVoiceLanguage(VoiceLanguage l) {
+    if (l == _draft.voiceLanguage) return;
+    setState(() => _draft.voiceLanguage = l);
+    _languagePrefs.write(l);
+    if (_draft.audioPath != null) _scheduleAnalysis(); // nouvelle transcription dans la bonne langue
   }
 
   // ---------- analyse IA ----------
@@ -325,6 +338,21 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
               ),
               const SizedBox(height: 20),
               _section('Note vocale'),
+              Row(children: [
+                const Text('Langue parlée', style: TextStyle(color: SafeLensColors.muted, fontSize: 13)),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: SegmentedButton<VoiceLanguage>(
+                    key: const Key('voice-language'),
+                    segments: [for (final l in VoiceLanguage.values) ButtonSegment(value: l, label: Text(l.label))],
+                    selected: {_draft.voiceLanguage},
+                    showSelectedIcon: false,
+                    style: const ButtonStyle(visualDensity: VisualDensity.compact),
+                    onSelectionChanged: _busy ? null : (s) => _setVoiceLanguage(s.first),
+                  ),
+                ),
+              ]),
+              const SizedBox(height: 8),
               VoiceRecorder(onChanged: (p) {
                 _draft.audioPath = p;
                 _scheduleAnalysis();

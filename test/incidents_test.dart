@@ -103,8 +103,9 @@ class FakeApi extends ApiClient {
   }
 
   @override
-  Future<Map<String, dynamic>> upload(String path, String filePath, {required String filename, required String contentType}) async {
-    calls.add('UPLOAD $filename $contentType');
+  Future<Map<String, dynamic>> upload(String path, String filePath,
+      {required String filename, required String contentType, Map<String, String> fields = const {}}) async {
+    calls.add('UPLOAD $filename $contentType${fields.isEmpty ? '' : ' $fields'}');
     if (failOnUploadOf == filePath) throw ApiException('Réseau coupé');
     return {'id': 'm${++uploads}'};
   }
@@ -170,7 +171,7 @@ void main() {
     final i = await IncidentsRepository(api).analyze(d, onStep: steps.add, pollEvery: fast);
     expect(d.incidentId, 'i1');
     expect(api.calls.where((c) => c.startsWith('UPLOAD')).toList(),
-        ['UPLOAD a.jpg image/jpeg', 'UPLOAD b.png image/png', 'UPLOAD note.m4a audio/mp4']);
+        ['UPLOAD a.jpg image/jpeg', 'UPLOAD b.png image/png', 'UPLOAD note.m4a audio/mp4 {language: fr}']);
     expect(steps, [SubmitStep.creating, SubmitStep.uploadingPhotos, SubmitStep.uploadingPhotos,
       SubmitStep.uploadingAudio, SubmitStep.transcribing, SubmitStep.analyzing]);
     expect(i.aiDraft.isReady, isTrue);
@@ -193,7 +194,21 @@ void main() {
     expect(api.created, 1);
     expect(api.calls, contains('DELETE /incidents/i1/media/m1'));
     expect(api.calls.where((c) => c.startsWith('UPLOAD')).toList(), ['UPLOAD c.jpg image/jpeg']);
-    expect(d.uploaded.keys, unorderedEquals(['/tmp/b.png', '/tmp/note.m4a', '/tmp/c.jpg']));
+    expect(d.uploaded.keys, unorderedEquals(['/tmp/b.png', '/tmp/note.m4a#fr', '/tmp/c.jpg']));
+  });
+
+  test('changing the spoken language sends the note again for a new transcription', () async {
+    final api = FakeApi()..aiStatuses = ['done'];
+    final repo = IncidentsRepository(api);
+    final d = draft();
+    await repo.analyze(d, pollEvery: fast);
+    api.calls.clear();
+    d.voiceLanguage = VoiceLanguage.ar;
+    await repo.analyze(d, pollEvery: fast);
+    expect(api.calls, contains('DELETE /incidents/i1/media/m3'));
+    expect(api.calls.where((c) => c.startsWith('UPLOAD')).toList(), ['UPLOAD note.m4a audio/mp4 {language: ar}']);
+    expect(VoiceLanguageX.parse('ar'), VoiceLanguage.ar);
+    expect(VoiceLanguageX.parse(null), VoiceLanguage.fr);
   });
 
   test('when the AI is down, analyze returns and the form stays manual', () async {
@@ -243,7 +258,7 @@ void main() {
     api.failOnUploadOf = null;
     api.calls.clear();
     await repo.send(d, onStep: (_) {}, pollEvery: fast);
-    expect(api.calls.where((c) => c.startsWith('UPLOAD')).toList(), ['UPLOAD b.png image/png', 'UPLOAD note.m4a audio/mp4']);
+    expect(api.calls.where((c) => c.startsWith('UPLOAD')).toList(), ['UPLOAD b.png image/png', 'UPLOAD note.m4a audio/mp4 {language: fr}']);
     expect(api.created, 1);
   });
 }

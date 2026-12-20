@@ -1,5 +1,45 @@
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+
 import '../../core/api_client.dart';
 import 'incident.dart';
+
+/// Langue parlée dans la note vocale : indiquée à Whisper pour une transcription fiable.
+enum VoiceLanguage { ar, fr, en }
+
+extension VoiceLanguageX on VoiceLanguage {
+  String get api => name;
+
+  String get label => switch (this) {
+        VoiceLanguage.ar => 'العربية',
+        VoiceLanguage.fr => 'Français',
+        VoiceLanguage.en => 'English',
+      };
+
+  static VoiceLanguage parse(String? v) =>
+      VoiceLanguage.values.firstWhere((l) => l.name == v, orElse: () => VoiceLanguage.fr);
+}
+
+/// Mémorise la dernière langue choisie par l'inspecteur.
+class VoiceLanguagePrefs {
+  VoiceLanguagePrefs([FlutterSecureStorage? storage]) : _storage = storage ?? const FlutterSecureStorage();
+
+  static const _key = 'safelens.voiceLanguage';
+  final FlutterSecureStorage _storage;
+
+  Future<VoiceLanguage> read() async {
+    try {
+      return VoiceLanguageX.parse(await _storage.read(key: _key));
+    } catch (_) {
+      return VoiceLanguage.fr;
+    }
+  }
+
+  Future<void> write(VoiceLanguage l) async {
+    try {
+      await _storage.write(key: _key, value: l.api);
+    } catch (_) {}
+  }
+}
 
 /// Brouillon saisi sur le téléphone avant envoi.
 /// Titre, type et gravité peuvent rester vides : l'IA les propose, l'inspecteur décide.
@@ -17,6 +57,10 @@ class IncidentDraft {
   final DateTime occurredAt = DateTime.now();
   final List<String> photoPaths = [];
   String? audioPath;
+  VoiceLanguage voiceLanguage = VoiceLanguage.fr;
+
+  /// Clé d'envoi de la note : changer de langue renvoie la note pour une nouvelle transcription.
+  String? get audioKey => audioPath == null ? null : '$audioPath#${voiceLanguage.api}';
 
   /// Rempli après la création côté serveur.
   String? incidentId;
@@ -78,7 +122,7 @@ class IncidentsRepository {
   /// Envoie les photos et la note qui ne le sont pas encore, retire celles supprimées sur le téléphone.
   Future<void> syncMedia(IncidentDraft d, {void Function(SubmitStep step)? onStep}) async {
     final id = d.incidentId!;
-    final wanted = {...d.photoPaths, if (d.audioPath != null) d.audioPath!};
+    final wanted = {...d.photoPaths, if (d.audioKey != null) d.audioKey!};
     for (final gone in d.uploaded.keys.where((p) => !wanted.contains(p)).toList()) {
       try {
         await api.delete('/incidents/$id/media/${d.uploaded[gone]}');
@@ -94,11 +138,12 @@ class IncidentsRepository {
           filename: path.split(RegExp(r'[\\/]')).last, contentType: _imageType(path));
       d.uploaded[path] = '${m['id']}';
     }
-    final audio = d.audioPath;
-    if (audio != null && !d.uploaded.containsKey(audio)) {
+    final audio = d.audioPath, key = d.audioKey;
+    if (audio != null && key != null && !d.uploaded.containsKey(key)) {
       onStep?.call(SubmitStep.uploadingAudio);
-      final m = await api.upload('/incidents/$id/media', audio, filename: 'note.m4a', contentType: 'audio/mp4');
-      d.uploaded[audio] = '${m['id']}';
+      final m = await api.upload('/incidents/$id/media', audio,
+          filename: 'note.m4a', contentType: 'audio/mp4', fields: {'language': d.voiceLanguage.api});
+      d.uploaded[key] = '${m['id']}';
     }
   }
 
