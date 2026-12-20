@@ -170,6 +170,10 @@ class AiDraft {
     this.riskReason,
     this.riskJustification,
     this.analyzedMedia = const [],
+    this.place,
+    this.missingFields = const [],
+    this.suggestedSiteId,
+    this.suggestedSiteName,
     this.accepted = false,
   });
 
@@ -194,6 +198,10 @@ class AiDraft {
       riskReason: j['riskReason'] as String?,
       riskJustification: (p?['risk_justification'] as String?)?.trim().isEmpty ?? true ? null : (p!['risk_justification'] as String).trim(),
       analyzedMedia: strings(j['analyzedMedia']),
+      place: (p?['place'] as String?)?.trim().isEmpty ?? true ? null : (p!['place'] as String).trim(),
+      missingFields: strings(j['missingFields']),
+      suggestedSiteId: j['suggestedSiteId'] as String?,
+      suggestedSiteName: j['suggestedSiteName'] as String?,
       accepted: (j['accepted'] as bool?) ?? false,
     );
   }
@@ -214,6 +222,16 @@ class AiDraft {
   /// Pourquoi l'IA a donné ces notes de probabilité et de conséquence.
   final String? riskJustification;
   final List<String> analyzedMedia;
+
+  /// Lieu cité dans la note.
+  final String? place;
+
+  /// Champs que la note ne permet pas de remplir : type, place, severity, description, site.
+  final List<String> missingFields;
+
+  /// Site reconnu dans la note (« El Borma »…).
+  final String? suggestedSiteId;
+  final String? suggestedSiteName;
   final bool accepted;
 
   bool get isReady => status == 'done' && title != null;

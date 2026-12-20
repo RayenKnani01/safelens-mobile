@@ -78,4 +78,27 @@ void main() {
     await settle(t);
     expect(find.text('Ajoutez une note vocale.'), findsOneWidget);
   });
+
+  testWidgets('lists the fields the note did not cover', (t) async {
+    await t.pumpWidget(host(AiPanel(
+      hasMedia: true, analyzing: false, step: null, error: null,
+      draft: ready(), answers: const {}, toComplete: const ['Lieu', 'Site'],
+    )));
+    await t.pump(const Duration(seconds: 1));
+    expect(find.byKey(const Key('ai-to-complete')), findsOneWidget);
+    expect(find.textContaining('Lieu, Site'), findsOneWidget);
+  });
+
+  test('reads the place, the missing fields and the recognised site', () {
+    final d = AiDraft.fromJson({
+      'status': 'ready',
+      'proposal': {'place': 'Derrick 2'},
+      'missingFields': ['type', 'site'],
+      'suggestedSiteId': 's1',
+      'suggestedSiteName': 'Champ d’El Borma',
+    });
+    expect(d.place, 'Derrick 2');
+    expect(d.missingFields, ['type', 'site']);
+    expect(d.suggestedSiteName, 'Champ d’El Borma');
+  });
 }

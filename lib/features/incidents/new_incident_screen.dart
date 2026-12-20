@@ -53,6 +53,17 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
   Site? _site;
   bool _siteSuggested = false;
 
+  /// Champs que l'inspecteur a modifiés lui-même après la proposition de l'IA.
+  final Set<String> _touched = {};
+
+  static const _fieldLabels = {
+    'type': 'Type',
+    'severity': 'Gravité',
+    'place': 'Lieu',
+    'description': 'Description',
+    'site': 'Site',
+  };
+
   final _title = TextEditingController();
   final _place = TextEditingController();
   final _description = TextEditingController();
@@ -80,8 +91,8 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
   @override
   void initState() {
     super.initState();
-    for (final c in [_title, _description]) {
-      c.addListener(() => setState(() {})); // met à jour le badge « IA »
+    for (final c in [_title, _description, _place]) {
+      c.addListener(() => setState(() {})); // met à jour le badge « IA » et les champs à compléter
     }
     _languagePrefs.read().then((l) {
       if (mounted && _draft.audioPath == null) setState(() => _draft.voiceLanguage = l);
@@ -111,9 +122,29 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
       'description' => _description.text == v,
       'type' => _type == v,
       'severity' => _severity == v,
+      'place' => _place.text == v,
+      'site' => _site?.id == v,
       _ => false,
     };
   }
+
+  /// Champs que la note n'a pas permis de remplir et que l'inspecteur n'a pas encore complétés.
+  List<String> get _toComplete {
+    final missing = _aiDraft?.isReady ?? false ? _aiDraft!.missingFields : const <String>[];
+    return [
+      for (final f in missing)
+        if (switch (f) {
+          'type' || 'severity' => !_touched.contains(f),
+          'place' => _place.text.trim().isEmpty,
+          'description' => _description.text.trim().isEmpty,
+          'site' => _site == null,
+          _ => false,
+        })
+          f,
+    ];
+  }
+
+  bool _mustComplete(String f) => _toComplete.contains(f);
 
   // ---------- position ----------
 
@@ -285,6 +316,11 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
 
     text('title', _title, ai.title);
     text('description', _description, ai.description);
+    text('place', _place, ai.place);
+    final siteId = ai.suggestedSiteId;
+    if (siteId != null && (_site == null || _siteSuggested || _isAi('site'))) {
+      _applySite(siteId, ai.suggestedSiteName);
+    }
     if (ai.type != null && (_type == null || _isAi('type'))) {
       changed |= _type != ai.type;
       _type = ai.type;
@@ -299,6 +335,21 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
       _answers.putIfAbsent(q, TextEditingController.new);
     }
     return changed;
+  }
+
+  /// Site reconnu dans la note : on retrouve sa fiche (type, distance) dans la liste des sites.
+  Future<void> _applySite(String id, String? name) async {
+    Site? s;
+    try {
+      s = (await _sites.list(lat: _draft.lat, lng: _draft.lng)).where((x) => x.id == id).firstOrNull;
+    } catch (_) {}
+    s ??= name == null ? null : Site(id: id, name: name, kind: SiteKind.field);
+    if (s == null || !mounted) return;
+    setState(() {
+      _site = s;
+      _siteSuggested = false;
+      _ai['site'] = id;
+    });
   }
 
   // ---------- envoi ----------
@@ -337,9 +388,16 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
         }
       }
       if (!_formKey.currentState!.validate()) return;
+      final todo = _toComplete;
+      if (todo.isNotEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('À compléter (absent de la note) : ${todo.map((f) => _fieldLabels[f]).join(', ')}'),
+        ));
+        return;
+      }
       _copyFormToDraft();
       _draft.description = _finalDescription;
-      final aiFields = ['title', 'description', 'type', 'severity'].where(_isAi).toList();
+      final aiFields = ['title', 'description', 'type', 'severity', 'place', 'site'].where(_isAi).toList();
       final incident = await widget.repository.send(_draft, aiFields: aiFields, onStep: step, pollEvery: widget.pollEvery);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${incident.reference} envoyé au superviseur')));
@@ -420,11 +478,20 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
                 error: _aiError,
                 draft: _aiDraft,
                 answers: _answers,
+                toComplete: [for (final f in _toComplete) _fieldLabels[f]!],
                 onRetry: _busy ? null : _scheduleAnalysis,
               ),
               const SizedBox(height: 22),
               _section('Site', Icons.map_rounded, SafeLensColors.teal),
-              _SiteField(site: _site, suggested: _siteSuggested, onTap: _busy ? null : _pickSite),
+              _ToComplete(
+                on: _mustComplete('site'),
+                child: _SiteField(
+                  site: _site,
+                  suggested: _siteSuggested,
+                  fromAi: _isAi('site'),
+                  onTap: _busy ? null : _pickSite,
+                ),
+              ),
               const SizedBox(height: 22),
               _section('Détails', Icons.edit_note_rounded, SafeLensColors.violet),
               AppCard(
@@ -447,7 +514,9 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
                     ),
                   ),
                   const SizedBox(height: 6),
-                  _AiGlow(
+                  _ToComplete(
+                    on: _mustComplete('type'),
+                    child: _AiGlow(
                     on: _isAi('type'),
                     child: DropdownButtonFormField<IncidentType>(
                       key: ValueKey('type-$_type'),
@@ -463,8 +532,12 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
                         for (final t in IncidentType.values)
                           DropdownMenuItem(value: t, child: Row(children: [Icon(t.icon, size: 20), const SizedBox(width: 10), Text(t.label)])),
                       ],
-                      onChanged: (t) => setState(() => _type = t),
+                      onChanged: (t) => setState(() {
+                        _type = t;
+                        _touched.add('type');
+                      }),
                     ),
+                  ),
                   ),
                   const SizedBox(height: 18),
                   Row(children: [
@@ -477,22 +550,39 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
                       child: Text(_aiDraft!.riskReason!, style: const TextStyle(color: SafeLensColors.muted, fontSize: 12.5)),
                     ),
                   const SizedBox(height: 10),
-                  _SeverityPicker(
-                    key: const Key('severity'),
-                    value: _severity ?? Severity.medium,
-                    onChanged: (s) => setState(() => _severity = s),
+                  _ToComplete(
+                    on: _mustComplete('severity'),
+                    child: _SeverityPicker(
+                      key: const Key('severity'),
+                      value: _severity ?? Severity.medium,
+                      onChanged: (s) => setState(() {
+                        _severity = s;
+                        _touched.add('severity');
+                      }),
+                    ),
                   ),
                   const SizedBox(height: 18),
-                  TextFormField(
-                    controller: _place,
-                    decoration: const InputDecoration(
-                      labelText: 'Lieu',
-                      hintText: 'Zone, unité, équipement',
-                      prefixIcon: Icon(Icons.place_outlined),
+                  _ToComplete(
+                    on: _mustComplete('place'),
+                    child: _AiGlow(
+                      on: _isAi('place'),
+                      child: TextFormField(
+                        key: const Key('place'),
+                        controller: _place,
+                        decoration: InputDecoration(
+                          labelText: 'Lieu',
+                          hintText: 'Zone, unité, équipement',
+                          prefixIcon: const Icon(Icons.place_outlined),
+                          suffixIcon: _isAi('place') ? const AiBadge() : null,
+                          suffixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
+                        ),
+                      ),
                     ),
                   ),
                   const SizedBox(height: 14),
-                  _AiGlow(
+                  _ToComplete(
+                    on: _mustComplete('description'),
+                    child: _AiGlow(
                     on: _isAi('description'),
                     child: TextFormField(
                       key: const Key('description'),
@@ -507,6 +597,7 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
                       minLines: 3,
                       maxLines: 8,
                     ),
+                  ),
                   ),
                   const SizedBox(height: 12),
                   Row(children: [
@@ -556,10 +647,11 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
 
 /// Champ « Site » : ouvre la carte des sites pétroliers.
 class _SiteField extends StatelessWidget {
-  const _SiteField({required this.site, required this.suggested, this.onTap});
+  const _SiteField({required this.site, required this.suggested, this.fromAi = false, this.onTap});
 
   final Site? site;
   final bool suggested;
+  final bool fromAi;
   final VoidCallback? onTap;
 
   @override
@@ -595,17 +687,59 @@ class _SiteField extends StatelessWidget {
             Text(
               s == null
                   ? 'Champ, plateforme, terminal…'
-                  : [if (suggested) 'Suggéré d’après votre position', s.kind.label, if (s.distanceLabel != null) s.distanceLabel!]
-                      .join(' · '),
-              style: TextStyle(color: suggested ? SafeLensColors.violet : SafeLensColors.muted, fontSize: 12.5,
-                  fontWeight: suggested ? FontWeight.w600 : FontWeight.w400),
+                  : [
+                      if (fromAi) 'Reconnu dans votre note' else if (suggested) 'Suggéré d’après votre position',
+                      s.kind.label,
+                      if (s.distanceLabel != null) s.distanceLabel!,
+                    ].join(' · '),
+              style: TextStyle(color: suggested || fromAi ? SafeLensColors.violet : SafeLensColors.muted, fontSize: 12.5,
+                  fontWeight: suggested || fromAi ? FontWeight.w600 : FontWeight.w400),
             ),
           ]),
         ),
+        if (fromAi) const AiBadge(),
         const Icon(Icons.chevron_right_rounded, color: SafeLensColors.muted),
       ]),
     );
   }
+}
+
+/// Cadre ambre autour d'un champ que l'IA n'a pas pu remplir : l'inspecteur doit le compléter.
+class _ToComplete extends StatelessWidget {
+  const _ToComplete({required this.on, required this.child});
+
+  final bool on;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => AnimatedContainer(
+        duration: const Duration(milliseconds: 300),
+        padding: EdgeInsets.all(on ? 6 : 0),
+        decoration: BoxDecoration(
+          color: on ? SafeLensColors.softAmber : Colors.transparent,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: on ? SafeLensColors.amber : Colors.transparent, width: 1.5),
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          child,
+          AnimatedSize(
+            duration: const Duration(milliseconds: 250),
+            child: on
+                ? const Padding(
+                    padding: EdgeInsets.fromLTRB(6, 6, 6, 2),
+                    child: Row(children: [
+                      Icon(Icons.edit_note_rounded, size: 16, color: Color(0xFF9A6200)),
+                      SizedBox(width: 6),
+                      Expanded(
+                        child: Text('Pas trouvé dans votre note : à compléter',
+                            style: TextStyle(color: Color(0xFF9A6200), fontSize: 12.5, fontWeight: FontWeight.w600)),
+                      ),
+                    ]),
+                  )
+                : const SizedBox(width: double.infinity),
+          ),
+        ]),
+      );
 }
 
 /// Halo violet autour d'un champ rempli par l'IA.

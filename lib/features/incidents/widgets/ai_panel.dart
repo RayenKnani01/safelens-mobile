@@ -39,6 +39,7 @@ class AiPanel extends StatelessWidget {
     required this.error,
     required this.draft,
     required this.answers,
+    this.toComplete = const [],
     this.onRetry,
   });
 
@@ -48,6 +49,9 @@ class AiPanel extends StatelessWidget {
   final String? error;
   final AiDraft? draft;
   final Map<String, TextEditingController> answers;
+
+  /// Champs que la note n'a pas permis de remplir (libellés), encore vides.
+  final List<String> toComplete;
   final VoidCallback? onRetry;
 
   String get _stepLabel => switch (step) {
@@ -96,6 +100,22 @@ class AiPanel extends StatelessWidget {
         icon: Icons.check_circle_outline,
         text: 'Les champs marqués « IA » ont été complétés : vérifiez-les et corrigez si besoin.',
       ));
+      if (toComplete.isNotEmpty) {
+        children.add(Container(
+          key: const Key('ai-to-complete'),
+          margin: const EdgeInsets.only(top: 10),
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(color: SafeLensColors.softAmber, borderRadius: BorderRadius.circular(14)),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Icon(Icons.edit_note_rounded, size: 18, color: Color(0xFF9A6200)),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text('Pas dans votre note, à compléter : ${toComplete.join(', ')}',
+                  style: const TextStyle(color: Color(0xFF9A6200), fontWeight: FontWeight.w600, fontSize: 13)),
+            ),
+          ]),
+        ));
+      }
     }
 
     if (ai != null && ai.isReady) {
