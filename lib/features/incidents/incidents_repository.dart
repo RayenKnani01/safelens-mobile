@@ -52,6 +52,8 @@ class IncidentDraft {
   IncidentType? type;
   Severity? severity;
   String place = '';
+  /// Site pétrolier choisi (carte), facultatif.
+  String? siteId;
   double? lat;
   double? lng;
   final DateTime occurredAt = DateTime.now();
@@ -74,6 +76,7 @@ class IncidentDraft {
         if (type != null) 'type': type!.api,
         if (severity != null) 'severity': severity!.api,
         if (place.trim().isNotEmpty) 'place': place.trim(),
+        if (siteId != null) 'siteId': siteId,
         if (lat != null && lng != null) 'location': {'lat': lat, 'lng': lng},
         'occurredAt': occurredAt.toUtc().toIso8601String(),
         'clientUuid': clientUuid,
@@ -86,6 +89,7 @@ class IncidentDraft {
         'type': (type ?? IncidentType.other).api,
         'severity': (severity ?? Severity.medium).api,
         if (place.trim().isNotEmpty) 'place': place.trim(),
+        if (siteId != null) 'siteId': siteId,
       };
 
   bool get hasMedia => photoPaths.isNotEmpty || audioPath != null;

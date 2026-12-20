@@ -45,6 +45,17 @@ class ApiClient {
 
   Future<Map<String, dynamic>> get(String path) => _send(() => dio.get(path));
 
+  /// GET d'une liste JSON (ex. /sites).
+  Future<List<dynamic>> getList(String path) async {
+    try {
+      final res = await dio.get<dynamic>(path);
+      final data = res.data;
+      return data is List ? data : const [];
+    } on DioException catch (e) {
+      throw _toApiException(e);
+    }
+  }
+
   Future<Map<String, dynamic>> post(String path, Object? body) => _send(() => dio.post(path, data: body));
 
   Future<Map<String, dynamic>> patch(String path, Object? body) => _send(() => dio.patch(path, data: body));

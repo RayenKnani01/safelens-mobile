@@ -193,6 +193,22 @@ class _IncidentDetailScreenState extends State<IncidentDetailScreen> {
                 _Fact(icon: i.type.icon, label: 'Type', value: i.type.label, color: SafeLensColors.orange),
               ]),
               const SizedBox(height: 10),
+              if (i.siteName != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: AppCard(
+                    child: Row(children: [
+                      const SoftIcon(Icons.oil_barrel_rounded, color: SafeLensColors.orange, background: SafeLensColors.softOrange),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          const Text('Site', style: TextStyle(color: SafeLensColors.muted, fontSize: 11.5)),
+                          Text(i.siteName!, style: const TextStyle(fontWeight: FontWeight.w700)),
+                        ]),
+                      ),
+                    ]),
+                  ),
+                ),
               if (i.place.isNotEmpty || i.lat != null)
                 AppCard(
                   child: Row(children: [

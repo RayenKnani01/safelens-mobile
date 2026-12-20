@@ -266,6 +266,8 @@ class Incident {
     this.aiDraft = const AiDraft(status: 'none'),
     this.lat,
     this.lng,
+    this.siteId,
+    this.siteName,
   });
 
   factory Incident.fromJson(Map<String, dynamic> j) {
@@ -279,6 +281,8 @@ class Incident {
       severity: SeverityX.parse(j['severity'] as String?),
       status: IncidentStatusX.parse(j['status'] as String?),
       place: (j['place'] as String?) ?? '',
+      siteId: j['siteId'] as String?,
+      siteName: j['siteName'] as String?,
       occurredAt: DateTime.parse(j['occurredAt'] as String).toLocal(),
       lat: (loc?['lat'] as num?)?.toDouble(),
       lng: (loc?['lng'] as num?)?.toDouble(),
@@ -299,6 +303,8 @@ class Incident {
   final IncidentType type;
   final Severity severity;
   final IncidentStatus status;
+  final String? siteId;
+  final String? siteName;
   final String place;
   final DateTime occurredAt;
   final double? lat;

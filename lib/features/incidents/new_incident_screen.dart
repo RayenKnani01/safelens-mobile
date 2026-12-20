@@ -9,6 +9,8 @@ import 'package:uuid/uuid.dart';
 
 import '../../core/theme.dart';
 import '../../core/ui.dart';
+import '../sites/site.dart';
+import '../sites/site_picker_screen.dart';
 import 'incident.dart';
 import 'incidents_repository.dart';
 import 'widgets/ai_panel.dart';
@@ -21,6 +23,7 @@ class NewIncidentScreen extends StatefulWidget {
     super.key,
     required this.repository,
     this.languagePrefs,
+    this.sites,
     this.picker,
     this.locate = true,
     this.pollEvery = const Duration(seconds: 2),
@@ -28,6 +31,7 @@ class NewIncidentScreen extends StatefulWidget {
 
   final IncidentsRepository repository;
   final VoiceLanguagePrefs? languagePrefs;
+  final SitesRepository? sites;
   final ImagePicker? picker;
 
   /// false dans les tests (pas de GPS).
@@ -43,6 +47,11 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
   final _draft = IncidentDraft(clientUuid: const Uuid().v4());
   late final ImagePicker _picker = widget.picker ?? ImagePicker();
   late final VoiceLanguagePrefs _languagePrefs = widget.languagePrefs ?? VoiceLanguagePrefs();
+  late final SitesRepository _sites = widget.sites ?? SitesRepository(widget.repository.api);
+
+  /// Site choisi ; [_siteSuggested] = proposé d'après le GPS, pas encore confirmé.
+  Site? _site;
+  bool _siteSuggested = false;
 
   final _title = TextEditingController();
   final _place = TextEditingController();
@@ -125,11 +134,45 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
       );
       _draft.lat = pos.latitude;
       _draft.lng = pos.longitude;
+      _suggestSite();
       if (mounted) {
         setState(() => _gps = '${pos.latitude.toStringAsFixed(5)}, ${pos.longitude.toStringAsFixed(5)} (±${pos.accuracy.round()} m)');
       }
     } catch (_) {
       if (mounted) setState(() => _gps = 'Position indisponible (facultatif)');
+    }
+  }
+
+  // ---------- site ----------
+
+  /// Propose le site le plus proche (moins de 30 km) tant que l'inspecteur n'en a pas choisi.
+  Future<void> _suggestSite() async {
+    try {
+      final list = await _sites.list(lat: _draft.lat, lng: _draft.lng);
+      final near = list.where((s) => (s.distanceKm ?? 1e9) <= 30).firstOrNull;
+      if (mounted && near != null && _site == null) {
+        setState(() {
+          _site = near;
+          _siteSuggested = true;
+        });
+      }
+    } catch (_) {
+      // hors ligne : l'inspecteur choisira sur la carte
+    }
+  }
+
+  Future<void> _pickSite() async {
+    final s = await Navigator.push<Site>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => SitePickerScreen(repository: _sites, lat: _draft.lat, lng: _draft.lng, selectedId: _site?.id),
+      ),
+    );
+    if (s != null && mounted) {
+      setState(() {
+        _site = s;
+        _siteSuggested = false;
+      });
     }
   }
 
@@ -188,7 +231,8 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
       ..place = _place.text
       ..description = _description.text
       ..type = _type
-      ..severity = _severity;
+      ..severity = _severity
+      ..siteId = _site?.id;
   }
 
   void _scheduleAnalysis() {
@@ -379,6 +423,9 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
                 onRetry: _busy ? null : _scheduleAnalysis,
               ),
               const SizedBox(height: 22),
+              _section('Site', Icons.map_rounded, SafeLensColors.teal),
+              _SiteField(site: _site, suggested: _siteSuggested, onTap: _busy ? null : _pickSite),
+              const SizedBox(height: 22),
               _section('Détails', Icons.edit_note_rounded, SafeLensColors.violet),
               AppCard(
                 padding: const EdgeInsets.fromLTRB(14, 16, 14, 16),
@@ -505,6 +552,60 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
           if (trailing != null) Text(trailing, style: const TextStyle(color: SafeLensColors.muted, fontSize: 12.5, fontWeight: FontWeight.w600)),
         ]),
       );
+}
+
+/// Champ « Site » : ouvre la carte des sites pétroliers.
+class _SiteField extends StatelessWidget {
+  const _SiteField({required this.site, required this.suggested, this.onTap});
+
+  final Site? site;
+  final bool suggested;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = site;
+    return AppCard(
+      key: const Key('site-field'),
+      onTap: onTap,
+      padding: const EdgeInsets.all(12),
+      child: Row(children: [
+        Container(
+          width: 64,
+          height: 64,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Color(0xFFDDF4FF), Color(0xFFE9E4FF)],
+            ),
+          ),
+          child: Stack(alignment: Alignment.center, children: [
+            Icon(Icons.map_outlined, size: 40, color: SafeLensColors.sky.withValues(alpha: 0.35)),
+            Icon(s?.kind.icon ?? Icons.add_location_alt_rounded, color: s?.kind.color ?? SafeLensColors.violet, size: 26),
+          ]),
+        ),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(s?.name ?? 'Choisir sur la carte',
+                maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+            const SizedBox(height: 2),
+            Text(
+              s == null
+                  ? 'Champ, plateforme, terminal…'
+                  : [if (suggested) 'Suggéré d’après votre position', s.kind.label, if (s.distanceLabel != null) s.distanceLabel!]
+                      .join(' · '),
+              style: TextStyle(color: suggested ? SafeLensColors.violet : SafeLensColors.muted, fontSize: 12.5,
+                  fontWeight: suggested ? FontWeight.w600 : FontWeight.w400),
+            ),
+          ]),
+        ),
+        const Icon(Icons.chevron_right_rounded, color: SafeLensColors.muted),
+      ]),
+    );
+  }
 }
 
 /// Halo violet autour d'un champ rempli par l'IA.
