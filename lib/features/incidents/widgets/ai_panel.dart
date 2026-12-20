@@ -81,7 +81,7 @@ class AiPanel extends StatelessWidget {
     } else if (ai != null && !ai.isReady && ai.status != 'pending') {
       children.add(_Retry(
         text: ai.status == 'unavailable'
-            ? 'IA indisponible pour le moment : remplissez le formulaire, il sera envoyé normalement.'
+            ? (ai.error ?? 'IA indisponible pour le moment : remplissez le formulaire, il sera envoyé normalement.')
             : 'L’analyse n’a pas abouti : remplissez le formulaire, ou réessayez.',
         onRetry: onRetry,
       ));

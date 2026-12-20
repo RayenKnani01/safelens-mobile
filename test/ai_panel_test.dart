@@ -63,4 +63,12 @@ void main() {
     await t.tap(find.byKey(const Key('ai-retry')));
     expect(retried, isTrue);
   });
+
+  testWidgets('explains when there is nothing for the AI to work with', (t) async {
+    await t.pumpWidget(host(AiPanel(
+      hasMedia: true, analyzing: false, step: null, error: null, answers: const {},
+      draft: AiDraft.fromJson({'status': 'unavailable', 'error': 'Ajoutez une note vocale.'}),
+    )));
+    expect(find.text('Ajoutez une note vocale.'), findsOneWidget);
+  });
 }
