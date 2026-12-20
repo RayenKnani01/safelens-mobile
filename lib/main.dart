@@ -9,6 +9,8 @@ import 'features/home/home_screen.dart';
 import 'features/incidents/incidents_repository.dart';
 
 void main() {
+  // Doit précéder tout appel à un plugin (stockage sécurisé, etc.).
+  WidgetsFlutterBinding.ensureInitialized();
   final api = ApiClient(tokens: TokenStorage());
   final auth = AuthController(api)..restore();
   runApp(SafeLensApp(auth: auth, repository: IncidentsRepository(api)));

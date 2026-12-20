@@ -36,4 +36,19 @@ void main() {
     expect(u.firstName, 'Sami');
     expect(u.role, Role.supervisor);
   });
+
+  test('startup never stays on the splash screen when token storage fails', () async {
+    final auth = AuthController(ApiClient(tokens: _BrokenStorage()));
+    await auth.restore();
+    expect(auth.status, AuthStatus.unauthenticated);
+  });
 }
+
+class _BrokenStorage extends TokenStorage {
+  @override
+  Future<String?> read() async => throw Exception('keystore illisible');
+
+  @override
+  Future<void> clear() async {}
+}
+
