@@ -47,6 +47,28 @@ class ApiClient {
 
   Future<Map<String, dynamic>> post(String path, Object? body) => _send(() => dio.post(path, data: body));
 
+  Future<Map<String, dynamic>> patch(String path, Object? body) => _send(() => dio.patch(path, data: body));
+
+  /// Envoi d'un fichier (champ multipart « file »).
+  Future<Map<String, dynamic>> upload(String path, String filePath, {required String filename, required String contentType}) {
+    return _send(() async => dio.post(
+          path,
+          data: FormData.fromMap({
+            'file': await MultipartFile.fromFile(filePath, filename: filename, contentType: DioMediaType.parse(contentType)),
+          }),
+          options: Options(sendTimeout: const Duration(minutes: 2), receiveTimeout: const Duration(minutes: 2)),
+        ));
+  }
+
+  /// URL absolue d'un chemin d'API (pour afficher les photos).
+  String absolute(String path) => '${dio.options.baseUrl}$path';
+
+  /// En-têtes d'authentification (pour Image.network).
+  Future<Map<String, String>> authHeaders() async {
+    final token = await tokens.read();
+    return token == null ? {} : {'Authorization': 'Bearer $token'};
+  }
+
   Future<Map<String, dynamic>> _send(Future<Response<dynamic>> Function() call) async {
     try {
       final res = await call();
