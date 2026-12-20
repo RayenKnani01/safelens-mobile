@@ -2,14 +2,15 @@ import '../../core/api_client.dart';
 import 'incident.dart';
 
 /// Brouillon saisi sur le téléphone avant envoi.
+/// Titre, type et gravité peuvent rester vides : l'IA les propose, l'inspecteur décide.
 class IncidentDraft {
   IncidentDraft({required this.clientUuid});
 
   final String clientUuid;
   String title = '';
   String description = '';
-  IncidentType type = IncidentType.other;
-  Severity severity = Severity.medium;
+  IncidentType? type;
+  Severity? severity;
   String place = '';
   double? lat;
   double? lng;
@@ -17,32 +18,36 @@ class IncidentDraft {
   final List<String> photoPaths = [];
   String? audioPath;
 
-  Map<String, dynamic> toJson() => {
-        'title': title.trim(),
-        if (description.trim().isNotEmpty) 'description': description.trim(),
-        'type': type.api,
-        'severity': severity.api,
+  /// Rempli après la création côté serveur.
+  String? incidentId;
+
+  /// Fichiers déjà envoyés : chemin local → id du média sur le serveur.
+  final Map<String, String> uploaded = {};
+
+  /// Création du brouillon serveur : seulement ce qui est déjà connu.
+  Map<String, dynamic> toCreateJson() => {
+        if (title.trim().isNotEmpty) 'title': title.trim(),
+        if (type != null) 'type': type!.api,
+        if (severity != null) 'severity': severity!.api,
         if (place.trim().isNotEmpty) 'place': place.trim(),
         if (lat != null && lng != null) 'location': {'lat': lat, 'lng': lng},
         'occurredAt': occurredAt.toUtc().toIso8601String(),
         'clientUuid': clientUuid,
       };
+
+  /// Valeurs finales envoyées au moment de l'envoi.
+  Map<String, dynamic> toFieldsJson() => {
+        'title': title.trim(),
+        'description': description.trim(),
+        'type': (type ?? IncidentType.other).api,
+        'severity': (severity ?? Severity.medium).api,
+        if (place.trim().isNotEmpty) 'place': place.trim(),
+      };
+
+  bool get hasMedia => photoPaths.isNotEmpty || audioPath != null;
 }
 
 enum SubmitStep { creating, uploadingPhotos, uploadingAudio, transcribing, analyzing, sending, done }
-
-/// Champs retenus par l'inspecteur après relecture de la proposition de l'IA.
-class AcceptedFields {
-  const AcceptedFields({required this.title, required this.description, required this.type, required this.severity});
-
-  final String title;
-  final String description;
-  final IncidentType type;
-  final Severity severity;
-
-  Map<String, dynamic> toJson() =>
-      {'title': title.trim(), 'description': description.trim(), 'type': type.api, 'severity': severity.api};
-}
 
 class IncidentsRepository {
   IncidentsRepository(this.api);
@@ -62,86 +67,101 @@ class IncidentsRepository {
   Future<Incident> update(String id, Map<String, dynamic> fields) async =>
       Incident.fromJson(await api.patch('/incidents/$id', fields));
 
-  /// Étape 1 : brouillon → fichiers → transcription → proposition de l'IA.
-  /// Peut être relancée après une erreur : le même clientUuid retrouve le brouillon,
-  /// et les fichiers déjà envoyés (dans [uploaded]) ne sont pas renvoyés.
-  /// L'incident renvoyé porte la proposition dans [Incident.aiDraft] (prête ou non).
-  Future<Incident> prepare(
-    IncidentDraft draft, {
-    required void Function(SubmitStep step) onStep,
-    Set<String>? uploaded,
-    bool useAi = true,
+  /// Crée le brouillon côté serveur une seule fois (le clientUuid évite les doublons).
+  Future<Incident> ensureCreated(IncidentDraft d) async {
+    if (d.incidentId != null) return get(d.incidentId!);
+    final i = Incident.fromJson(await api.post('/incidents', d.toCreateJson()));
+    d.incidentId = i.id;
+    return i;
+  }
+
+  /// Envoie les photos et la note qui ne le sont pas encore, retire celles supprimées sur le téléphone.
+  Future<void> syncMedia(IncidentDraft d, {void Function(SubmitStep step)? onStep}) async {
+    final id = d.incidentId!;
+    final wanted = {...d.photoPaths, if (d.audioPath != null) d.audioPath!};
+    for (final gone in d.uploaded.keys.where((p) => !wanted.contains(p)).toList()) {
+      try {
+        await api.delete('/incidents/$id/media/${d.uploaded[gone]}');
+      } on ApiException catch (e) {
+        if (e.statusCode != 404) rethrow;
+      }
+      d.uploaded.remove(gone);
+    }
+    for (final path in d.photoPaths) {
+      if (d.uploaded.containsKey(path)) continue;
+      onStep?.call(SubmitStep.uploadingPhotos);
+      final m = await api.upload('/incidents/$id/media', path,
+          filename: path.split(RegExp(r'[\\/]')).last, contentType: _imageType(path));
+      d.uploaded[path] = '${m['id']}';
+    }
+    final audio = d.audioPath;
+    if (audio != null && !d.uploaded.containsKey(audio)) {
+      onStep?.call(SubmitStep.uploadingAudio);
+      final m = await api.upload('/incidents/$id/media', audio, filename: 'note.m4a', contentType: 'audio/mp4');
+      d.uploaded[audio] = '${m['id']}';
+    }
+  }
+
+  /// Analyse en arrière-plan pendant que l'inspecteur remplit le formulaire :
+  /// brouillon → fichiers → transcription → proposition de l'IA.
+  /// L'incident renvoyé porte la proposition dans [Incident.aiDraft] (prête, indisponible ou en échec).
+  Future<Incident> analyze(
+    IncidentDraft d, {
+    void Function(SubmitStep step)? onStep,
     Duration transcriptWait = const Duration(seconds: 45),
     Duration aiWait = const Duration(seconds: 150),
     Duration pollEvery = const Duration(seconds: 2),
   }) async {
-    final done = uploaded ?? <String>{};
-    onStep(SubmitStep.creating);
-    var incident = Incident.fromJson(await api.post('/incidents', draft.toJson()));
-    if (!incident.canEdit) return incident; // déjà envoyé (renvoi hors ligne)
-
-    onStep(SubmitStep.uploadingPhotos);
-    for (final path in draft.photoPaths) {
-      if (done.contains(path)) continue;
-      await api.upload('/incidents/${incident.id}/media', path,
-          filename: path.split(RegExp(r'[\\/]')).last, contentType: _imageType(path));
-      done.add(path);
-    }
-    final audio = draft.audioPath;
-    if (audio != null && !done.contains(audio)) {
-      onStep(SubmitStep.uploadingAudio);
-      await api.upload('/incidents/${incident.id}/media', audio, filename: 'note.m4a', contentType: 'audio/mp4');
-      done.add(audio);
-    }
-    if (audio != null) {
-      onStep(SubmitStep.transcribing);
+    onStep?.call(SubmitStep.creating);
+    var incident = await ensureCreated(d);
+    if (!incident.canEdit) return incident;
+    await syncMedia(d, onStep: onStep);
+    if (d.audioPath != null) {
+      onStep?.call(SubmitStep.transcribing);
       await _waitForTranscript(incident.id, transcriptWait, pollEvery);
     }
-
-    if (useAi && (draft.photoPaths.isNotEmpty || audio != null)) {
-      onStep(SubmitStep.analyzing);
-      try {
-        await api.post('/incidents/${incident.id}/ai-draft', null);
-        incident = await _waitForAi(incident.id, aiWait, pollEvery);
-      } on ApiException {
-        incident = await get(incident.id); // IA indisponible : on continue sans
-      }
-    } else {
-      incident = await get(incident.id);
+    onStep?.call(SubmitStep.analyzing);
+    try {
+      await api.post('/incidents/${incident.id}/ai-draft', null);
+      incident = await _waitForAi(incident.id, aiWait, pollEvery);
+    } on ApiException {
+      incident = await get(incident.id); // IA indisponible : le formulaire reste manuel
     }
     return incident;
   }
 
-  /// Étape 2 : applique les champs validés (ou, sans IA, la transcription) puis envoie.
-  Future<Incident> finalize(
-    Incident incident,
-    IncidentDraft draft, {
-    AcceptedFields? accepted,
+  /// Envoi au superviseur avec les valeurs du formulaire.
+  /// [aiFields] : champs gardés tels que l'IA les a proposés (traçabilité côté serveur).
+  /// Sans description ni IA, la transcription de la note sert de description.
+  Future<Incident> send(
+    IncidentDraft d, {
+    List<String> aiFields = const [],
     required void Function(SubmitStep step) onStep,
+    Duration transcriptWait = const Duration(seconds: 45),
+    Duration pollEvery = const Duration(seconds: 2),
   }) async {
+    onStep(SubmitStep.creating);
+    var incident = await ensureCreated(d);
     if (incident.canEdit) {
-      if (accepted != null) {
-        await api.post('/incidents/${incident.id}/ai-draft/accept', accepted.toJson());
-      } else if (draft.description.trim().isEmpty && incident.transcript.isNotEmpty) {
-        await update(incident.id, {'description': incident.transcript});
-        draft.description = incident.transcript;
+      await syncMedia(d, onStep: onStep);
+      if (d.audioPath != null && d.description.trim().isEmpty) {
+        onStep(SubmitStep.transcribing);
+        final text = await _waitForTranscript(incident.id, transcriptWait, pollEvery);
+        if (text != null && text.isNotEmpty) d.description = text;
       }
       onStep(SubmitStep.sending);
+      await update(incident.id, d.toFieldsJson());
+      if (aiFields.isNotEmpty) {
+        try {
+          await api.post('/incidents/${incident.id}/ai-draft/accept', {'fields': aiFields});
+        } on ApiException {
+          // traçabilité seulement : ne bloque pas l'envoi
+        }
+      }
       incident = await transition(incident.id, IncidentStatus.submitted);
     }
     onStep(SubmitStep.done);
     return incident;
-  }
-
-  /// Envoi direct, sans relecture de l'IA.
-  Future<Incident> submit(
-    IncidentDraft draft, {
-    required void Function(SubmitStep step) onStep,
-    Set<String>? uploaded,
-    Duration transcriptWait = const Duration(seconds: 45),
-  }) async {
-    final i = await prepare(draft, onStep: onStep, uploaded: uploaded, useAi: false, transcriptWait: transcriptWait);
-    return finalize(i, draft, onStep: onStep);
   }
 
   Future<Incident> _waitForAi(String id, Duration max, Duration every) async {

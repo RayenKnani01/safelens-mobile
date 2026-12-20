@@ -151,6 +151,8 @@ class AiDraft {
     this.suggestedSeverity,
     this.riskScore,
     this.riskReason,
+    this.riskJustification,
+    this.analyzedMedia = const [],
     this.accepted = false,
   });
 
@@ -173,6 +175,8 @@ class AiDraft {
       suggestedSeverity: j['suggestedSeverity'] == null ? null : SeverityX.parse(j['suggestedSeverity'] as String?),
       riskScore: (j['riskScore'] as num?)?.toInt(),
       riskReason: j['riskReason'] as String?,
+      riskJustification: (p?['risk_justification'] as String?)?.trim().isEmpty ?? true ? null : (p!['risk_justification'] as String).trim(),
+      analyzedMedia: strings(j['analyzedMedia']),
       accepted: (j['accepted'] as bool?) ?? false,
     );
   }
@@ -190,6 +194,9 @@ class AiDraft {
   final Severity? suggestedSeverity;
   final int? riskScore;
   final String? riskReason;
+  /// Pourquoi l'IA a donné ces notes de probabilité et de conséquence.
+  final String? riskJustification;
+  final List<String> analyzedMedia;
   final bool accepted;
 
   bool get isReady => status == 'done' && title != null;
@@ -249,7 +256,7 @@ class Incident {
     return Incident(
       id: j['id'] as String,
       reference: j['reference'] as String,
-      title: j['title'] as String,
+      title: (j['title'] as String?)?.trim().isNotEmpty ?? false ? (j['title'] as String).trim() : 'Brouillon sans titre',
       description: (j['description'] as String?) ?? '',
       type: IncidentTypeX.parse(j['type'] as String?),
       severity: SeverityX.parse(j['severity'] as String?),

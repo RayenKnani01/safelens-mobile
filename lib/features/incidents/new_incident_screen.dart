@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -6,19 +7,28 @@ import 'package:image_picker/image_picker.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../core/theme.dart';
-import 'ai_review_screen.dart';
 import 'incident.dart';
 import 'incidents_repository.dart';
+import 'widgets/ai_panel.dart';
 import 'widgets/voice_recorder.dart';
 
+/// Nouveau signalement. Dès qu'une photo ou une note vocale est ajoutée, l'IA analyse en arrière-plan
+/// et complète les champs encore vides (marqués « IA ») ; l'inspecteur garde la main sur tout.
 class NewIncidentScreen extends StatefulWidget {
-  const NewIncidentScreen({super.key, required this.repository, this.picker, this.locate = true});
+  const NewIncidentScreen({
+    super.key,
+    required this.repository,
+    this.picker,
+    this.locate = true,
+    this.pollEvery = const Duration(seconds: 2),
+  });
 
   final IncidentsRepository repository;
   final ImagePicker? picker;
 
   /// false dans les tests (pas de GPS).
   final bool locate;
+  final Duration pollEvery;
 
   @override
   State<NewIncidentScreen> createState() => _NewIncidentScreenState();
@@ -27,12 +37,28 @@ class NewIncidentScreen extends StatefulWidget {
 class _NewIncidentScreenState extends State<NewIncidentScreen> {
   final _formKey = GlobalKey<FormState>();
   final _draft = IncidentDraft(clientUuid: const Uuid().v4());
-  final _uploaded = <String>{};
   late final ImagePicker _picker = widget.picker ?? ImagePicker();
 
+  final _title = TextEditingController();
+  final _place = TextEditingController();
+  final _description = TextEditingController();
+  IncidentType? _type;
+  Severity? _severity;
+
+  /// Valeurs posées par l'IA, par champ. Un champ reste « IA » tant que sa valeur n'a pas été modifiée.
+  final Map<String, Object> _ai = {};
+  AiDraft? _aiDraft;
+  final Map<String, TextEditingController> _answers = {};
+
+  bool _analyzing = false;
+  bool _analysisAgain = false;
+  Future<void>? _analysisJob;
+  SubmitStep? _aiStep;
+  String? _aiError;
+
   String _gps = 'Recherche de la position…';
-  bool _busy = false;
-  SubmitStep? _step;
+  bool _sending = false;
+  SubmitStep? _sendStep;
   String? _error;
 
   static const _maxPhotos = 6;
@@ -40,12 +66,39 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
   @override
   void initState() {
     super.initState();
+    for (final c in [_title, _description]) {
+      c.addListener(() => setState(() {})); // met à jour le badge « IA »
+    }
     if (widget.locate) {
       _locate();
     } else {
       _gps = 'Position non utilisée';
     }
   }
+
+  @override
+  void dispose() {
+    for (final c in [_title, _place, _description, ..._answers.values]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  bool get _busy => _sending;
+
+  bool _isAi(String field) {
+    final v = _ai[field];
+    if (v == null) return false;
+    return switch (field) {
+      'title' => _title.text == v,
+      'description' => _description.text == v,
+      'type' => _type == v,
+      'severity' => _severity == v,
+      _ => false,
+    };
+  }
+
+  // ---------- position ----------
 
   Future<void> _locate() async {
     try {
@@ -72,9 +125,18 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
     }
   }
 
+  // ---------- photos et note ----------
+
   Future<void> _addPhoto(ImageSource source) async {
     final x = await _picker.pickImage(source: source, imageQuality: 80, maxWidth: 1920);
-    if (x != null) setState(() => _draft.photoPaths.add(x.path));
+    if (x == null) return;
+    setState(() => _draft.photoPaths.add(x.path));
+    _scheduleAnalysis();
+  }
+
+  void _removePhoto(String p) {
+    setState(() => _draft.photoPaths.remove(p));
+    _scheduleAnalysis();
   }
 
   void _photoSource() {
@@ -103,45 +165,143 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
     );
   }
 
-  Future<void> _submit() async {
-    if (!_formKey.currentState!.validate()) return;
-    _formKey.currentState!.save();
+  // ---------- analyse IA ----------
+
+  void _copyFormToDraft() {
+    _draft
+      ..title = _title.text
+      ..place = _place.text
+      ..description = _description.text
+      ..type = _type
+      ..severity = _severity;
+  }
+
+  void _scheduleAnalysis() {
+    if (!_draft.hasMedia || _sending) return;
+    if (_analyzing) {
+      _analysisAgain = true; // une photo ou une note est arrivée pendant l'analyse
+      return;
+    }
+    _analysisJob = _runAnalysis();
+  }
+
+  Future<void> _runAnalysis() async {
+    setState(() {
+      _analyzing = true;
+      _aiError = null;
+    });
+    try {
+      do {
+        _analysisAgain = false;
+        _copyFormToDraft();
+        final incident = await widget.repository.analyze(
+          _draft,
+          pollEvery: widget.pollEvery,
+          onStep: (s) => mounted ? setState(() => _aiStep = s) : null,
+        );
+        if (!mounted) return;
+        setState(() => _applyAi(incident.aiDraft));
+      } while (_analysisAgain && _draft.hasMedia && mounted);
+    } catch (e) {
+      if (mounted) setState(() => _aiError = '$e');
+    } finally {
+      if (mounted) setState(() => _analyzing = false);
+    }
+  }
+
+  /// Complète les champs vides, ou encore inchangés depuis une proposition précédente.
+  /// Retourne true si au moins un champ a changé.
+  bool _applyAi(AiDraft ai) {
+    _aiDraft = ai;
+    if (!ai.isReady) return false;
+    var changed = false;
+    void text(String key, TextEditingController c, String? v) {
+      if (v == null || v.trim().isEmpty) return;
+      if (c.text.trim().isEmpty || _isAi(key)) {
+        if (c.text != v) changed = true;
+        c.text = v;
+        _ai[key] = v;
+      }
+    }
+
+    text('title', _title, ai.title);
+    text('description', _description, ai.description);
+    if (ai.type != null && (_type == null || _isAi('type'))) {
+      changed |= _type != ai.type;
+      _type = ai.type;
+      _ai['type'] = ai.type!;
+    }
+    if (ai.suggestedSeverity != null && (_severity == null || _isAi('severity'))) {
+      changed |= _severity != ai.suggestedSeverity;
+      _severity = ai.suggestedSeverity;
+      _ai['severity'] = ai.suggestedSeverity!;
+    }
+    for (final q in ai.questions) {
+      _answers.putIfAbsent(q, TextEditingController.new);
+    }
+    return changed;
+  }
+
+  // ---------- envoi ----------
+
+  /// Description finale : texte du formulaire + réponses aux questions de l'IA.
+  String get _finalDescription {
+    final qa = [
+      for (final q in _aiDraft?.questions ?? const <String>[])
+        if ((_answers[q]?.text.trim() ?? '').isNotEmpty) '- $q ${_answers[q]!.text.trim()}',
+    ];
+    final base = _description.text.trim();
+    if (qa.isEmpty) return base;
+    return [if (base.isNotEmpty) base, 'Précisions :', ...qa].join('\n');
+  }
+
+  Future<void> _send() async {
     FocusScope.of(context).unfocus();
     setState(() {
-      _busy = true;
+      _sending = true;
       _error = null;
     });
-    void step(SubmitStep s) => mounted ? setState(() => _step = s) : null;
+    void step(SubmitStep s) => mounted ? setState(() => _sendStep = s) : null;
     try {
-      final prepared = await widget.repository.prepare(_draft, uploaded: _uploaded, onStep: step);
-      AcceptedFields? accepted;
-      if (prepared.aiDraft.isReady && mounted) {
-        accepted = await Navigator.push<AcceptedFields>(
-          context,
-          MaterialPageRoute(builder: (_) => AiReviewScreen(incident: prepared)),
-        );
-        if (accepted == null) return; // retour arrière : le brouillon reste, rien n'est envoyé
+      // Une analyse en cours se termine d'abord : ses propositions doivent être vues avant l'envoi.
+      if (_analyzing && _analysisJob != null) {
+        setState(() => _sendStep = SubmitStep.analyzing);
+        final before = _aiDraft;
+        await _analysisJob;
+        if (!mounted) return;
+        if (_aiDraft != before && (_aiDraft?.isReady ?? false)) {
+          _formKey.currentState!.validate();
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text('L’IA a complété le rapport : vérifiez les champs marqués « IA », puis envoyez.'),
+          ));
+          return;
+        }
       }
-      final incident = await widget.repository.finalize(prepared, _draft, accepted: accepted, onStep: step);
+      if (!_formKey.currentState!.validate()) return;
+      _copyFormToDraft();
+      _draft.description = _finalDescription;
+      final aiFields = ['title', 'description', 'type', 'severity'].where(_isAi).toList();
+      final incident = await widget.repository.send(_draft, aiFields: aiFields, onStep: step, pollEvery: widget.pollEvery);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${incident.reference} envoyé au superviseur')));
       Navigator.pop(context, incident);
     } catch (e) {
       if (mounted) setState(() => _error = '$e\nVos données sont conservées : appuyez à nouveau sur Envoyer.');
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) setState(() => _sending = false);
     }
   }
 
-  String get _stepLabel => switch (_step) {
-        SubmitStep.creating => 'Création du rapport…',
+  String get _sendLabel => switch (_sendStep) {
+        SubmitStep.analyzing => 'Fin de l’analyse IA…',
         SubmitStep.uploadingPhotos => 'Envoi des photos…',
         SubmitStep.uploadingAudio => 'Envoi de la note vocale…',
         SubmitStep.transcribing => 'Transcription de la note…',
-        SubmitStep.analyzing => 'Analyse par l’IA…',
         SubmitStep.sending => 'Envoi au superviseur…',
         _ => 'Envoi…',
       };
+
+  // ---------- interface ----------
 
   @override
   Widget build(BuildContext context) {
@@ -160,59 +320,90 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
                 child: ListView(scrollDirection: Axis.horizontal, children: [
                   if (_draft.photoPaths.length < _maxPhotos)
                     _AddTile(key: const Key('add-photo'), onTap: _busy ? null : _photoSource),
-                  for (final p in _draft.photoPaths)
-                    _PhotoTile(path: p, onRemove: _busy ? null : () => setState(() => _draft.photoPaths.remove(p))),
+                  for (final p in _draft.photoPaths) _PhotoTile(path: p, onRemove: _busy ? null : () => _removePhoto(p)),
                 ]),
               ),
               const SizedBox(height: 20),
               _section('Note vocale'),
-              VoiceRecorder(onChanged: (p) => _draft.audioPath = p),
+              VoiceRecorder(onChanged: (p) {
+                _draft.audioPath = p;
+                _scheduleAnalysis();
+              }),
+              const SizedBox(height: 16),
+              AiPanel(
+                key: const Key('ai-panel'),
+                hasMedia: _draft.hasMedia,
+                analyzing: _analyzing,
+                step: _aiStep,
+                error: _aiError,
+                draft: _aiDraft,
+                answers: _answers,
+                onRetry: _busy ? null : _scheduleAnalysis,
+              ),
               const SizedBox(height: 20),
               _section('Détails'),
               TextFormField(
                 key: const Key('title'),
-                decoration: const InputDecoration(labelText: 'Titre *', hintText: 'Ex. : Fuite sur la pompe P-102'),
+                controller: _title,
+                decoration: InputDecoration(
+                  labelText: 'Titre *',
+                  hintText: _analyzing ? 'L’IA va proposer un titre…' : 'Ex. : Fuite sur la pompe P-102',
+                  suffixIcon: _isAi('title') ? const AiBadge() : null,
+                ),
                 textCapitalization: TextCapitalization.sentences,
                 maxLength: 150,
-                validator: (v) => (v == null || v.trim().length < 3) ? 'Au moins 3 caractères' : null,
-                onSaved: (v) => _draft.title = v ?? '',
+                validator: (v) => (v == null || v.trim().length < 3) ? 'Titre obligatoire (au moins 3 caractères)' : null,
               ),
               const SizedBox(height: 8),
               DropdownButtonFormField<IncidentType>(
-                key: const Key('type'),
-                initialValue: _draft.type,
-                decoration: const InputDecoration(labelText: 'Type'),
+                key: ValueKey('type-$_type'),
+                initialValue: _type,
+                decoration: InputDecoration(
+                  labelText: 'Type',
+                  hintText: 'Autre',
+                  suffixIcon: _isAi('type') ? const AiBadge() : null,
+                ),
                 items: [
                   for (final t in IncidentType.values)
                     DropdownMenuItem(value: t, child: Row(children: [Icon(t.icon, size: 20), const SizedBox(width: 10), Text(t.label)])),
                 ],
-                onChanged: (t) => setState(() => _draft.type = t ?? IncidentType.other),
+                onChanged: (t) => setState(() => _type = t),
               ),
               const SizedBox(height: 16),
-              const Text('Gravité', style: TextStyle(fontWeight: FontWeight.w600)),
+              Row(children: [
+                const Text('Gravité', style: TextStyle(fontWeight: FontWeight.w600)),
+                if (_isAi('severity')) ...[const SizedBox(width: 8), const AiBadge()],
+              ]),
+              if (_isAi('severity') && _aiDraft?.riskReason != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text(_aiDraft!.riskReason!, style: const TextStyle(color: SafeLensColors.muted, fontSize: 12.5)),
+                ),
               const SizedBox(height: 8),
               SegmentedButton<Severity>(
                 key: const Key('severity'),
                 segments: [for (final s in Severity.values) ButtonSegment(value: s, label: Text(s.label))],
-                selected: {_draft.severity},
+                selected: {_severity ?? Severity.medium},
                 showSelectedIcon: false,
-                onSelectionChanged: (s) => setState(() => _draft.severity = s.first),
+                onSelectionChanged: (s) => setState(() => _severity = s.first),
               ),
               const SizedBox(height: 16),
               TextFormField(
+                controller: _place,
                 decoration: const InputDecoration(labelText: 'Lieu', hintText: 'Zone, unité, équipement'),
-                onSaved: (v) => _draft.place = v ?? '',
               ),
               const SizedBox(height: 12),
               TextFormField(
-                decoration: const InputDecoration(
+                key: const Key('description'),
+                controller: _description,
+                decoration: InputDecoration(
                   labelText: 'Description',
-                  hintText: 'Facultatif : la note vocale sera transcrite ici',
+                  hintText: 'Facultatif : l’IA ou la note vocale la rempliront',
                   alignLabelWithHint: true,
+                  suffixIcon: _isAi('description') ? const AiBadge() : null,
                 ),
                 minLines: 3,
-                maxLines: 6,
-                onSaved: (v) => _draft.description = v ?? '',
+                maxLines: 8,
               ),
               const SizedBox(height: 12),
               Row(children: [
@@ -236,11 +427,11 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
             child: FilledButton.icon(
               key: const Key('send'),
-              onPressed: _busy ? null : _submit,
+              onPressed: _busy ? null : _send,
               icon: _busy
                   ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
                   : const Icon(Icons.send),
-              label: Text(_busy ? _stepLabel : 'Envoyer', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+              label: Text(_busy ? _sendLabel : 'Envoyer', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
             ),
           ),
         ),

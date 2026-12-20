@@ -49,6 +49,8 @@ class ApiClient {
 
   Future<Map<String, dynamic>> patch(String path, Object? body) => _send(() => dio.patch(path, data: body));
 
+  Future<Map<String, dynamic>> delete(String path) => _send(() => dio.delete(path));
+
   /// Envoi d'un fichier (champ multipart « file »).
   Future<Map<String, dynamic>> upload(String path, String filePath, {required String filename, required String contentType}) {
     return _send(() async => dio.post(

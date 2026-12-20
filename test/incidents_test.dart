@@ -47,6 +47,9 @@ class FakeApi extends ApiClient {
   bool aiRequested = false;
   bool aiFails = false;
   Map<String, dynamic>? accepted;
+  Map<String, dynamic>? patched;
+  int created = 0;
+  int uploads = 0;
 
   Map<String, dynamic>? get _aiDraft {
     if (!aiRequested) return {'status': 'none'};
@@ -74,6 +77,7 @@ class FakeApi extends ApiClient {
   @override
   Future<Map<String, dynamic>> post(String path, Object? body) async {
     calls.add('POST $path');
+    if (path == '/incidents') created++;
     if (path.endsWith('/transitions')) status = (body as Map)['to'] as String;
     if (path.endsWith('/ai-draft')) {
       if (aiFails) throw ApiException('Service IA indisponible', statusCode: 503);
@@ -93,7 +97,8 @@ class FakeApi extends ApiClient {
   @override
   Future<Map<String, dynamic>> patch(String path, Object? body) async {
     calls.add('PATCH $path');
-    description = (body as Map)['description'] as String;
+    patched = Map<String, dynamic>.from(body as Map);
+    description = (patched!['description'] as String?) ?? description;
     return incidentJson(status: status, description: description);
   }
 
@@ -101,7 +106,13 @@ class FakeApi extends ApiClient {
   Future<Map<String, dynamic>> upload(String path, String filePath, {required String filename, required String contentType}) async {
     calls.add('UPLOAD $filename $contentType');
     if (failOnUploadOf == filePath) throw ApiException('Réseau coupé');
-    return {'id': 'm'};
+    return {'id': 'm${++uploads}'};
+  }
+
+  @override
+  Future<Map<String, dynamic>> delete(String path) async {
+    calls.add('DELETE $path');
+    return {};
   }
 }
 
@@ -112,6 +123,8 @@ IncidentDraft draft({String description = ''}) => IncidentDraft(clientUuid: '3f1
   ..severity = Severity.high
   ..photoPaths.addAll(['/tmp/a.jpg', '/tmp/b.png'])
   ..audioPath = '/tmp/note.m4a';
+
+const fast = Duration.zero;
 
 void main() {
   test('parses an incident with media, transcript and return comment', () {
@@ -130,45 +143,36 @@ void main() {
     expect(IncidentStatusX.parse('actions_in_progress'), IncidentStatus.actionsInProgress);
   });
 
-  test('draft JSON trims text, includes location only when known', () {
-    final d = draft();
-    expect(d.toJson()['title'], 'Fuite pompe');
-    expect(d.toJson().containsKey('location'), isFalse);
-    expect(d.toJson()['type'], 'leak');
-    d.lat = 1;
-    d.lng = 2;
-    expect(d.toJson()['location'], {'lat': 1.0, 'lng': 2.0});
+  test('an untitled draft gets a readable title', () {
+    final i = Incident.fromJson({...incidentJson(), 'title': ''});
+    expect(i.title, 'Brouillon sans titre');
   });
 
-  test('submit creates, uploads, waits for the transcript, fills the description, sends', () async {
-    final api = FakeApi();
-    final steps = <SubmitStep>[];
-    final d = draft();
-    final result = await IncidentsRepository(api).submit(d, onStep: steps.add);
-
-    expect(result.status, IncidentStatus.submitted);
-    expect(api.calls.where((c) => c.startsWith('UPLOAD')).toList(),
-        ['UPLOAD a.jpg image/jpeg', 'UPLOAD b.png image/png', 'UPLOAD note.m4a audio/mp4']);
-    expect(api.calls, contains('PATCH /incidents/i1'));
-    expect(d.description, 'fuite sur la vanne');
-    expect(steps, [SubmitStep.creating, SubmitStep.uploadingPhotos, SubmitStep.uploadingAudio,
-      SubmitStep.transcribing, SubmitStep.sending, SubmitStep.done]);
+  test('creation JSON holds only what is known; final JSON fills defaults', () {
+    final d = IncidentDraft(clientUuid: 'u');
+    expect(d.toCreateJson().keys, containsAll(['clientUuid', 'occurredAt']));
+    expect(d.toCreateJson().containsKey('title'), isFalse);
+    expect(d.toCreateJson().containsKey('type'), isFalse);
+    expect(d.toFieldsJson(), containsPair('type', 'other'));
+    expect(d.toFieldsJson(), containsPair('severity', 'medium'));
+    d
+      ..title = ' Fuite '
+      ..lat = 1
+      ..lng = 2;
+    expect(d.toCreateJson()['title'], 'Fuite');
+    expect(d.toCreateJson()['location'], {'lat': 1.0, 'lng': 2.0});
   });
 
-  test('keeps a typed description (never overwritten by the transcript)', () async {
-    final api = FakeApi();
-    final d = draft(description: 'Écrit à la main');
-    await IncidentsRepository(api).submit(d, onStep: (_) {});
-    expect(api.calls.any((c) => c.startsWith('PATCH')), isFalse);
-    expect(d.description, 'Écrit à la main');
-  });
-
-  test('prepare asks the AI and waits until the draft is ready', () async {
+  test('analyze creates the draft, uploads, waits for the transcript and the AI', () async {
     final api = FakeApi()..aiStatuses = ['pending', 'pending', 'done'];
     final steps = <SubmitStep>[];
-    final i = await IncidentsRepository(api).prepare(draft(), onStep: steps.add, pollEvery: Duration.zero);
-    expect(steps.last, SubmitStep.analyzing);
-    expect(api.calls, contains('POST /incidents/i1/ai-draft'));
+    final d = draft();
+    final i = await IncidentsRepository(api).analyze(d, onStep: steps.add, pollEvery: fast);
+    expect(d.incidentId, 'i1');
+    expect(api.calls.where((c) => c.startsWith('UPLOAD')).toList(),
+        ['UPLOAD a.jpg image/jpeg', 'UPLOAD b.png image/png', 'UPLOAD note.m4a audio/mp4']);
+    expect(steps, [SubmitStep.creating, SubmitStep.uploadingPhotos, SubmitStep.uploadingPhotos,
+      SubmitStep.uploadingAudio, SubmitStep.transcribing, SubmitStep.analyzing]);
     expect(i.aiDraft.isReady, isTrue);
     expect(i.aiDraft.title, 'Ouvrier sans casque');
     expect(i.aiDraft.suggestedSeverity, Severity.high);
@@ -176,45 +180,70 @@ void main() {
     expect(i.aiDraft.detectionSummary, ['Sans casque']);
   });
 
-  test('finalize sends only what the inspector accepted, then submits', () async {
+  test('a second analysis only sends new files and removes deleted ones, without recreating', () async {
     final api = FakeApi()..aiStatuses = ['done'];
     final repo = IncidentsRepository(api);
     final d = draft();
-    final i = await repo.prepare(d, onStep: (_) {}, pollEvery: Duration.zero);
-    final sent = await repo.finalize(i, d, onStep: (_) {},
-        accepted: const AcceptedFields(title: 'Titre corrigé', description: 'Desc', type: IncidentType.ppe, severity: Severity.critical));
-    expect(api.accepted, {'title': 'Titre corrigé', 'description': 'Desc', 'type': 'ppe', 'severity': 'critical'});
-    expect(api.calls.indexOf('POST /incidents/i1/ai-draft/accept'), lessThan(api.calls.indexOf('POST /incidents/i1/transitions')));
-    expect(sent.status, IncidentStatus.submitted);
-    expect(api.calls.any((c) => c.startsWith('PATCH')), isFalse); // pas d'écrasement par la transcription
+    await repo.analyze(d, pollEvery: fast);
+    api.calls.clear();
+    d.photoPaths
+      ..remove('/tmp/a.jpg')
+      ..add('/tmp/c.jpg');
+    await repo.analyze(d, pollEvery: fast);
+    expect(api.created, 1);
+    expect(api.calls, contains('DELETE /incidents/i1/media/m1'));
+    expect(api.calls.where((c) => c.startsWith('UPLOAD')).toList(), ['UPLOAD c.jpg image/jpeg']);
+    expect(d.uploaded.keys, unorderedEquals(['/tmp/b.png', '/tmp/note.m4a', '/tmp/c.jpg']));
   });
 
-  test('when the AI is down, prepare continues and the draft is not ready', () async {
+  test('when the AI is down, analyze returns and the form stays manual', () async {
     final api = FakeApi()..aiFails = true;
-    final i = await IncidentsRepository(api).prepare(draft(), onStep: (_) {}, pollEvery: Duration.zero);
+    final i = await IncidentsRepository(api).analyze(draft(), pollEvery: fast);
     expect(i.aiDraft.isReady, isFalse);
-    final sent = await IncidentsRepository(api).finalize(i, draft(), onStep: (_) {});
+  });
+
+  test('send writes the form values, records the AI fields kept, then submits', () async {
+    final api = FakeApi()..aiStatuses = ['done'];
+    final repo = IncidentsRepository(api);
+    final d = draft(description: 'Écrit à la main');
+    await repo.analyze(d, pollEvery: fast);
+    final sent = await repo.send(d, aiFields: ['title', 'type'], onStep: (_) {}, pollEvery: fast);
+    expect(api.patched, {'title': 'Fuite pompe', 'description': 'Écrit à la main', 'type': 'leak', 'severity': 'high'});
+    expect(api.accepted, {'fields': ['title', 'type']});
+    expect(api.calls.indexOf('PATCH /incidents/i1'), lessThan(api.calls.indexOf('POST /incidents/i1/transitions')));
     expect(sent.status, IncidentStatus.submitted);
+    expect(api.calls.where((c) => c.startsWith('UPLOAD')), hasLength(3)); // rien de renvoyé
+  });
+
+  test('send without AI uses the transcript as description', () async {
+    final api = FakeApi();
+    final d = draft();
+    final steps = <SubmitStep>[];
+    final r = await IncidentsRepository(api).send(d, onStep: steps.add, pollEvery: fast);
+    expect(r.status, IncidentStatus.submitted);
+    expect(api.patched!['description'], 'fuite sur la vanne');
+    expect(api.accepted, isNull);
+    expect(steps.last, SubmitStep.done);
   });
 
   test('sends without text when transcription is unavailable', () async {
     final api = FakeApi()..transcriptStatus = 'unavailable';
-    final r = await IncidentsRepository(api).submit(draft(), onStep: (_) {});
+    final r = await IncidentsRepository(api).send(draft(), onStep: (_) {}, pollEvery: fast);
     expect(r.status, IncidentStatus.submitted);
-    expect(api.calls.any((c) => c.startsWith('PATCH')), isFalse);
+    expect(api.patched!['description'], '');
   });
 
   test('a retry after a failed upload does not resend files already sent', () async {
     final api = FakeApi()..failOnUploadOf = '/tmp/b.png';
     final repo = IncidentsRepository(api);
     final d = draft(description: 'x');
-    final uploaded = <String>{};
-    await expectLater(repo.submit(d, onStep: (_) {}, uploaded: uploaded), throwsA(isA<ApiException>()));
-    expect(uploaded, {'/tmp/a.jpg'});
+    await expectLater(repo.send(d, onStep: (_) {}, pollEvery: fast), throwsA(isA<ApiException>()));
+    expect(d.uploaded.keys, ['/tmp/a.jpg']);
 
     api.failOnUploadOf = null;
     api.calls.clear();
-    await repo.submit(d, onStep: (_) {}, uploaded: uploaded);
+    await repo.send(d, onStep: (_) {}, pollEvery: fast);
     expect(api.calls.where((c) => c.startsWith('UPLOAD')).toList(), ['UPLOAD b.png image/png', 'UPLOAD note.m4a audio/mp4']);
+    expect(api.created, 1);
   });
 }

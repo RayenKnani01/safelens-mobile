@@ -1,0 +1,66 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:safelens_mobile/core/theme.dart';
+import 'package:safelens_mobile/features/incidents/incident.dart';
+import 'package:safelens_mobile/features/incidents/incidents_repository.dart';
+import 'package:safelens_mobile/features/incidents/widgets/ai_panel.dart';
+
+AiDraft ready() => AiDraft.fromJson({
+      'status': 'done',
+      'detectionRan': true,
+      'detections': [
+        {'label': 'fire', 'confidence': 0.9},
+        {'label': 'fire', 'confidence': 0.8},
+      ],
+      'proposal': {
+        'title': 'Feu sur la torchère',
+        'description': 'Flammes visibles.',
+        'type': 'fire',
+        'hazards': ['Propagation'],
+        'actions': ['Alerter l’équipe incendie'],
+        'questions': ['Y a-t-il des blessés ?'],
+        'risk_justification': 'Feu actif près d’hydrocarbures.',
+      },
+      'suggestedSeverity': 'critical',
+      'riskReason': 'Probabilité 4 × conséquence 5 = 20',
+      'analyzedMedia': ['p1'],
+    });
+
+Widget host(AiPanel panel) => MaterialApp(theme: SafeLensTheme.light, home: Scaffold(body: SingleChildScrollView(child: panel)));
+
+void main() {
+  testWidgets('invites to add a photo or a note before anything is analysed', (t) async {
+    await t.pumpWidget(host(const AiPanel(hasMedia: false, analyzing: false, step: null, error: null, draft: null, answers: {})));
+    expect(find.textContaining('Ajoutez une photo ou une note vocale'), findsOneWidget);
+  });
+
+  testWidgets('shows progress while the AI works', (t) async {
+    await t.pumpWidget(host(const AiPanel(
+        hasMedia: true, analyzing: true, step: SubmitStep.transcribing, error: null, draft: null, answers: {})));
+    expect(find.text('Transcription de la note…'), findsOneWidget);
+    expect(find.byType(LinearProgressIndicator), findsOneWidget);
+  });
+
+  testWidgets('shows hazards, the reason for the severity, questions and actions', (t) async {
+    final answers = {'Y a-t-il des blessés ?': TextEditingController()};
+    await t.pumpWidget(host(AiPanel(hasMedia: true, analyzing: false, step: null, error: null, draft: ready(), answers: answers)));
+    expect(find.byKey(const Key('ai-ready')), findsOneWidget);
+    expect(find.text('Flammes ×2'), findsOneWidget);
+    expect(find.text('Propagation'), findsOneWidget);
+    expect(find.text('Feu actif près d’hydrocarbures.'), findsOneWidget);
+    expect(find.text('Alerter l’équipe incendie'), findsOneWidget);
+    await t.enterText(find.byKey(const Key('ai-answer-0')), 'Non');
+    expect(answers['Y a-t-il des blessés ?']!.text, 'Non');
+  });
+
+  testWidgets('offers a retry when the AI is unavailable', (t) async {
+    var retried = false;
+    await t.pumpWidget(host(AiPanel(
+      hasMedia: true, analyzing: false, step: null, error: null,
+      draft: AiDraft.fromJson({'status': 'unavailable'}), answers: const {}, onRetry: () => retried = true,
+    )));
+    expect(find.textContaining('IA indisponible'), findsOneWidget);
+    await t.tap(find.byKey(const Key('ai-retry')));
+    expect(retried, isTrue);
+  });
+}
