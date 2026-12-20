@@ -1,24 +1,36 @@
 # SafeLens Mobile (Flutter)
+Field app for inspectors and supervisors (Android first).
 
-## Créer le projet (une seule fois)
+## First setup (once, on your PC)
+The `lib/`, `test/` and `pubspec.yaml` are already here. Generate the Android folder:
 ```bash
-cd mobile
 flutter create --org tn.etap --project-name safelens_mobile --platforms android .
+flutter pub get
 ```
-Puis remplacer `lib/` par le dossier `lib/` fourni ici et ajouter les dépendances :
-```bash
-flutter pub add dio flutter_riverpod go_router sqflite path_provider camera record geolocator \
-  connectivity_plus flutter_secure_storage firebase_messaging tflite_flutter uuid intl
-flutter run
-```
+`flutter create .` keeps the existing files and only adds the missing ones.
 
-## Organisation (par fonctionnalité)
+Then allow HTTP to your local API (dev only): in `android/app/src/main/AndroidManifest.xml`, add to `<application ...>`:
+```xml
+android:usesCleartextTraffic="true"
+```
+Commit the new `android/` folder to `dev`.
+
+## Run
+```bash
+flutter run                                              # emulator → API at http://10.0.2.2:3000
+flutter run --dart-define=API_URL=http://192.168.1.20:3000   # real phone → your PC's IP
+flutter test
+```
+Demo login: `inspecteur@safelens.tn` / `Demo@2026` (after `npm run seed` in the backend, or with `npm run start:mem`).
+
+## Structure
 ```
 lib/
-  main.dart                 point d'entrée
-  core/theme.dart           couleurs et typographie SafeLens
-  core/api_client.dart      client HTTP vers l'API
-  features/auth/            connexion
-  features/incidents/       capture, voix, rapport (Sprints 3-4)
+  main.dart                     app + auth gate (splash / login / home)
+  core/api_client.dart          Dio client, JWT header, error messages
+  core/token_storage.dart       encrypted token storage
+  core/theme.dart               SafeLens colors
+  features/auth/                user model, AuthController, login screen
+  features/home/                home screen
+  features/incidents/           capture, voice, report (Sprints 3-4)
 ```
-L'émulateur Android joint l'API sur `http://10.0.2.2:8000`.

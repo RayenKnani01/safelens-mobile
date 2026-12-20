@@ -1,2 +1,75 @@
+import 'package:dio/dio.dart';
+
+import 'token_storage.dart';
+
 /// Adresse de l'API. 10.0.2.2 = la machine hôte depuis l'émulateur Android.
-const String apiBaseUrl = String.fromEnvironment('API_URL', defaultValue: 'http://10.0.2.2:8000');
+/// Téléphone réel : flutter run --dart-define=API_URL=http://<IP-du-PC>:3000
+const String apiBaseUrl = String.fromEnvironment('API_URL', defaultValue: 'http://10.0.2.2:3000');
+
+/// Erreur lisible par l'utilisateur.
+class ApiException implements Exception {
+  ApiException(this.message, {this.statusCode});
+  final String message;
+  final int? statusCode;
+
+  @override
+  String toString() => message;
+}
+
+class ApiClient {
+  ApiClient({required this.tokens, Dio? dio})
+      : dio = dio ??
+            Dio(BaseOptions(
+              baseUrl: apiBaseUrl,
+              connectTimeout: const Duration(seconds: 10),
+              receiveTimeout: const Duration(seconds: 20),
+            )) {
+    this.dio.interceptors.add(InterceptorsWrapper(
+      onRequest: (options, handler) async {
+        final token = await tokens.read();
+        if (token != null) options.headers['Authorization'] = 'Bearer $token';
+        handler.next(options);
+      },
+      onError: (error, handler) async {
+        if (error.response?.statusCode == 401) onUnauthorized?.call();
+        handler.next(error);
+      },
+    ));
+  }
+
+  final Dio dio;
+  final TokenStorage tokens;
+
+  /// Appelé quand l'API répond 401 (session expirée).
+  void Function()? onUnauthorized;
+
+  Future<Map<String, dynamic>> get(String path) => _send(() => dio.get(path));
+
+  Future<Map<String, dynamic>> post(String path, Object? body) => _send(() => dio.post(path, data: body));
+
+  Future<Map<String, dynamic>> _send(Future<Response<dynamic>> Function() call) async {
+    try {
+      final res = await call();
+      final data = res.data;
+      return data is Map<String, dynamic> ? data : <String, dynamic>{};
+    } on DioException catch (e) {
+      throw _toApiException(e);
+    }
+  }
+
+  static ApiException _toApiException(DioException e) {
+    final res = e.response;
+    if (res == null) {
+      return ApiException('Serveur injoignable. Vérifiez la connexion et que l\'API est démarrée.');
+    }
+    final data = res.data;
+    var message = 'Erreur ${res.statusCode}';
+    // NestJS : { statusCode, message, error } — message peut être une liste (validation)
+    if (data is Map && data['message'] is String) {
+      message = data['message'] as String;
+    } else if (data is Map && data['message'] is List) {
+      message = (data['message'] as List).join(', ');
+    }
+    return ApiException(message, statusCode: res.statusCode);
+  }
+}
