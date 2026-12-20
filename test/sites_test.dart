@@ -57,7 +57,9 @@ void main() {
       ),
     ));
     await t.tap(find.text('open'));
-    await t.pump(const Duration(seconds: 2));
+    await t.pump(const Duration(seconds: 1)); // transition
+    await t.pump(); // liste chargée
+    await t.pump(const Duration(seconds: 1)); // animations d'entrée
     expect(repo.calls, ['34.74,10.76']);
     expect(find.text('Champ de Sidi El Itayem'), findsOneWidget);
     expect(find.text('25 km'), findsOneWidget);
