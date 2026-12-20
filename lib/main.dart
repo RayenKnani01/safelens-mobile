@@ -6,16 +6,19 @@ import 'core/token_storage.dart';
 import 'features/auth/auth_controller.dart';
 import 'features/auth/login_screen.dart';
 import 'features/home/home_screen.dart';
+import 'features/incidents/incidents_repository.dart';
 
 void main() {
-  final auth = AuthController(ApiClient(tokens: TokenStorage()))..restore();
-  runApp(SafeLensApp(auth: auth));
+  final api = ApiClient(tokens: TokenStorage());
+  final auth = AuthController(api)..restore();
+  runApp(SafeLensApp(auth: auth, repository: IncidentsRepository(api)));
 }
 
 class SafeLensApp extends StatelessWidget {
-  const SafeLensApp({super.key, required this.auth});
+  const SafeLensApp({super.key, required this.auth, required this.repository});
 
   final AuthController auth;
+  final IncidentsRepository repository;
 
   @override
   Widget build(BuildContext context) {
@@ -27,7 +30,7 @@ class SafeLensApp extends StatelessWidget {
         listenable: auth,
         builder: (context, _) => switch (auth.status) {
           AuthStatus.unknown => const _Splash(),
-          AuthStatus.authenticated => HomeScreen(auth: auth),
+          AuthStatus.authenticated => HomeScreen(auth: auth, repository: repository),
           AuthStatus.unauthenticated => LoginScreen(auth: auth),
         },
       ),
