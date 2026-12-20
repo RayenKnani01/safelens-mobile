@@ -18,12 +18,12 @@ class AuthController extends ChangeNotifier {
 
   /// Au démarrage : reprend la session si un jeton valide est stocké.
   Future<void> restore() async {
-    final token = await _api.tokens.read();
-    if (token == null) {
-      _set(AuthStatus.unauthenticated);
-      return;
-    }
     try {
+      final token = await _api.tokens.read().timeout(const Duration(seconds: 5));
+      if (token == null) {
+        _set(AuthStatus.unauthenticated);
+        return;
+      }
       user = User.fromJson(await _api.get('/auth/me'));
       _set(AuthStatus.authenticated);
     } on ApiException catch (e) {
@@ -33,6 +33,11 @@ class AuthController extends ChangeNotifier {
       } else {
         await logout();
       }
+    } catch (_) {
+      // Stockage illisible, délai dépassé… : jamais bloqué sur l'écran de démarrage.
+      await _api.tokens.clear().catchError((_) {});
+      user = null;
+      _set(AuthStatus.unauthenticated);
     }
   }
 
