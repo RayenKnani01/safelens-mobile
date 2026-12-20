@@ -25,18 +25,18 @@ class User {
   const User({required this.id, required this.fullName, required this.email, required this.role, this.siteId});
 
   factory User.fromJson(Map<String, dynamic> json) => User(
-        id: json['id'] as int,
-        fullName: json['full_name'] as String,
+        id: json['id'] as String,
+        fullName: json['fullName'] as String,
         email: json['email'] as String,
         role: roleFromApi(json['role'] as String),
-        siteId: json['site_id'] as int?,
+        siteId: json['siteId'] as String?,
       );
 
-  final int id;
+  final String id;
   final String fullName;
   final String email;
   final Role role;
-  final int? siteId;
+  final String? siteId;
 
   String get firstName => fullName.split(' ').first;
 }

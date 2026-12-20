@@ -27,11 +27,11 @@ void main() {
 
   test('user parses /auth/me payload', () {
     final u = User.fromJson({
-      'id': 3,
-      'full_name': 'Sami Ben Ali',
+      'id': '6760f1a2b3c4d5e6f7a8b9c0',
+      'fullName': 'Sami Ben Ali',
       'email': 'sami@test.tn',
       'role': 'supervisor',
-      'site_id': null,
+      'siteId': null,
     });
     expect(u.firstName, 'Sami');
     expect(u.role, Role.supervisor);

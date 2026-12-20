@@ -39,7 +39,7 @@ class AuthController extends ChangeNotifier {
   /// Lève [ApiException] avec un message affichable en cas d'échec.
   Future<void> login(String email, String password) async {
     final res = await _api.post('/auth/login', {'email': email, 'password': password});
-    await _api.tokens.write(res['access_token'] as String);
+    await _api.tokens.write(res['accessToken'] as String);
     final me = User.fromJson(await _api.get('/auth/me'));
     if (!mobileRoles.contains(me.role)) {
       await _api.tokens.clear();

@@ -21,7 +21,7 @@ flutter run                                              # emulator → API at h
 flutter run --dart-define=API_URL=http://192.168.1.20:8000   # real phone → your PC's IP
 flutter test
 ```
-Demo login: `inspecteur@safelens.tn` / `Demo@2026` (after `python -m app.scripts.seed` in the backend).
+Demo login: `inspecteur@safelens.tn` / `Demo@2026` (after `npm run seed` in the backend, or with `npm run start:mem`).
 
 ## Structure
 ```

@@ -64,10 +64,11 @@ class ApiClient {
     }
     final data = res.data;
     var message = 'Erreur ${res.statusCode}';
-    if (data is Map && data['detail'] is String) {
-      message = data['detail'] as String;
-    } else if (data is Map && data['detail'] is List) {
-      message = (data['detail'] as List).map((d) => d is Map ? d['msg'] : d.toString()).join(', ');
+    // NestJS : { statusCode, message, error } — message peut être une liste (validation)
+    if (data is Map && data['message'] is String) {
+      message = data['message'] as String;
+    } else if (data is Map && data['message'] is List) {
+      message = (data['message'] as List).join(', ');
     }
     return ApiException(message, statusCode: res.statusCode);
   }
