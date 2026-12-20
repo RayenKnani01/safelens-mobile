@@ -4,7 +4,7 @@ import 'token_storage.dart';
 
 /// Adresse de l'API. 10.0.2.2 = la machine hôte depuis l'émulateur Android.
 /// Téléphone réel : flutter run --dart-define=API_URL=http://<IP-du-PC>:8000
-const String apiBaseUrl = String.fromEnvironment('API_URL', defaultValue: 'http://10.0.2.2:8000');
+const String apiBaseUrl = String.fromEnvironment('API_URL', defaultValue: 'http://10.0.2.2:3000');
 
 /// Erreur lisible par l'utilisateur.
 class ApiException implements Exception {
