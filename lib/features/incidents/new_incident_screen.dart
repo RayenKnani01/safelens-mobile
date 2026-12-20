@@ -2,11 +2,13 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../core/theme.dart';
+import '../../core/ui.dart';
 import 'incident.dart';
 import 'incidents_repository.dart';
 import 'widgets/ai_panel.dart';
@@ -321,43 +323,51 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
     return PopScope(
       canPop: !_busy,
       child: Scaffold(
-        appBar: AppBar(title: const Text('Nouveau signalement')),
+        appBar: AppBar(
+          leading: IconButton(
+            tooltip: 'Fermer',
+            icon: const Icon(Icons.close_rounded),
+            onPressed: _busy ? null : () => Navigator.maybePop(context),
+          ),
+          title: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('Nouveau signalement'),
+            Text('Photo + voix, l’IA s’occupe du reste',
+                style: TextStyle(fontSize: 12, color: SafeLensColors.muted, fontWeight: FontWeight.w500)),
+          ]),
+        ),
         body: Form(
           key: _formKey,
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 120),
             children: [
-              _section('Photos'),
+              _section('Photos', Icons.photo_camera_rounded, SafeLensColors.orange, trailing: '${_draft.photoPaths.length}/$_maxPhotos'),
               SizedBox(
-                height: 96,
-                child: ListView(scrollDirection: Axis.horizontal, children: [
+                height: 110,
+                child: ListView(scrollDirection: Axis.horizontal, clipBehavior: Clip.none, children: [
                   if (_draft.photoPaths.length < _maxPhotos)
                     _AddTile(key: const Key('add-photo'), onTap: _busy ? null : _photoSource),
-                  for (final p in _draft.photoPaths) _PhotoTile(path: p, onRemove: _busy ? null : () => _removePhoto(p)),
+                  for (final p in _draft.photoPaths)
+                    _PhotoTile(key: ValueKey(p), path: p, onRemove: _busy ? null : () => _removePhoto(p))
+                        .animate()
+                        .scale(begin: const Offset(0.6, 0.6), curve: Curves.easeOutBack, duration: 400.ms)
+                        .fadeIn(),
                 ]),
               ),
-              const SizedBox(height: 20),
-              _section('Note vocale'),
-              Row(children: [
-                const Text('Langue parlée', style: TextStyle(color: SafeLensColors.muted, fontSize: 13)),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: SegmentedButton<VoiceLanguage>(
-                    key: const Key('voice-language'),
-                    segments: [for (final l in VoiceLanguage.values) ButtonSegment(value: l, label: Text(l.label))],
-                    selected: {_draft.voiceLanguage},
-                    showSelectedIcon: false,
-                    style: const ButtonStyle(visualDensity: VisualDensity.compact),
-                    onSelectionChanged: _busy ? null : (s) => _setVoiceLanguage(s.first),
-                  ),
-                ),
-              ]),
-              const SizedBox(height: 8),
+              const SizedBox(height: 22),
+              _section('Note vocale', Icons.mic_rounded, SafeLensColors.pink),
+              SegmentedButton<VoiceLanguage>(
+                key: const Key('voice-language'),
+                segments: [for (final l in VoiceLanguage.values) ButtonSegment(value: l, label: Text(l.label))],
+                selected: {_draft.voiceLanguage},
+                showSelectedIcon: false,
+                onSelectionChanged: _busy ? null : (s) => _setVoiceLanguage(s.first),
+              ),
+              const SizedBox(height: 10),
               VoiceRecorder(onChanged: (p) {
                 _draft.audioPath = p;
                 _scheduleAnalysis();
               }),
-              const SizedBox(height: 16),
+              const SizedBox(height: 22),
               AiPanel(
                 key: const Key('ai-panel'),
                 hasMedia: _draft.hasMedia,
@@ -368,84 +378,104 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
                 answers: _answers,
                 onRetry: _busy ? null : _scheduleAnalysis,
               ),
-              const SizedBox(height: 20),
-              _section('Détails'),
-              TextFormField(
-                key: const Key('title'),
-                controller: _title,
-                decoration: InputDecoration(
-                  labelText: 'Titre *',
-                  hintText: _analyzing ? 'L’IA va proposer un titre…' : 'Ex. : Fuite sur la pompe P-102',
-                  suffixIcon: _isAi('title') ? const AiBadge() : null,
-                ),
-                textCapitalization: TextCapitalization.sentences,
-                maxLength: 150,
-                validator: (v) => (v == null || v.trim().length < 3) ? 'Titre obligatoire (au moins 3 caractères)' : null,
+              const SizedBox(height: 22),
+              _section('Détails', Icons.edit_note_rounded, SafeLensColors.violet),
+              AppCard(
+                padding: const EdgeInsets.fromLTRB(14, 16, 14, 16),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  _AiGlow(
+                    on: _isAi('title'),
+                    child: TextFormField(
+                      key: const Key('title'),
+                      controller: _title,
+                      decoration: InputDecoration(
+                        labelText: 'Titre *',
+                        hintText: _analyzing ? 'L’IA va proposer un titre…' : 'Ex. : Fuite sur la pompe P-102',
+                        suffixIcon: _isAi('title') ? const AiBadge() : null,
+                        suffixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
+                      ),
+                      textCapitalization: TextCapitalization.sentences,
+                      maxLength: 150,
+                      validator: (v) => (v == null || v.trim().length < 3) ? 'Titre obligatoire (au moins 3 caractères)' : null,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  _AiGlow(
+                    on: _isAi('type'),
+                    child: DropdownButtonFormField<IncidentType>(
+                      key: ValueKey('type-$_type'),
+                      initialValue: _type,
+                      borderRadius: BorderRadius.circular(18),
+                      decoration: InputDecoration(
+                        labelText: 'Type',
+                        hintText: 'Autre',
+                        suffixIcon: _isAi('type') ? const AiBadge() : null,
+                        suffixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
+                      ),
+                      items: [
+                        for (final t in IncidentType.values)
+                          DropdownMenuItem(value: t, child: Row(children: [Icon(t.icon, size: 20), const SizedBox(width: 10), Text(t.label)])),
+                      ],
+                      onChanged: (t) => setState(() => _type = t),
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  Row(children: [
+                    const Text('Gravité', style: TextStyle(fontWeight: FontWeight.w700)),
+                    if (_isAi('severity')) ...[const SizedBox(width: 8), const AiBadge()],
+                  ]),
+                  if (_isAi('severity') && _aiDraft?.riskReason != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Text(_aiDraft!.riskReason!, style: const TextStyle(color: SafeLensColors.muted, fontSize: 12.5)),
+                    ),
+                  const SizedBox(height: 10),
+                  _SeverityPicker(
+                    key: const Key('severity'),
+                    value: _severity ?? Severity.medium,
+                    onChanged: (s) => setState(() => _severity = s),
+                  ),
+                  const SizedBox(height: 18),
+                  TextFormField(
+                    controller: _place,
+                    decoration: const InputDecoration(
+                      labelText: 'Lieu',
+                      hintText: 'Zone, unité, équipement',
+                      prefixIcon: Icon(Icons.place_outlined),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  _AiGlow(
+                    on: _isAi('description'),
+                    child: TextFormField(
+                      key: const Key('description'),
+                      controller: _description,
+                      decoration: InputDecoration(
+                        labelText: 'Description',
+                        hintText: 'Facultatif : l’IA ou la note vocale la rempliront',
+                        alignLabelWithHint: true,
+                        suffixIcon: _isAi('description') ? const AiBadge() : null,
+                        suffixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
+                      ),
+                      minLines: 3,
+                      maxLines: 8,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Row(children: [
+                    const Icon(Icons.my_location_rounded, size: 16, color: SafeLensColors.teal),
+                    const SizedBox(width: 6),
+                    Expanded(child: Text(_gps, style: const TextStyle(color: SafeLensColors.muted, fontSize: 12.5))),
+                  ]),
+                ]),
               ),
-              const SizedBox(height: 8),
-              DropdownButtonFormField<IncidentType>(
-                key: ValueKey('type-$_type'),
-                initialValue: _type,
-                decoration: InputDecoration(
-                  labelText: 'Type',
-                  hintText: 'Autre',
-                  suffixIcon: _isAi('type') ? const AiBadge() : null,
-                ),
-                items: [
-                  for (final t in IncidentType.values)
-                    DropdownMenuItem(value: t, child: Row(children: [Icon(t.icon, size: 20), const SizedBox(width: 10), Text(t.label)])),
-                ],
-                onChanged: (t) => setState(() => _type = t),
-              ),
-              const SizedBox(height: 16),
-              Row(children: [
-                const Text('Gravité', style: TextStyle(fontWeight: FontWeight.w600)),
-                if (_isAi('severity')) ...[const SizedBox(width: 8), const AiBadge()],
-              ]),
-              if (_isAi('severity') && _aiDraft?.riskReason != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 4),
-                  child: Text(_aiDraft!.riskReason!, style: const TextStyle(color: SafeLensColors.muted, fontSize: 12.5)),
-                ),
-              const SizedBox(height: 8),
-              SegmentedButton<Severity>(
-                key: const Key('severity'),
-                segments: [for (final s in Severity.values) ButtonSegment(value: s, label: Text(s.label))],
-                selected: {_severity ?? Severity.medium},
-                showSelectedIcon: false,
-                onSelectionChanged: (s) => setState(() => _severity = s.first),
-              ),
-              const SizedBox(height: 16),
-              TextFormField(
-                controller: _place,
-                decoration: const InputDecoration(labelText: 'Lieu', hintText: 'Zone, unité, équipement'),
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                key: const Key('description'),
-                controller: _description,
-                decoration: InputDecoration(
-                  labelText: 'Description',
-                  hintText: 'Facultatif : l’IA ou la note vocale la rempliront',
-                  alignLabelWithHint: true,
-                  suffixIcon: _isAi('description') ? const AiBadge() : null,
-                ),
-                minLines: 3,
-                maxLines: 8,
-              ),
-              const SizedBox(height: 12),
-              Row(children: [
-                const Icon(Icons.place_outlined, size: 18, color: SafeLensColors.muted),
-                const SizedBox(width: 6),
-                Expanded(child: Text(_gps, style: const TextStyle(color: SafeLensColors.muted, fontSize: 13))),
-              ]),
               if (_error != null) ...[
                 const SizedBox(height: 16),
                 Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(color: const Color(0xFFFEF3F2), borderRadius: BorderRadius.circular(12)),
-                  child: Text(_error!, style: const TextStyle(color: SafeLensColors.critical)),
-                ),
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(color: SafeLensColors.softRed, borderRadius: BorderRadius.circular(16)),
+                  child: Text(_error!, style: const TextStyle(color: SafeLensColors.red, fontWeight: FontWeight.w600)),
+                ).animate().shake(hz: 3, offset: const Offset(5, 0)),
               ],
             ],
           ),
@@ -453,13 +483,12 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
         bottomNavigationBar: SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-            child: FilledButton.icon(
+            child: GradientButton(
               key: const Key('send'),
-              onPressed: _busy ? null : _send,
-              icon: _busy
-                  ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
-                  : const Icon(Icons.send),
-              label: Text(_busy ? _sendLabel : 'Envoyer', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+              label: _busy ? _sendLabel : 'Envoyer au superviseur',
+              icon: Icons.send_rounded,
+              busy: _busy,
+              onPressed: _send,
             ),
           ),
         ),
@@ -467,10 +496,73 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
     );
   }
 
-  Widget _section(String t) => Padding(
-        padding: const EdgeInsets.only(bottom: 8),
-        child: Text(t, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+  Widget _section(String t, IconData icon, Color color, {String? trailing}) => Padding(
+        padding: const EdgeInsets.only(bottom: 10, left: 2, right: 2),
+        child: Row(children: [
+          SoftIcon(icon, color: color, background: color.withValues(alpha: 0.12), size: 16, padding: 6),
+          const SizedBox(width: 10),
+          Expanded(child: Text(t, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800))),
+          if (trailing != null) Text(trailing, style: const TextStyle(color: SafeLensColors.muted, fontSize: 12.5, fontWeight: FontWeight.w600)),
+        ]),
       );
+}
+
+/// Halo violet autour d'un champ rempli par l'IA.
+class _AiGlow extends StatelessWidget {
+  const _AiGlow({required this.on, required this.child});
+
+  final bool on;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => AnimatedContainer(
+        duration: const Duration(milliseconds: 450),
+        curve: Curves.easeOut,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: on ? [BoxShadow(color: SafeLensColors.violet.withValues(alpha: 0.22), blurRadius: 18, spreadRadius: -2)] : const [],
+        ),
+        child: child,
+      );
+}
+
+/// Choix de la gravité : quatre pastilles colorées.
+class _SeverityPicker extends StatelessWidget {
+  const _SeverityPicker({super.key, required this.value, required this.onChanged});
+
+  final Severity value;
+  final ValueChanged<Severity> onChanged;
+
+  @override
+  Widget build(BuildContext context) => Row(children: [
+        for (final s in Severity.values) ...[
+          Expanded(
+            child: Pressable(
+              onTap: () => onChanged(s),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 250),
+                curve: Curves.easeOut,
+                padding: const EdgeInsets.symmetric(vertical: 11),
+                decoration: BoxDecoration(
+                  color: s == value ? s.color : s.softColor,
+                  borderRadius: BorderRadius.circular(14),
+                  boxShadow: s == value ? SafeLensShadows.glow(s.color) : null,
+                ),
+                alignment: Alignment.center,
+                child: Text(s.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: s == value ? Colors.white : s.color,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 12.5,
+                    )),
+              ),
+            ),
+          ),
+          if (s != Severity.values.last) const SizedBox(width: 6),
+        ],
+      ]);
 }
 
 class _AddTile extends StatelessWidget {
@@ -481,20 +573,28 @@ class _AddTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(right: 10),
-        child: InkWell(
+        child: Pressable(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(14),
-          child: Ink(
-            width: 96,
+          child: Container(
+            width: 104,
             decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: SafeLensColors.orange, width: 1.5),
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [SafeLensColors.softOrange, const Color(0xFFFFE4EE)],
+              ),
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(color: SafeLensColors.orange.withValues(alpha: 0.35), width: 1.5),
             ),
-            child: const Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Icon(Icons.add_a_photo_outlined, color: SafeLensColors.orange, size: 28),
-              SizedBox(height: 4),
-              Text('Photo', style: TextStyle(color: SafeLensColors.orange, fontWeight: FontWeight.w600)),
+            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(gradient: SafeLensGradients.brand, shape: BoxShape.circle,
+                    boxShadow: SafeLensShadows.glow(SafeLensColors.orange)),
+                child: const Icon(Icons.add_a_photo_rounded, color: Colors.white, size: 22),
+              ),
+              const SizedBox(height: 8),
+              const Text('Photo', style: TextStyle(color: SafeLensColors.orange, fontWeight: FontWeight.w800)),
             ]),
           ),
         ),
@@ -502,7 +602,7 @@ class _AddTile extends StatelessWidget {
 }
 
 class _PhotoTile extends StatelessWidget {
-  const _PhotoTile({required this.path, this.onRemove});
+  const _PhotoTile({super.key, required this.path, this.onRemove});
 
   final String path;
   final VoidCallback? onRemove;
@@ -511,21 +611,24 @@ class _PhotoTile extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(right: 10),
         child: Stack(children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(14),
-            child: Image.file(File(path), width: 96, height: 96, fit: BoxFit.cover),
+          Container(
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(22), boxShadow: SafeLensShadows.card),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(22),
+              child: Image.file(File(path), width: 104, height: 110, fit: BoxFit.cover),
+            ),
           ),
           if (onRemove != null)
             Positioned(
-              top: 4,
-              right: 4,
+              top: 6,
+              right: 6,
               child: Material(
                 color: Colors.black54,
                 shape: const CircleBorder(),
                 child: InkWell(
                   customBorder: const CircleBorder(),
                   onTap: onRemove,
-                  child: const Padding(padding: EdgeInsets.all(4), child: Icon(Icons.close, color: Colors.white, size: 18)),
+                  child: const Padding(padding: EdgeInsets.all(5), child: Icon(Icons.close_rounded, color: Colors.white, size: 16)),
                 ),
               ),
             ),

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 
 import '../../core/theme.dart';
+import '../../core/ui.dart';
 import 'auth_controller.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -46,117 +48,104 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: SafeLensColors.navy,
-      body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, constraints) => SingleChildScrollView(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: constraints.maxHeight),
-              child: IntrinsicHeight(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const _Header(),
-                    Expanded(
-                      child: Container(
-                        padding: const EdgeInsets.fromLTRB(28, 32, 28, 28),
-                        decoration: const BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-                        ),
-                        child: Form(
-                          key: _formKey,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              const Text('Connexion', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
-                              const SizedBox(height: 6),
-                              const Text('Utilisez votre compte SafeLens.', style: TextStyle(color: SafeLensColors.muted)),
-                              const SizedBox(height: 24),
-                              TextFormField(
-                                key: const Key('email'),
-                                controller: _email,
-                                keyboardType: TextInputType.emailAddress,
-                                autofillHints: const [AutofillHints.username],
-                                textInputAction: TextInputAction.next,
-                                decoration: const InputDecoration(
-                                  labelText: 'E-mail professionnel',
-                                  prefixIcon: Icon(Icons.mail_outline),
-                                ),
-                                validator: (v) =>
-                                    (v == null || !v.contains('@')) ? 'Saisissez un e-mail valide' : null,
-                              ),
-                              const SizedBox(height: 16),
-                              TextFormField(
-                                key: const Key('password'),
-                                controller: _password,
-                                obscureText: _obscure,
-                                autofillHints: const [AutofillHints.password],
-                                textInputAction: TextInputAction.done,
-                                onFieldSubmitted: (_) => _submit(),
-                                decoration: InputDecoration(
-                                  labelText: 'Mot de passe',
-                                  prefixIcon: const Icon(Icons.lock_outline),
-                                  suffixIcon: IconButton(
-                                    tooltip: _obscure ? 'Afficher' : 'Masquer',
-                                    icon: Icon(_obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined),
-                                    onPressed: () => setState(() => _obscure = !_obscure),
-                                  ),
-                                ),
-                                validator: (v) => (v == null || v.isEmpty) ? 'Saisissez votre mot de passe' : null,
-                              ),
-                              if (_error != null) ...[
-                                const SizedBox(height: 16),
-                                _ErrorBox(message: _error!),
-                              ],
-                              const SizedBox(height: 24),
-                              FilledButton(
-                                key: const Key('submit'),
-                                onPressed: _busy ? null : _submit,
-                                child: _busy
-                                    ? const SizedBox(
-                                        width: 22,
-                                        height: 22,
-                                        child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white),
-                                      )
-                                    : const Text('Se connecter',
-                                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
+      body: SingleChildScrollView(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          SizedBox(
+            height: 340,
+            child: GradientHeader(
+              radius: 40,
+              child: SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 28, 24, 0),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    const _Logo().animate().scale(duration: 600.ms, curve: Curves.easeOutBack),
+                    const SizedBox(height: 22),
+                    const Text('Bon retour !',
+                            style: TextStyle(color: Colors.white, fontSize: 32, fontWeight: FontWeight.w800, letterSpacing: -0.8))
+                        .animate()
+                        .fadeIn(delay: 150.ms)
+                        .slideY(begin: 0.3, curve: Curves.easeOut),
+                    const SizedBox(height: 6),
+                    Text('Connectez-vous pour signaler un danger sur site.',
+                            style: TextStyle(color: Colors.white.withValues(alpha: 0.9), fontSize: 15))
+                        .animate()
+                        .fadeIn(delay: 250.ms),
+                  ]),
                 ),
               ),
             ),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _Header extends StatelessWidget {
-  const _Header();
-
-  @override
-  Widget build(BuildContext context) {
-    return const Padding(
-      padding: EdgeInsets.fromLTRB(28, 48, 28, 36),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(children: [
-            _Logo(),
-            SizedBox(width: 12),
-            Text('SafeLens', style: TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w800)),
-          ]),
-          SizedBox(height: 20),
-          Text('Signalez un incident HSE\nen moins de 2 minutes.',
-              style: TextStyle(color: Color(0xFFC9D3E1), fontSize: 17, height: 1.35)),
-        ],
+          Transform.translate(
+            offset: const Offset(0, -70),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: AppCard(
+                radius: 28,
+                padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
+                child: Form(
+                  key: _formKey,
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    TextFormField(
+                      key: const Key('email'),
+                      controller: _email,
+                      keyboardType: TextInputType.emailAddress,
+                      autofillHints: const [AutofillHints.username],
+                      textInputAction: TextInputAction.next,
+                      decoration: const InputDecoration(
+                        labelText: 'E-mail professionnel',
+                        prefixIcon: Icon(Icons.mail_outline_rounded),
+                      ),
+                      validator: (v) => (v == null || !v.contains('@')) ? 'Saisissez un e-mail valide' : null,
+                    ),
+                    const SizedBox(height: 16),
+                    TextFormField(
+                      key: const Key('password'),
+                      controller: _password,
+                      obscureText: _obscure,
+                      autofillHints: const [AutofillHints.password],
+                      textInputAction: TextInputAction.done,
+                      onFieldSubmitted: (_) => _submit(),
+                      decoration: InputDecoration(
+                        labelText: 'Mot de passe',
+                        prefixIcon: const Icon(Icons.lock_outline_rounded),
+                        suffixIcon: IconButton(
+                          tooltip: _obscure ? 'Afficher' : 'Masquer',
+                          icon: Icon(_obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+                          onPressed: () => setState(() => _obscure = !_obscure),
+                        ),
+                      ),
+                      validator: (v) => (v == null || v.isEmpty) ? 'Saisissez votre mot de passe' : null,
+                    ),
+                    AnimatedSize(
+                      duration: const Duration(milliseconds: 250),
+                      child: _error == null
+                          ? const SizedBox(width: double.infinity)
+                          : Padding(
+                              padding: const EdgeInsets.only(top: 16),
+                              child: _ErrorBox(message: _error!).animate().shake(hz: 3, offset: const Offset(6, 0)),
+                            ),
+                    ),
+                    const SizedBox(height: 24),
+                    GradientButton(
+                      key: const Key('submit'),
+                      label: _busy ? 'Connexion…' : 'Se connecter',
+                      busy: _busy,
+                      onPressed: _submit,
+                    ),
+                  ]),
+                ),
+              ),
+            ).animate().fadeIn(delay: 200.ms, duration: 500.ms).slideY(begin: 0.15, curve: Curves.easeOutCubic),
+          ),
+          Transform.translate(
+            offset: const Offset(0, -50),
+            child: const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Icon(Icons.lock_rounded, size: 15, color: SafeLensColors.muted),
+              SizedBox(width: 6),
+              Text('Connexion chiffrée · SafeLens pour ETAP', style: TextStyle(color: SafeLensColors.muted, fontSize: 12)),
+            ]),
+          ),
+        ]),
       ),
     );
   }
@@ -168,11 +157,14 @@ class _Logo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 40,
-      height: 40,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(color: SafeLensColors.orange, borderRadius: BorderRadius.circular(11)),
-      child: const Text('S', style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800)),
+      width: 64,
+      height: 64,
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.22),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.5), width: 1.5),
+      ),
+      child: const Icon(Icons.verified_user_rounded, color: Colors.white, size: 34),
     );
   }
 }
@@ -186,15 +178,11 @@ class _ErrorBox extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: const Color(0xFFFEF3F2),
-        border: Border.all(color: const Color(0xFFFECDCA)),
-        borderRadius: BorderRadius.circular(12),
-      ),
+      decoration: BoxDecoration(color: SafeLensColors.softRed, borderRadius: BorderRadius.circular(14)),
       child: Row(children: [
-        const Icon(Icons.error_outline, color: SafeLensColors.critical, size: 20),
+        const Icon(Icons.error_outline_rounded, color: SafeLensColors.red, size: 20),
         const SizedBox(width: 10),
-        Expanded(child: Text(message, style: const TextStyle(color: SafeLensColors.critical))),
+        Expanded(child: Text(message, style: const TextStyle(color: SafeLensColors.red, fontWeight: FontWeight.w600))),
       ]),
     );
   }

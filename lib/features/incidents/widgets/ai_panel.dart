@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 
 import '../../../core/theme.dart';
 import '../incident.dart';
 import '../incidents_repository.dart';
 
-const _blue = Color(0xFF1D4ED8);
-const _blueBg = Color(0xFFEFF6FF);
+const _blue = SafeLensColors.violet;
+const _blueBg = SafeLensColors.softViolet;
 
 /// Petit badge « IA » posé sur un champ rempli par l'IA (disparaît dès que l'inspecteur le modifie).
 class AiBadge extends StatelessWidget {
@@ -18,11 +19,11 @@ class AiBadge extends StatelessWidget {
           message: 'Proposé par l’IA : modifiable',
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-            decoration: BoxDecoration(color: _blueBg, borderRadius: BorderRadius.circular(6)),
+            decoration: BoxDecoration(gradient: SafeLensGradients.ai, borderRadius: BorderRadius.circular(999)),
             child: const Row(mainAxisSize: MainAxisSize.min, children: [
-              Icon(Icons.auto_awesome, size: 12, color: _blue),
+              Icon(Icons.auto_awesome, size: 12, color: Colors.white),
               SizedBox(width: 3),
-              Text('IA', style: TextStyle(color: _blue, fontWeight: FontWeight.w700, fontSize: 11)),
+              Text('IA', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 11)),
             ]),
           ),
         ),
@@ -72,7 +73,10 @@ class AiPanel extends StatelessWidget {
       children.addAll([
         _Line(icon: Icons.auto_awesome, text: _stepLabel, key: const Key('ai-progress')),
         const SizedBox(height: 10),
-        const LinearProgressIndicator(minHeight: 3, color: _blue, backgroundColor: Colors.white),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(4),
+          child: const LinearProgressIndicator(minHeight: 5, color: _blue, backgroundColor: Colors.white),
+        ),
         const SizedBox(height: 8),
         const Text('Vous pouvez continuer à remplir le formulaire.', style: TextStyle(color: SafeLensColors.muted, fontSize: 12.5)),
       ]);
@@ -152,31 +156,61 @@ class AiPanel extends StatelessWidget {
       }
     }
 
-    return Container(
-      padding: const EdgeInsets.all(14),
+    final iconBox = Container(
+      padding: const EdgeInsets.all(7),
+      decoration: BoxDecoration(gradient: SafeLensGradients.ai, borderRadius: BorderRadius.circular(12)),
+      child: const Icon(Icons.auto_awesome, color: Colors.white, size: 18),
+    );
+    final header = Row(children: [
+      if (analyzing) iconBox.animate(onPlay: (c) => c.repeat()).shimmer(duration: 1100.ms, color: Colors.white70) else iconBox,
+      const SizedBox(width: 10),
+      const Expanded(child: Text('Analyse IA', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15))),
+      if (ai != null && ai.isReady && !analyzing)
+        const Icon(Icons.check_circle_rounded, color: SafeLensColors.teal, size: 22)
+            .animate()
+            .scale(curve: Curves.easeOutBack, duration: 400.ms),
+    ]);
+
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 400),
+      padding: const EdgeInsets.all(1.6),
       decoration: BoxDecoration(
-        color: _blueBg,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFBFDBFE)),
+        gradient: SafeLensGradients.ai,
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: analyzing ? SafeLensShadows.glow(SafeLensColors.violet) : SafeLensShadows.card,
       ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Row(children: [
-          Icon(Icons.auto_awesome, color: _blue, size: 20),
-          SizedBox(width: 8),
-          Text('Analyse IA', style: TextStyle(fontWeight: FontWeight.w700, color: _blue)),
-        ]),
-        const SizedBox(height: 8),
-        ...children,
-      ]),
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: const Color(0xFFFBFAFF),
+          borderRadius: BorderRadius.circular(22.4),
+        ),
+        child: AnimatedSize(
+          duration: const Duration(milliseconds: 350),
+          curve: Curves.easeOutCubic,
+          alignment: Alignment.topCenter,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            header,
+            const SizedBox(height: 12),
+            ...children.animate(interval: 50.ms).fadeIn(duration: 300.ms).slideY(begin: 0.1),
+          ]),
+        ),
+      ),
     );
   }
 
-  Widget _chip(IconData icon, String label) => Chip(
-        avatar: Icon(icon, size: 16),
-        label: Text(label, style: const TextStyle(fontSize: 12.5)),
-        visualDensity: VisualDensity.compact,
-        backgroundColor: Colors.white,
-        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+  Widget _chip(IconData icon, String label) => Container(
+        padding: const EdgeInsets.fromLTRB(8, 5, 11, 5),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: SafeLensColors.line),
+        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(icon, size: 15, color: SafeLensColors.orange),
+          const SizedBox(width: 5),
+          Flexible(child: Text(label, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600))),
+        ]),
       );
 }
 

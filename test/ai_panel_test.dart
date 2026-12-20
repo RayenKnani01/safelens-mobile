@@ -26,17 +26,21 @@ AiDraft ready() => AiDraft.fromJson({
       'analyzedMedia': ['p1'],
     });
 
+Future<void> settle(WidgetTester t) => t.pump(const Duration(seconds: 1));
+
 Widget host(AiPanel panel) => MaterialApp(theme: SafeLensTheme.light, home: Scaffold(body: SingleChildScrollView(child: panel)));
 
 void main() {
   testWidgets('invites to add a photo or a note before anything is analysed', (t) async {
     await t.pumpWidget(host(const AiPanel(hasMedia: false, analyzing: false, step: null, error: null, draft: null, answers: {})));
+    await settle(t);
     expect(find.textContaining('Ajoutez une photo ou une note vocale'), findsOneWidget);
   });
 
   testWidgets('shows progress while the AI works', (t) async {
     await t.pumpWidget(host(const AiPanel(
         hasMedia: true, analyzing: true, step: SubmitStep.transcribing, error: null, draft: null, answers: {})));
+    await settle(t);
     expect(find.text('Transcription de la note…'), findsOneWidget);
     expect(find.byType(LinearProgressIndicator), findsOneWidget);
   });
@@ -44,6 +48,7 @@ void main() {
   testWidgets('shows hazards, the reason for the severity, questions and actions', (t) async {
     final answers = {'Y a-t-il des blessés ?': TextEditingController()};
     await t.pumpWidget(host(AiPanel(hasMedia: true, analyzing: false, step: null, error: null, draft: ready(), answers: answers)));
+    await settle(t);
     expect(find.byKey(const Key('ai-ready')), findsOneWidget);
     expect(find.text('Flammes ×2'), findsOneWidget);
     expect(find.text('Propagation'), findsOneWidget);
@@ -59,6 +64,7 @@ void main() {
       hasMedia: true, analyzing: false, step: null, error: null,
       draft: AiDraft.fromJson({'status': 'unavailable'}), answers: const {}, onRetry: () => retried = true,
     )));
+    await settle(t);
     expect(find.textContaining('IA indisponible'), findsOneWidget);
     await t.tap(find.byKey(const Key('ai-retry')));
     expect(retried, isTrue);
@@ -69,6 +75,7 @@ void main() {
       hasMedia: true, analyzing: false, step: null, error: null, answers: const {},
       draft: AiDraft.fromJson({'status': 'unavailable', 'error': 'Ajoutez une note vocale.'}),
     )));
+    await settle(t);
     expect(find.text('Ajoutez une note vocale.'), findsOneWidget);
   });
 }

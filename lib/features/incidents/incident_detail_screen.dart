@@ -1,26 +1,40 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 
 import '../../core/api_client.dart';
 import '../../core/theme.dart';
+import '../../core/ui.dart';
 import 'incident.dart';
 import 'incidents_repository.dart';
 import 'widgets/badges.dart';
 
 class IncidentDetailScreen extends StatefulWidget {
-  const IncidentDetailScreen({super.key, required this.repository, required this.incidentId});
+  const IncidentDetailScreen({
+    super.key,
+    required this.repository,
+    required this.incidentId,
+    this.preview,
+    this.headers = const {},
+  });
 
   final IncidentsRepository repository;
   final String incidentId;
+
+  /// Incident déjà connu (liste) : affiché tout de suite, pour une transition fluide.
+  final Incident? preview;
+
+  /// En-têtes d'authentification déjà lus (pour afficher la photo sans attendre).
+  final Map<String, String> headers;
 
   @override
   State<IncidentDetailScreen> createState() => _IncidentDetailScreenState();
 }
 
 class _IncidentDetailScreenState extends State<IncidentDetailScreen> {
-  Incident? _incident;
+  late Incident? _incident = widget.preview;
   String? _error;
   bool _busy = false;
-  Map<String, String> _headers = const {};
+  late Map<String, String> _headers = widget.headers;
 
   @override
   void initState() {
@@ -88,150 +102,289 @@ class _IncidentDetailScreenState extends State<IncidentDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final i = _incident;
+    if (i == null) {
+      return Scaffold(
+        appBar: AppBar(),
+        body: Center(
+          child: _error == null
+              ? const CircularProgressIndicator(color: SafeLensColors.orange)
+              : Padding(padding: const EdgeInsets.all(24), child: Text(_error!, textAlign: TextAlign.center)),
+        ),
+      );
+    }
+    final photo = i.photos.isEmpty ? null : widget.repository.api.absolute(i.photos.first.url);
+    final canSend = i.allowedTransitions.contains(IncidentStatus.submitted);
     return Scaffold(
-      appBar: AppBar(title: Text(i?.reference ?? 'Signalement')),
-      body: i == null
-          ? Center(
-              child: _error == null
-                  ? const CircularProgressIndicator()
-                  : Padding(padding: const EdgeInsets.all(24), child: Text(_error!, textAlign: TextAlign.center)),
-            )
-          : RefreshIndicator(
-              onRefresh: _load,
-              child: ListView(padding: const EdgeInsets.all(16), children: [
-                Text(i.title, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
-                const SizedBox(height: 10),
-                Wrap(spacing: 10, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
-                  StatusChip(i.status),
-                  SeverityDot(i.severity),
-                  Text(i.type.label, style: const TextStyle(color: SafeLensColors.muted)),
-                ]),
-                if (i.status == IncidentStatus.returned) ...[
-                  const SizedBox(height: 16),
-                  Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(color: const Color(0xFFFEF3F2), borderRadius: BorderRadius.circular(12)),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      const Text('À corriger', style: TextStyle(fontWeight: FontWeight.w700, color: SafeLensColors.critical)),
-                      const SizedBox(height: 4),
-                      Text(i.returnComment ?? 'Le superviseur a renvoyé ce rapport.'),
-                    ]),
-                  ),
-                ],
-                if (i.photos.isNotEmpty) ...[
-                  const SizedBox(height: 16),
-                  SizedBox(
-                    height: 140,
-                    child: ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      itemCount: i.photos.length,
-                      separatorBuilder: (_, __) => const SizedBox(width: 10),
-                      itemBuilder: (_, n) => ClipRRect(
-                        borderRadius: BorderRadius.circular(12),
-                        child: Image.network(
-                          widget.repository.api.absolute(i.photos[n].url),
-                          headers: _headers,
-                          width: 180,
-                          height: 140,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => Container(
-                            width: 180, color: const Color(0xFFE3E8EF), child: const Icon(Icons.broken_image_outlined)),
-                        ),
-                      ),
+      body: RefreshIndicator(
+        onRefresh: _load,
+        color: SafeLensColors.orange,
+        child: CustomScrollView(slivers: [
+          SliverAppBar(
+            expandedHeight: 300,
+            pinned: true,
+            stretch: true,
+            backgroundColor: SafeLensColors.ink,
+            foregroundColor: Colors.white,
+            leading: Padding(
+              padding: const EdgeInsets.all(8),
+              child: _RoundButton(icon: Icons.arrow_back_rounded, onTap: () => Navigator.pop(context)),
+            ),
+            title: Text(i.reference, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+            flexibleSpace: FlexibleSpaceBar(
+              stretchModes: const [StretchMode.zoomBackground],
+              background: Stack(fit: StackFit.expand, children: [
+                Hero(
+                  tag: 'incident-photo-${i.id}',
+                  child: photo == null
+                      ? DecoratedBox(
+                          decoration: const BoxDecoration(gradient: SafeLensGradients.hero),
+                          child: Icon(i.type.icon, size: 90, color: Colors.white.withValues(alpha: 0.5)),
+                        )
+                      : Image.network(photo, headers: _headers, fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => const DecoratedBox(decoration: BoxDecoration(gradient: SafeLensGradients.hero))),
+                ),
+                const DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [Color(0x66000000), Colors.transparent, Color(0xCC0E1636)],
+                      stops: [0, 0.4, 1],
                     ),
                   ),
-                ],
-                const SizedBox(height: 16),
-                _Card(title: 'Description', trailing: i.canEdit
-                    ? IconButton(tooltip: 'Corriger', onPressed: _editDescription, icon: const Icon(Icons.edit_outlined))
-                    : null,
-                  child: Text(i.description.isEmpty ? 'Aucune description.' : i.description),
                 ),
-                for (final a in i.audios)
-                  _Card(
-                    title: 'Note vocale',
-                    child: Text(switch (a.transcriptStatus) {
+                Positioned(
+                  left: 20,
+                  right: 20,
+                  bottom: 20,
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                    Wrap(spacing: 6, children: [StatusChip(i.status), SeverityChip(i.severity)]),
+                    const SizedBox(height: 10),
+                    Text(i.title,
+                        style: const TextStyle(color: Colors.white, fontSize: 24, height: 1.2, fontWeight: FontWeight.w800)),
+                  ]).animate().fadeIn(delay: 200.ms).slideY(begin: 0.2),
+                ),
+              ]),
+            ),
+          ),
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(16, 18, 16, 120),
+            sliver: SliverList.list(children: [
+              if (i.status == IncidentStatus.returned)
+                Container(
+                  margin: const EdgeInsets.only(bottom: 14),
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(color: SafeLensColors.softAmber, borderRadius: BorderRadius.circular(20)),
+                  child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    const Icon(Icons.assignment_return_outlined, color: SafeLensColors.amber),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        const Text('À corriger', style: TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF9A6200))),
+                        const SizedBox(height: 4),
+                        Text(i.returnComment ?? 'Le superviseur a renvoyé ce rapport.'),
+                      ]),
+                    ),
+                  ]),
+                ),
+              Row(children: [
+                _Fact(icon: Icons.calendar_today_rounded, label: 'Date', value: formatDateTime(i.occurredAt), color: SafeLensColors.violet),
+                const SizedBox(width: 10),
+                _Fact(icon: i.type.icon, label: 'Type', value: i.type.label, color: SafeLensColors.orange),
+              ]),
+              const SizedBox(height: 10),
+              if (i.place.isNotEmpty || i.lat != null)
+                AppCard(
+                  child: Row(children: [
+                    const SoftIcon(Icons.place_rounded, color: SafeLensColors.teal, background: SafeLensColors.softTeal),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text(i.place.isEmpty ? 'Position GPS' : i.place, style: const TextStyle(fontWeight: FontWeight.w700)),
+                        if (i.lat != null)
+                          Text('${i.lat!.toStringAsFixed(5)}, ${i.lng!.toStringAsFixed(5)}',
+                              style: const TextStyle(color: SafeLensColors.muted, fontSize: 12.5)),
+                      ]),
+                    ),
+                  ]),
+                ),
+              if (i.photos.length > 1) ...[
+                const SizedBox(height: 14),
+                SizedBox(
+                  height: 110,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: i.photos.length - 1,
+                    separatorBuilder: (_, __) => const SizedBox(width: 10),
+                    itemBuilder: (_, n) => ClipRRect(
+                      borderRadius: BorderRadius.circular(18),
+                      child: Image.network(widget.repository.api.absolute(i.photos[n + 1].url),
+                          headers: _headers, width: 140, height: 110, fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => Container(width: 140, color: SafeLensColors.line)),
+                    ),
+                  ),
+                ),
+              ],
+              const SizedBox(height: 14),
+              _Card(
+                title: 'Description',
+                icon: Icons.notes_rounded,
+                trailing: i.canEdit ? IconButton(tooltip: 'Corriger', onPressed: _editDescription, icon: const Icon(Icons.edit_outlined)) : null,
+                child: Text(i.description.isEmpty ? 'Aucune description.' : i.description, style: const TextStyle(height: 1.45)),
+              ),
+              for (final a in i.audios)
+                _Card(
+                  title: 'Note vocale',
+                  icon: Icons.graphic_eq_rounded,
+                  child: Text(
+                    switch (a.transcriptStatus) {
                       'done' => a.transcriptText.isEmpty ? '(rien de compréhensible)' : '« ${a.transcriptText} »',
                       'pending' => 'Transcription en cours… tirez pour actualiser.',
                       'failed' => 'Transcription impossible.',
                       _ => 'Transcription non disponible.',
-                    }),
+                    },
+                    style: const TextStyle(fontStyle: FontStyle.italic, height: 1.45),
                   ),
-                _Card(
-                  title: 'Informations',
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    _fact('Date', formatDateTime(i.occurredAt)),
-                    if (i.place.isNotEmpty) _fact('Lieu', i.place),
-                    if (i.lat != null) _fact('GPS', '${i.lat!.toStringAsFixed(5)}, ${i.lng!.toStringAsFixed(5)}'),
-                  ]),
                 ),
-                _Card(
-                  title: 'Historique',
-                  child: Column(children: [
-                    for (final h in i.history.reversed)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
-                        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          StatusChip(h.to),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                              Text('${h.by} · ${formatDateTime(h.at)}', style: const TextStyle(fontSize: 13, color: SafeLensColors.muted)),
-                              if (h.comment != null && h.comment!.isNotEmpty) Text(h.comment!),
-                            ]),
-                          ),
-                        ]),
-                      ),
-                  ]),
-                ),
-                if (_error != null) Text(_error!, style: const TextStyle(color: SafeLensColors.critical)),
-              ]),
-            ),
-      bottomNavigationBar: i != null && i.allowedTransitions.contains(IncidentStatus.submitted)
+              _Card(
+                title: 'Suivi',
+                icon: Icons.timeline_rounded,
+                child: Column(children: [
+                  for (final (n, h) in i.history.reversed.indexed) _TimelineRow(entry: h, first: n == 0, last: n == i.history.length - 1),
+                ]),
+              ),
+              if (_error != null) Text(_error!, style: const TextStyle(color: SafeLensColors.red)),
+            ].animate(interval: 60.ms).fadeIn(duration: 350.ms).slideY(begin: 0.08)),
+          ),
+        ]),
+      ),
+      bottomNavigationBar: canSend
           ? SafeArea(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-                child: FilledButton.icon(
-                  onPressed: _busy ? null : _resubmit,
-                  icon: const Icon(Icons.send),
-                  label: Text(i.status == IncidentStatus.returned ? 'Renvoyer au superviseur' : 'Envoyer'),
+                child: GradientButton(
+                  label: i.status == IncidentStatus.returned ? 'Renvoyer au superviseur' : 'Envoyer',
+                  icon: Icons.send_rounded,
+                  busy: _busy,
+                  onPressed: _resubmit,
                 ),
               ),
             )
           : null,
     );
   }
+}
 
-  Widget _fact(String k, String v) => Padding(
-        padding: const EdgeInsets.only(bottom: 4),
-        child: Row(children: [
-          SizedBox(width: 60, child: Text(k, style: const TextStyle(color: SafeLensColors.muted))),
-          Expanded(child: Text(v)),
-        ]),
+class _RoundButton extends StatelessWidget {
+  const _RoundButton({required this.icon, required this.onTap});
+
+  final IconData icon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Pressable(
+        onTap: onTap,
+        child: Container(
+          decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.25), shape: BoxShape.circle),
+          child: Icon(icon, color: Colors.white),
+        ),
       );
 }
 
+class _Fact extends StatelessWidget {
+  const _Fact({required this.icon, required this.label, required this.value, required this.color});
+
+  final IconData icon;
+  final String label;
+  final String value;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Expanded(
+        child: AppCard(
+          padding: const EdgeInsets.all(14),
+          child: Row(children: [
+            SoftIcon(icon, color: color, background: color.withValues(alpha: 0.12), size: 18),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(label, style: const TextStyle(color: SafeLensColors.muted, fontSize: 11.5)),
+                Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+              ]),
+            ),
+          ]),
+        ),
+      );
+}
+
+class _TimelineRow extends StatelessWidget {
+  const _TimelineRow({required this.entry, required this.first, required this.last});
+
+  final HistoryEntry entry;
+  final bool first;
+  final bool last;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = entry.to.color;
+    return IntrinsicHeight(
+      child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        SizedBox(
+          width: 22,
+          child: Column(children: [
+            Container(
+              margin: const EdgeInsets.only(top: 3),
+              width: 14,
+              height: 14,
+              decoration: BoxDecoration(
+                color: first ? c : Colors.white,
+                shape: BoxShape.circle,
+                border: Border.all(color: c, width: 3),
+                boxShadow: first ? [BoxShadow(color: c.withValues(alpha: 0.4), blurRadius: 8)] : null,
+              ),
+            ),
+            if (!last) Expanded(child: Container(width: 2, color: SafeLensColors.line)),
+          ]),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: 16),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(entry.to.label, style: TextStyle(fontWeight: FontWeight.w700, color: c)),
+              Text('${entry.by} · ${formatDateTime(entry.at)}', style: const TextStyle(fontSize: 12.5, color: SafeLensColors.muted)),
+              if (entry.comment != null && entry.comment!.isNotEmpty) ...[
+                const SizedBox(height: 4),
+                Text(entry.comment!),
+              ],
+            ]),
+          ),
+        ),
+      ]),
+    );
+  }
+}
+
 class _Card extends StatelessWidget {
-  const _Card({required this.title, required this.child, this.trailing});
+  const _Card({required this.title, required this.child, this.trailing, this.icon});
 
   final String title;
   final Widget child;
   final Widget? trailing;
+  final IconData? icon;
 
   @override
-  Widget build(BuildContext context) => Card(
-        elevation: 0,
-        color: Colors.white,
-        margin: const EdgeInsets.only(bottom: 12),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: Color(0xFFE3E8EF))),
-        child: Padding(
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: AppCard(
           padding: const EdgeInsets.fromLTRB(16, 12, 8, 16),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
-              Expanded(child: Text(title, style: const TextStyle(fontWeight: FontWeight.w700))),
+              if (icon != null) ...[Icon(icon, size: 18, color: SafeLensColors.violet), const SizedBox(width: 8)],
+              Expanded(child: Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15))),
               if (trailing != null) trailing!,
             ]),
-            const SizedBox(height: 6),
+            const SizedBox(height: 8),
             Padding(padding: const EdgeInsets.only(right: 8), child: child),
           ]),
         ),

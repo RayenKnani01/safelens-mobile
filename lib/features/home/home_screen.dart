@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 
 import '../../core/theme.dart';
+import '../../core/ui.dart';
 import '../auth/auth_controller.dart';
 import '../auth/user.dart';
 import '../incidents/incident.dart';
@@ -9,7 +11,7 @@ import '../incidents/incidents_repository.dart';
 import '../incidents/new_incident_screen.dart';
 import '../incidents/widgets/badges.dart';
 
-/// Accueil terrain : mes signalements + bouton « Signaler ».
+/// Écran principal : tableau de bord + profil, avec le bouton « + » central.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key, required this.auth, required this.repository});
 
@@ -21,20 +23,161 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+  int _tab = 0;
+  final _dashboard = GlobalKey<_DashboardState>();
+
+  Future<void> _newReport() async {
+    await Navigator.push(
+      context,
+      PageRouteBuilder<void>(
+        transitionDuration: const Duration(milliseconds: 420),
+        reverseTransitionDuration: const Duration(milliseconds: 300),
+        pageBuilder: (_, __, ___) => NewIncidentScreen(repository: widget.repository),
+        transitionsBuilder: (_, a, __, child) => SlideTransition(
+          position: Tween(begin: const Offset(0, 1), end: Offset.zero).animate(CurvedAnimation(parent: a, curve: Curves.easeOutCubic)),
+          child: child,
+        ),
+      ),
+    );
+    _dashboard.currentState?.reload();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      extendBody: true,
+      body: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 300),
+        child: _tab == 0
+            ? _Dashboard(key: _dashboard, auth: widget.auth, repository: widget.repository, onNew: _newReport)
+            : _Profile(key: const ValueKey('profile'), auth: widget.auth),
+      ),
+      floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
+      floatingActionButton: Pressable(
+        onTap: _newReport,
+        scale: 0.9,
+        child: Container(
+          key: const Key('new-report'),
+          width: 66,
+          height: 66,
+          decoration: BoxDecoration(
+            gradient: SafeLensGradients.brand,
+            shape: BoxShape.circle,
+            border: Border.all(color: Colors.white, width: 5),
+            boxShadow: SafeLensShadows.glow(SafeLensColors.orange),
+          ),
+          child: const Icon(Icons.add_rounded, color: Colors.white, size: 32),
+        ),
+      ).animate().scale(delay: 300.ms, duration: 500.ms, curve: Curves.easeOutBack),
+      bottomNavigationBar: _BottomBar(index: _tab, onChanged: (i) => setState(() => _tab = i)),
+    );
+  }
+}
+
+class _BottomBar extends StatelessWidget {
+  const _BottomBar({required this.index, required this.onChanged});
+
+  final int index;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget tab(int i, IconData icon, IconData active, String label) {
+      final on = i == index;
+      return Expanded(
+        child: Pressable(
+          onTap: () => onChanged(i),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 250),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              decoration: BoxDecoration(
+                color: on ? SafeLensColors.softOrange : Colors.transparent,
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Icon(on ? active : icon, color: on ? SafeLensColors.orange : SafeLensColors.muted),
+            ),
+            const SizedBox(height: 4),
+            Text(label,
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: on ? FontWeight.w700 : FontWeight.w500,
+                  color: on ? SafeLensColors.orange : SafeLensColors.muted,
+                )),
+          ]),
+        ),
+      );
+    }
+
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+        boxShadow: [BoxShadow(color: SafeLensColors.ink.withValues(alpha: 0.1), blurRadius: 30, offset: const Offset(0, -4))],
+      ),
+      child: SafeArea(
+        top: false,
+        child: SizedBox(
+          height: 68,
+          child: Row(children: [
+            tab(0, Icons.home_outlined, Icons.home_rounded, 'Accueil'),
+            const SizedBox(width: 80),
+            tab(1, Icons.person_outline_rounded, Icons.person_rounded, 'Profil'),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+enum _Filter { all, drafts, sent, toFix }
+
+extension on _Filter {
+  String get label => switch (this) {
+        _Filter.all => 'Tous',
+        _Filter.drafts => 'Brouillons',
+        _Filter.sent => 'Envoyés',
+        _Filter.toFix => 'À corriger',
+      };
+
+  bool keep(Incident i) => switch (this) {
+        _Filter.all => true,
+        _Filter.drafts => i.status == IncidentStatus.draft,
+        _Filter.sent => i.status != IncidentStatus.draft && i.status != IncidentStatus.returned,
+        _Filter.toFix => i.status == IncidentStatus.returned,
+      };
+}
+
+class _Dashboard extends StatefulWidget {
+  const _Dashboard({super.key, required this.auth, required this.repository, required this.onNew});
+
+  final AuthController auth;
+  final IncidentsRepository repository;
+  final VoidCallback onNew;
+
+  @override
+  State<_Dashboard> createState() => _DashboardState();
+}
+
+class _DashboardState extends State<_Dashboard> {
   List<Incident>? _items;
   String? _error;
+  Map<String, String> _headers = const {};
+  _Filter _filter = _Filter.all;
 
   @override
   void initState() {
     super.initState();
-    _load();
+    reload();
   }
 
-  Future<void> _load() async {
+  Future<void> reload() async {
     try {
+      final h = await widget.repository.api.authHeaders();
       final items = await widget.repository.mine();
       if (mounted) {
         setState(() {
+          _headers = h;
           _items = items;
           _error = null;
         });
@@ -44,90 +187,395 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  Future<void> _open(Widget screen) async {
-    await Navigator.push(context, MaterialPageRoute<void>(builder: (_) => screen));
-    _load();
+  Future<void> _open(Incident i) async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute<void>(builder: (_) => IncidentDetailScreen(repository: widget.repository, incidentId: i.id, preview: i, headers: _headers)),
+    );
+    reload();
   }
 
   @override
   Widget build(BuildContext context) {
     final user = widget.auth.user;
     final items = _items;
-    final toFix = items?.where((i) => i.status == IncidentStatus.returned).length ?? 0;
-    return Scaffold(
-      appBar: AppBar(
-        backgroundColor: SafeLensColors.navy,
-        foregroundColor: Colors.white,
-        title: const Text('SafeLens'),
-        actions: [IconButton(tooltip: 'Déconnexion', icon: const Icon(Icons.logout), onPressed: widget.auth.logout)],
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        key: const Key('new-report'),
-        backgroundColor: SafeLensColors.orange,
-        foregroundColor: Colors.white,
-        onPressed: () => _open(NewIncidentScreen(repository: widget.repository)),
-        icon: const Icon(Icons.add_a_photo_outlined),
-        label: const Text('Signaler', style: TextStyle(fontWeight: FontWeight.w700)),
-      ),
-      body: RefreshIndicator(
-        onRefresh: _load,
-        child: ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 100), children: [
-          Text('Bonjour, ${user?.firstName ?? ''}', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
-          if (user != null) Text(user.role.label, style: const TextStyle(color: SafeLensColors.orange, fontWeight: FontWeight.w600)),
-          if (toFix > 0) ...[
-            const SizedBox(height: 14),
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(color: const Color(0xFFFEF3F2), borderRadius: BorderRadius.circular(12)),
-              child: Row(children: [
-                const Icon(Icons.assignment_return_outlined, color: SafeLensColors.critical),
-                const SizedBox(width: 10),
-                Expanded(child: Text('$toFix signalement${toFix > 1 ? 's' : ''} à corriger',
-                    style: const TextStyle(color: SafeLensColors.critical, fontWeight: FontWeight.w600))),
-              ]),
-            ),
-          ],
-          const SizedBox(height: 20),
-          const Text('Mes signalements', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-          const SizedBox(height: 8),
-          if (_error != null)
-            Padding(padding: const EdgeInsets.symmetric(vertical: 24), child: Text(_error!, textAlign: TextAlign.center))
-          else if (items == null)
-            const Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator()))
-          else if (items.isEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 32),
-              child: Text('Aucun signalement. Appuyez sur « Signaler » pour en créer un.',
-                  textAlign: TextAlign.center, style: TextStyle(color: SafeLensColors.muted)),
-            )
-          else
-            for (final i in items)
-              Card(
-                elevation: 0,
-                color: Colors.white,
-                margin: const EdgeInsets.only(bottom: 10),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: Color(0xFFE3E8EF))),
-                child: ListTile(
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                  leading: CircleAvatar(
-                    backgroundColor: i.severity.color.withValues(alpha: 0.12),
-                    child: Icon(i.type.icon, color: i.severity.color),
-                  ),
-                  title: Text(i.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
-                  subtitle: Padding(
-                    padding: const EdgeInsets.only(top: 6),
-                    child: Row(children: [
-                      StatusChip(i.status),
-                      const SizedBox(width: 8),
-                      Flexible(child: Text('${i.reference} · ${formatDateTime(i.occurredAt)}',
-                          overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12))),
+    final now = DateTime.now();
+    final thisMonth = items?.where((i) => i.occurredAt.year == now.year && i.occurredAt.month == now.month).length;
+    final toFix = items?.where((i) => i.status == IncidentStatus.returned).length;
+    final closed = items?.where((i) => i.status == IncidentStatus.closed).length;
+    final shown = items?.where(_filter.keep).toList();
+
+    return RefreshIndicator(
+      onRefresh: reload,
+      color: SafeLensColors.orange,
+      edgeOffset: 40,
+      child: CustomScrollView(slivers: [
+        SliverToBoxAdapter(
+          child: Stack(clipBehavior: Clip.none, children: [
+            SizedBox(
+              height: 230,
+              child: GradientHeader(
+                child: SafeArea(
+                  bottom: false,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Row(children: [
+                        _Avatar(name: user?.fullName ?? '?'),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Text('Bonjour,', style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: 14)),
+                            Text(user?.fullName ?? '',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w800)),
+                          ]),
+                        ),
+                        _GlassButton(icon: Icons.notifications_none_rounded, dot: (toFix ?? 0) > 0),
+                      ]),
+                      const SizedBox(height: 14),
+                      Container(
+                        padding: const EdgeInsets.fromLTRB(10, 6, 12, 6),
+                        decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.22), borderRadius: BorderRadius.circular(999)),
+                        child: Row(mainAxisSize: MainAxisSize.min, children: [
+                          const Icon(Icons.badge_outlined, color: Colors.white, size: 15),
+                          const SizedBox(width: 6),
+                          Text(user?.role.label ?? '', style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w600)),
+                        ]),
+                      ),
                     ]),
                   ),
-                  onTap: () => _open(IncidentDetailScreen(repository: widget.repository, incidentId: i.id)),
                 ),
               ),
-        ]),
+            ),
+            Positioned(
+              left: 16,
+              right: 16,
+              top: 168,
+              child: Row(children: [
+                _Stat(value: thisMonth, label: 'Ce mois', icon: Icons.description_outlined, color: SafeLensColors.violet, soft: SafeLensColors.softViolet),
+                const SizedBox(width: 10),
+                _Stat(value: toFix, label: 'À corriger', icon: Icons.assignment_return_outlined, color: SafeLensColors.amber, soft: SafeLensColors.softAmber),
+                const SizedBox(width: 10),
+                _Stat(value: closed, label: 'Clôturés', icon: Icons.task_alt_rounded, color: SafeLensColors.teal, soft: SafeLensColors.softTeal),
+              ].animate(interval: 80.ms).fadeIn(duration: 400.ms).slideY(begin: 0.4, curve: Curves.easeOutCubic)),
+            ),
+          ]),
+        ),
+        const SliverToBoxAdapter(child: SizedBox(height: 100)),
+        SliverPadding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          sliver: SliverToBoxAdapter(
+            child: Pressable(
+              onTap: widget.onNew,
+              scale: 0.98,
+              child: Container(
+                padding: const EdgeInsets.all(18),
+                decoration: BoxDecoration(
+                  gradient: SafeLensGradients.ai,
+                  borderRadius: BorderRadius.circular(26),
+                  boxShadow: SafeLensShadows.glow(SafeLensColors.violet),
+                ),
+                child: Row(children: [
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.2), borderRadius: BorderRadius.circular(18)),
+                    child: const Icon(Icons.auto_awesome, color: Colors.white, size: 26),
+                  ).animate(onPlay: (c) => c.repeat()).shimmer(delay: 1800.ms, duration: 1200.ms, color: Colors.white54),
+                  const SizedBox(width: 14),
+                  const Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text('Nouveau signalement', style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w800)),
+                      SizedBox(height: 2),
+                      Text('Photo + voix : l’IA rédige pour vous', style: TextStyle(color: Colors.white, fontSize: 12.5)),
+                    ]),
+                  ),
+                  const Icon(Icons.chevron_right_rounded, color: Colors.white),
+                ]),
+              ),
+            ).animate().fadeIn(delay: 250.ms).slideY(begin: 0.2),
+          ),
+        ),
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(20, 26, 20, 10),
+          sliver: SliverToBoxAdapter(child: SectionTitle('Mes signalements', action: items == null ? null : '${items.length} au total')),
+        ),
+        SliverToBoxAdapter(
+          child: SizedBox(
+            height: 38,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              children: [
+                for (final f in _Filter.values)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: Pressable(
+                      onTap: () => setState(() => _filter = f),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 220),
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                        decoration: BoxDecoration(
+                          color: f == _filter ? SafeLensColors.ink : Colors.white,
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(color: f == _filter ? SafeLensColors.ink : SafeLensColors.line),
+                        ),
+                        child: Text(f.label,
+                            style: TextStyle(
+                              color: f == _filter ? Colors.white : SafeLensColors.muted,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 13,
+                            )),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        const SliverToBoxAdapter(child: SizedBox(height: 12)),
+        if (_error != null)
+          SliverToBoxAdapter(child: _Message(icon: Icons.wifi_off_rounded, text: _error!, action: 'Réessayer', onAction: reload))
+        else if (shown == null)
+          const SliverToBoxAdapter(
+            child: Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator(color: SafeLensColors.orange))),
+          )
+        else if (shown.isEmpty)
+          SliverToBoxAdapter(
+            child: _Message(
+              icon: Icons.inbox_outlined,
+              text: _filter == _Filter.all ? 'Aucun signalement pour l’instant.\nAppuyez sur « + » pour en créer un.' : 'Rien dans cette catégorie.',
+            ),
+          )
+        else
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 120),
+            sliver: SliverList.separated(
+              itemCount: shown.length,
+              separatorBuilder: (_, __) => const SizedBox(height: 12),
+              itemBuilder: (_, n) => _ReportCard(
+                incident: shown[n],
+                imageUrl: shown[n].photos.isEmpty ? null : widget.repository.api.absolute(shown[n].photos.first.url),
+                headers: _headers,
+                onTap: () => _open(shown[n]),
+              ).animate(delay: (60 * n.clamp(0, 8)).ms).fadeIn(duration: 350.ms).slideY(begin: 0.15, curve: Curves.easeOutCubic),
+            ),
+          ),
+      ]),
+    );
+  }
+}
+
+class _Avatar extends StatelessWidget {
+  const _Avatar({required this.name});
+
+  final String name;
+
+  @override
+  Widget build(BuildContext context) {
+    final initials = name.trim().split(RegExp(r'\s+')).take(2).map((w) => w.isEmpty ? '' : w[0].toUpperCase()).join();
+    return Container(
+      width: 48,
+      height: 48,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        shape: BoxShape.circle,
+        border: Border.all(color: Colors.white.withValues(alpha: 0.6), width: 3),
+      ),
+      child: ShaderMask(
+        shaderCallback: (r) => SafeLensGradients.hero.createShader(r),
+        child: Text(initials, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 17)),
       ),
     );
+  }
+}
+
+class _GlassButton extends StatelessWidget {
+  const _GlassButton({required this.icon, this.dot = false});
+
+  final IconData icon;
+  final bool dot;
+
+  @override
+  Widget build(BuildContext context) => Stack(clipBehavior: Clip.none, children: [
+        Container(
+          padding: const EdgeInsets.all(11),
+          decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.22), borderRadius: BorderRadius.circular(16)),
+          child: Icon(icon, color: Colors.white, size: 22),
+        ),
+        if (dot)
+          Positioned(
+            right: 8,
+            top: 8,
+            child: Container(
+              width: 10,
+              height: 10,
+              decoration: BoxDecoration(
+                color: SafeLensColors.amber,
+                shape: BoxShape.circle,
+                border: Border.all(color: Colors.white, width: 2),
+              ),
+            ).animate(onPlay: (c) => c.repeat(reverse: true)).scaleXY(end: 1.3, duration: 700.ms),
+          ),
+      ]);
+}
+
+class _Stat extends StatelessWidget {
+  const _Stat({required this.value, required this.label, required this.icon, required this.color, required this.soft});
+
+  final int? value;
+  final String label;
+  final IconData icon;
+  final Color color;
+  final Color soft;
+
+  @override
+  Widget build(BuildContext context) => Expanded(
+        child: AppCard(
+          padding: const EdgeInsets.all(14),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            SoftIcon(icon, color: color, background: soft),
+            const SizedBox(height: 10),
+            TweenAnimationBuilder<double>(
+              tween: Tween(begin: 0, end: (value ?? 0).toDouble()),
+              duration: const Duration(milliseconds: 900),
+              curve: Curves.easeOutCubic,
+              builder: (_, v, __) => Text(value == null ? '–' : '${v.round()}',
+                  style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, height: 1.1)),
+            ),
+            Text(label, style: const TextStyle(color: SafeLensColors.muted, fontSize: 12, fontWeight: FontWeight.w500)),
+          ]),
+        ),
+      );
+}
+
+class _ReportCard extends StatelessWidget {
+  const _ReportCard({required this.incident, required this.imageUrl, required this.headers, required this.onTap});
+
+  final Incident incident;
+  final String? imageUrl;
+  final Map<String, String> headers;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final i = incident;
+    return AppCard(
+      onTap: onTap,
+      padding: const EdgeInsets.fromLTRB(12, 12, 10, 12),
+      child: Row(children: [
+        Hero(
+          tag: 'incident-photo-${i.id}',
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(16),
+            child: SizedBox(width: 72, height: 72, child: _Thumb(url: imageUrl, headers: headers, incident: i)),
+          ),
+        ),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(i.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+            const SizedBox(height: 4),
+            Text('${i.reference} · ${formatDateTime(i.occurredAt)}',
+                maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: SafeLensColors.muted, fontSize: 12)),
+            const SizedBox(height: 8),
+            Wrap(spacing: 6, runSpacing: 6, children: [StatusChip(i.status), SeverityChip(i.severity)]),
+          ]),
+        ),
+        const Icon(Icons.chevron_right_rounded, color: SafeLensColors.muted),
+      ]),
+    );
+  }
+}
+
+class _Thumb extends StatelessWidget {
+  const _Thumb({required this.url, required this.headers, required this.incident});
+
+  final String? url;
+  final Map<String, String> headers;
+  final Incident incident;
+
+  @override
+  Widget build(BuildContext context) {
+    final fallback = Container(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(colors: [incident.severity.softColor, incident.severity.color.withValues(alpha: 0.35)]),
+      ),
+      child: Icon(incident.type.icon, color: incident.severity.color, size: 30),
+    );
+    if (url == null) return fallback;
+    return Image.network(url!, headers: headers, fit: BoxFit.cover, errorBuilder: (_, __, ___) => fallback);
+  }
+}
+
+class _Message extends StatelessWidget {
+  const _Message({required this.icon, required this.text, this.action, this.onAction});
+
+  final IconData icon;
+  final String text;
+  final String? action;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(32, 24, 32, 120),
+        child: Column(children: [
+          SoftIcon(icon, color: SafeLensColors.violet, background: SafeLensColors.softViolet, size: 30, padding: 16),
+          const SizedBox(height: 14),
+          Text(text, textAlign: TextAlign.center, style: const TextStyle(color: SafeLensColors.muted, height: 1.4)),
+          if (action != null) TextButton(onPressed: onAction, child: Text(action!)),
+        ]).animate().fadeIn(),
+      );
+}
+
+class _Profile extends StatelessWidget {
+  const _Profile({super.key, required this.auth});
+
+  final AuthController auth;
+
+  @override
+  Widget build(BuildContext context) {
+    final u = auth.user;
+    return ListView(padding: EdgeInsets.zero, children: [
+      SizedBox(
+        height: 260,
+        child: GradientHeader(
+          child: SafeArea(
+            child: Center(
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                _Avatar(name: u?.fullName ?? '?').animate().scale(curve: Curves.easeOutBack, duration: 500.ms),
+                const SizedBox(height: 12),
+                Text(u?.fullName ?? '', style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
+                Text(u?.email ?? '', style: TextStyle(color: Colors.white.withValues(alpha: 0.85))),
+              ]),
+            ),
+          ),
+        ),
+      ),
+      Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(children: [
+          AppCard(
+            child: Row(children: [
+              const SoftIcon(Icons.badge_outlined, color: SafeLensColors.violet, background: SafeLensColors.softViolet),
+              const SizedBox(width: 12),
+              const Expanded(child: Text('Rôle', style: TextStyle(color: SafeLensColors.muted))),
+              Text(u?.role.label ?? '', style: const TextStyle(fontWeight: FontWeight.w700)),
+            ]),
+          ),
+          const SizedBox(height: 12),
+          AppCard(
+            onTap: auth.logout,
+            child: const Row(children: [
+              SoftIcon(Icons.logout_rounded, color: SafeLensColors.red, background: SafeLensColors.softRed),
+              SizedBox(width: 12),
+              Expanded(child: Text('Se déconnecter', style: TextStyle(fontWeight: FontWeight.w700, color: SafeLensColors.red))),
+            ]),
+          ),
+        ].animate(interval: 80.ms).fadeIn().slideY(begin: 0.2)),
+      ),
+    ]);
   }
 }

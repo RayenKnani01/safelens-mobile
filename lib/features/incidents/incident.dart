@@ -48,13 +48,23 @@ extension IncidentStatusX on IncidentStatus {
       };
 
   Color get color => switch (this) {
-        IncidentStatus.draft => SafeLensColors.muted,
-        IncidentStatus.submitted => SafeLensColors.orange,
-        IncidentStatus.returned => SafeLensColors.critical,
-        IncidentStatus.approved => const Color(0xFF1D4ED8),
-        IncidentStatus.actionsInProgress => const Color(0xFF4338CA),
-        IncidentStatus.verification => const Color(0xFF7E22CE),
-        IncidentStatus.closed => SafeLensColors.success,
+        IncidentStatus.draft => SafeLensColors.sky,
+        IncidentStatus.submitted => SafeLensColors.violet,
+        IncidentStatus.returned => SafeLensColors.amber,
+        IncidentStatus.approved => SafeLensColors.teal,
+        IncidentStatus.actionsInProgress => SafeLensColors.orange,
+        IncidentStatus.verification => SafeLensColors.pink,
+        IncidentStatus.closed => SafeLensColors.muted,
+      };
+
+  Color get softColor => switch (this) {
+        IncidentStatus.draft => SafeLensColors.softSky,
+        IncidentStatus.submitted => SafeLensColors.softViolet,
+        IncidentStatus.returned => SafeLensColors.softAmber,
+        IncidentStatus.approved => SafeLensColors.softTeal,
+        IncidentStatus.actionsInProgress => SafeLensColors.softOrange,
+        IncidentStatus.verification => const Color(0xFFFFE6F0),
+        IncidentStatus.closed => SafeLensColors.line,
       };
 }
 
@@ -70,10 +80,17 @@ extension SeverityX on Severity {
       };
 
   Color get color => switch (this) {
-        Severity.low => const Color(0xFF64748B),
-        Severity.medium => const Color(0xFFCA8A04),
-        Severity.high => const Color(0xFFEA580C),
-        Severity.critical => SafeLensColors.critical,
+        Severity.low => SafeLensColors.teal,
+        Severity.medium => SafeLensColors.amber,
+        Severity.high => SafeLensColors.orange,
+        Severity.critical => SafeLensColors.red,
+      };
+
+  Color get softColor => switch (this) {
+        Severity.low => SafeLensColors.softTeal,
+        Severity.medium => SafeLensColors.softAmber,
+        Severity.high => SafeLensColors.softOrange,
+        Severity.critical => SafeLensColors.softRed,
       };
 }
 
