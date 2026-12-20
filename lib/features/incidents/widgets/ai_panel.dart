@@ -6,7 +6,6 @@ import '../incident.dart';
 import '../incidents_repository.dart';
 
 const _blue = SafeLensColors.violet;
-const _blueBg = SafeLensColors.softViolet;
 
 /// Petit badge « IA » posé sur un champ rempli par l'IA (disparaît dès que l'inspecteur le modifie).
 class AiBadge extends StatelessWidget {

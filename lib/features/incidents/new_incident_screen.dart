@@ -578,10 +578,10 @@ class _AddTile extends StatelessWidget {
           child: Container(
             width: 104,
             decoration: BoxDecoration(
-              gradient: LinearGradient(
+              gradient: const LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [SafeLensColors.softOrange, const Color(0xFFFFE4EE)],
+                colors: [SafeLensColors.softOrange, Color(0xFFFFE4EE)],
               ),
               borderRadius: BorderRadius.circular(22),
               border: Border.all(color: SafeLensColors.orange.withValues(alpha: 0.35), width: 1.5),
