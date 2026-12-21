@@ -167,7 +167,9 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
       _draft.lng = pos.longitude;
       _suggestSite();
       if (mounted) {
-        setState(() => _gps = '${pos.latitude.toStringAsFixed(5)}, ${pos.longitude.toStringAsFixed(5)} (±${pos.accuracy.round()} m)');
+        final inTunisia = pos.latitude >= 30 && pos.latitude <= 37.6 && pos.longitude >= 7.4 && pos.longitude <= 12.5;
+        setState(() => _gps = '${pos.latitude.toStringAsFixed(5)}, ${pos.longitude.toStringAsFixed(5)} (±${pos.accuracy.round()} m)'
+            '${inTunisia ? '' : ' · hors de Tunisie : GPS simulé ?'}');
       }
     } catch (_) {
       if (mounted) setState(() => _gps = 'Position indisponible (facultatif)');

@@ -162,6 +162,7 @@ void main() {
       ..lng = 2;
     expect(d.toCreateJson()['title'], 'Fuite');
     expect(d.toCreateJson()['location'], {'lat': 1.0, 'lng': 2.0});
+    expect(d.toFieldsJson()['location'], {'lat': 1.0, 'lng': 2.0}); // position arrivée après la création
   });
 
   test('analyze creates the draft, uploads, waits for the transcript and the AI', () async {

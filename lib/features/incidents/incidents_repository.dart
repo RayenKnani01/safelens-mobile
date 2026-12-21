@@ -90,6 +90,8 @@ class IncidentDraft {
         'severity': (severity ?? Severity.medium).api,
         if (place.trim().isNotEmpty) 'place': place.trim(),
         if (siteId != null) 'siteId': siteId,
+        // La position arrive parfois après la création du brouillon : on l'envoie aussi ici.
+        if (lat != null && lng != null) 'location': {'lat': lat, 'lng': lng},
       };
 
   bool get hasMedia => photoPaths.isNotEmpty || audioPath != null;
