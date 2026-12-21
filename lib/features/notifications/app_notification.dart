@@ -1,0 +1,83 @@
+import 'package:flutter/material.dart';
+
+import '../../core/api_client.dart';
+import '../../core/theme.dart';
+
+class AppNotification {
+  AppNotification({
+    required this.id,
+    required this.kind,
+    required this.title,
+    required this.body,
+    required this.incidentId,
+    required this.actionId,
+    required this.read,
+    required this.createdAt,
+  });
+
+  final String id;
+  final String kind;
+  final String title;
+  final String body;
+  final String? incidentId;
+  final String? actionId;
+  bool read;
+  final DateTime createdAt;
+
+  factory AppNotification.fromJson(Map<String, dynamic> j) => AppNotification(
+        id: j['id'] as String,
+        kind: j['kind'] as String? ?? '',
+        title: j['title'] as String? ?? '',
+        body: j['body'] as String? ?? '',
+        incidentId: j['incidentId'] as String?,
+        actionId: j['actionId'] as String?,
+        read: j['read'] as bool? ?? false,
+        createdAt: DateTime.parse(j['createdAt'] as String).toLocal(),
+      );
+
+  IconData get icon => switch (kind) {
+        'incident_returned' => Icons.assignment_return_outlined,
+        'incident_approved' => Icons.verified_outlined,
+        'incident_closed' => Icons.task_alt_rounded,
+        'incident_critical' => Icons.warning_amber_rounded,
+        'action_assigned' => Icons.assignment_ind_outlined,
+        'action_rejected' => Icons.replay_rounded,
+        'action_verified' => Icons.check_circle_outline_rounded,
+        'action_overdue' => Icons.alarm_rounded,
+        _ => Icons.notifications_none_rounded,
+      };
+
+  Color get color => switch (kind) {
+        'incident_critical' || 'action_overdue' => SafeLensColors.red,
+        'incident_returned' || 'action_rejected' => SafeLensColors.amber,
+        'incident_approved' || 'incident_closed' || 'action_verified' => SafeLensColors.teal,
+        'action_assigned' => SafeLensColors.violet,
+        _ => SafeLensColors.orange,
+      };
+}
+
+class NotificationsRepository {
+  NotificationsRepository(this.api);
+
+  final ApiClient api;
+
+  Future<({List<AppNotification> items, int unread})> list() async {
+    final r = await api.get('/notifications');
+    final items = ((r['items'] as List?) ?? const []).map((j) => AppNotification.fromJson(j as Map<String, dynamic>)).toList();
+    return (items: items, unread: (r['unread'] as num?)?.toInt() ?? 0);
+  }
+
+  Future<void> read(String id) => api.post('/notifications/$id/read', null);
+
+  Future<void> readAll() => api.post('/notifications/read-all', null);
+}
+
+/// « il y a 5 min », « hier »…
+String timeAgo(DateTime t) {
+  final d = DateTime.now().difference(t);
+  if (d.inMinutes < 1) return 'à l’instant';
+  if (d.inMinutes < 60) return 'il y a ${d.inMinutes} min';
+  if (d.inHours < 24) return 'il y a ${d.inHours} h';
+  if (d.inDays == 1) return 'hier';
+  return 'il y a ${d.inDays} j';
+}

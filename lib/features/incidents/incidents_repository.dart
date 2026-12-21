@@ -46,7 +46,7 @@ class VoiceLanguagePrefs {
 /// Brouillon saisi sur le téléphone avant envoi.
 /// Titre, type et gravité peuvent rester vides : l'IA les propose, l'inspecteur décide.
 class IncidentDraft {
-  IncidentDraft({required this.clientUuid});
+  IncidentDraft({required this.clientUuid, DateTime? occurredAt}) : occurredAt = occurredAt ?? DateTime.now();
 
   final String clientUuid;
   String title = '';
@@ -58,7 +58,7 @@ class IncidentDraft {
   String? siteId;
   double? lat;
   double? lng;
-  final DateTime occurredAt = DateTime.now();
+  final DateTime occurredAt;
   final List<String> photoPaths = [];
   String? audioPath;
   VoiceLanguage voiceLanguage = VoiceLanguage.fr;
@@ -97,6 +97,46 @@ class IncidentDraft {
       };
 
   bool get hasMedia => photoPaths.isNotEmpty || audioPath != null;
+
+  /// Sauvegarde locale (file d'attente hors ligne).
+  Map<String, dynamic> toJson() => {
+        'clientUuid': clientUuid,
+        'title': title,
+        'description': description,
+        'type': type?.api,
+        'severity': severity?.api,
+        'place': place,
+        'siteId': siteId,
+        'lat': lat,
+        'lng': lng,
+        'occurredAt': occurredAt.toUtc().toIso8601String(),
+        'photoPaths': photoPaths,
+        'audioPath': audioPath,
+        'voiceLanguage': voiceLanguage.api,
+        'incidentId': incidentId,
+        'uploaded': uploaded,
+      };
+
+  factory IncidentDraft.fromJson(Map<String, dynamic> j) {
+    final d = IncidentDraft(
+      clientUuid: j['clientUuid'] as String,
+      occurredAt: DateTime.tryParse(j['occurredAt'] as String? ?? '')?.toLocal(),
+    )
+      ..title = j['title'] as String? ?? ''
+      ..description = j['description'] as String? ?? ''
+      ..type = j['type'] == null ? null : IncidentTypeX.parse(j['type'] as String?)
+      ..severity = j['severity'] == null ? null : SeverityX.parse(j['severity'] as String?)
+      ..place = j['place'] as String? ?? ''
+      ..siteId = j['siteId'] as String?
+      ..lat = (j['lat'] as num?)?.toDouble()
+      ..lng = (j['lng'] as num?)?.toDouble()
+      ..audioPath = j['audioPath'] as String?
+      ..voiceLanguage = VoiceLanguageX.parse(j['voiceLanguage'] as String?)
+      ..incidentId = j['incidentId'] as String?;
+    d.photoPaths.addAll(((j['photoPaths'] as List?) ?? const []).cast<String>());
+    d.uploaded.addAll(((j['uploaded'] as Map?) ?? const {}).cast<String, String>());
+    return d;
+  }
 }
 
 enum SubmitStep { creating, uploadingPhotos, uploadingAudio, transcribing, analyzing, sending, done }
