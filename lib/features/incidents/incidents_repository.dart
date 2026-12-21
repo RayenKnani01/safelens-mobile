@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../../core/api_client.dart';
@@ -251,7 +253,16 @@ class IncidentsRepository {
     return null;
   }
 
+  /// Type d'après les premiers octets (le sélecteur d'images garde parfois une extension trompeuse).
   static String _imageType(String path) {
+    try {
+      final f = File(path).openSync();
+      final b = f.readSync(12);
+      f.closeSync();
+      if (b.length >= 3 && b[0] == 0xFF && b[1] == 0xD8 && b[2] == 0xFF) return 'image/jpeg';
+      if (b.length >= 8 && b[0] == 0x89 && b[1] == 0x50 && b[2] == 0x4E && b[3] == 0x47) return 'image/png';
+      if (b.length >= 12 && String.fromCharCodes(b.sublist(8, 12)) == 'WEBP') return 'image/webp';
+    } catch (_) {}
     final p = path.toLowerCase();
     if (p.endsWith('.png')) return 'image/png';
     if (p.endsWith('.webp')) return 'image/webp';
