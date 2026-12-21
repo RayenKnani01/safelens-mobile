@@ -83,7 +83,10 @@ class _HandoversScreenState extends State<HandoversScreen> {
   Future<void> _load() async {
     try {
       final items = await widget.repository.list();
-      if (mounted) setState(() => (_items, _error) = (items, null));
+      if (mounted) setState(() {
+        _items = items;
+        _error = null;
+      });
     } catch (e) {
       if (mounted) setState(() => _error = '$e');
     }

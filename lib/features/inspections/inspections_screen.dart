@@ -30,7 +30,10 @@ class _InspectionsScreenState extends State<InspectionsScreen> {
     try {
       final items = await widget.repository.mine();
       items.sort((a, b) => a.done != b.done ? (a.done ? 1 : -1) : (a.done ? b.dueDate.compareTo(a.dueDate) : a.dueDate.compareTo(b.dueDate)));
-      if (mounted) setState(() => (_items, _error) = (items, null));
+      if (mounted) setState(() {
+        _items = items;
+        _error = null;
+      });
     } catch (e) {
       if (mounted) setState(() => _error = '$e');
     }
