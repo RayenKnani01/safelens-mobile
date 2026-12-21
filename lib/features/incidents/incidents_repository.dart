@@ -1,35 +1,105 @@
+import 'dart:io';
+
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+
 import '../../core/api_client.dart';
 import 'incident.dart';
 
+/// Langue parlée dans la note vocale : indiquée à Whisper pour une transcription fiable.
+enum VoiceLanguage { ar, fr, en }
+
+extension VoiceLanguageX on VoiceLanguage {
+  String get api => name;
+
+  String get label => switch (this) {
+        VoiceLanguage.ar => 'العربية',
+        VoiceLanguage.fr => 'Français',
+        VoiceLanguage.en => 'English',
+      };
+
+  static VoiceLanguage parse(String? v) =>
+      VoiceLanguage.values.firstWhere((l) => l.name == v, orElse: () => VoiceLanguage.fr);
+}
+
+/// Mémorise la dernière langue choisie par l'inspecteur.
+class VoiceLanguagePrefs {
+  VoiceLanguagePrefs([FlutterSecureStorage? storage]) : _storage = storage ?? const FlutterSecureStorage();
+
+  static const _key = 'safelens.voiceLanguage';
+  final FlutterSecureStorage _storage;
+
+  Future<VoiceLanguage> read() async {
+    try {
+      return VoiceLanguageX.parse(await _storage.read(key: _key));
+    } catch (_) {
+      return VoiceLanguage.fr;
+    }
+  }
+
+  Future<void> write(VoiceLanguage l) async {
+    try {
+      await _storage.write(key: _key, value: l.api);
+    } catch (_) {}
+  }
+}
+
 /// Brouillon saisi sur le téléphone avant envoi.
+/// Titre, type et gravité peuvent rester vides : l'IA les propose, l'inspecteur décide.
 class IncidentDraft {
   IncidentDraft({required this.clientUuid});
 
   final String clientUuid;
   String title = '';
   String description = '';
-  IncidentType type = IncidentType.other;
-  Severity severity = Severity.medium;
+  IncidentType? type;
+  Severity? severity;
   String place = '';
+  /// Site pétrolier choisi (carte), facultatif.
+  String? siteId;
   double? lat;
   double? lng;
   final DateTime occurredAt = DateTime.now();
   final List<String> photoPaths = [];
   String? audioPath;
+  VoiceLanguage voiceLanguage = VoiceLanguage.fr;
 
-  Map<String, dynamic> toJson() => {
-        'title': title.trim(),
-        if (description.trim().isNotEmpty) 'description': description.trim(),
-        'type': type.api,
-        'severity': severity.api,
+  /// Clé d'envoi de la note : changer de langue renvoie la note pour une nouvelle transcription.
+  String? get audioKey => audioPath == null ? null : '$audioPath#${voiceLanguage.api}';
+
+  /// Rempli après la création côté serveur.
+  String? incidentId;
+
+  /// Fichiers déjà envoyés : chemin local → id du média sur le serveur.
+  final Map<String, String> uploaded = {};
+
+  /// Création du brouillon serveur : seulement ce qui est déjà connu.
+  Map<String, dynamic> toCreateJson() => {
+        if (title.trim().isNotEmpty) 'title': title.trim(),
+        if (type != null) 'type': type!.api,
+        if (severity != null) 'severity': severity!.api,
         if (place.trim().isNotEmpty) 'place': place.trim(),
+        if (siteId != null) 'siteId': siteId,
         if (lat != null && lng != null) 'location': {'lat': lat, 'lng': lng},
         'occurredAt': occurredAt.toUtc().toIso8601String(),
         'clientUuid': clientUuid,
       };
+
+  /// Valeurs finales envoyées au moment de l'envoi.
+  Map<String, dynamic> toFieldsJson() => {
+        'title': title.trim(),
+        'description': description.trim(),
+        'type': (type ?? IncidentType.other).api,
+        'severity': (severity ?? Severity.medium).api,
+        if (place.trim().isNotEmpty) 'place': place.trim(),
+        if (siteId != null) 'siteId': siteId,
+        // La position arrive parfois après la création du brouillon : on l'envoie aussi ici.
+        if (lat != null && lng != null) 'location': {'lat': lat, 'lng': lng},
+      };
+
+  bool get hasMedia => photoPaths.isNotEmpty || audioPath != null;
 }
 
-enum SubmitStep { creating, uploadingPhotos, uploadingAudio, transcribing, sending, done }
+enum SubmitStep { creating, uploadingPhotos, uploadingAudio, transcribing, analyzing, sending, done }
 
 class IncidentsRepository {
   IncidentsRepository(this.api);
@@ -49,52 +119,128 @@ class IncidentsRepository {
   Future<Incident> update(String id, Map<String, dynamic> fields) async =>
       Incident.fromJson(await api.patch('/incidents/$id', fields));
 
-  /// Envoi complet : brouillon → fichiers → transcription → envoi.
-  /// Peut être relancé après une erreur : le même clientUuid retrouve le brouillon,
-  /// et les fichiers déjà envoyés (dans [uploaded]) ne sont pas renvoyés.
-  Future<Incident> submit(
-    IncidentDraft draft, {
-    required void Function(SubmitStep step) onStep,
-    Set<String>? uploaded,
+  /// Crée le brouillon côté serveur une seule fois (le clientUuid évite les doublons).
+  Future<Incident> ensureCreated(IncidentDraft d) async {
+    if (d.incidentId != null) return get(d.incidentId!);
+    final i = Incident.fromJson(await api.post('/incidents', d.toCreateJson()));
+    d.incidentId = i.id;
+    return i;
+  }
+
+  /// Envoie les photos et la note qui ne le sont pas encore, retire celles supprimées sur le téléphone.
+  Future<void> syncMedia(IncidentDraft d, {void Function(SubmitStep step)? onStep}) async {
+    final id = d.incidentId!;
+    final wanted = {...d.photoPaths, if (d.audioKey != null) d.audioKey!};
+    for (final gone in d.uploaded.keys.where((p) => !wanted.contains(p)).toList()) {
+      try {
+        await api.delete('/incidents/$id/media/${d.uploaded[gone]}');
+      } on ApiException catch (e) {
+        if (e.statusCode != 404) rethrow;
+      }
+      d.uploaded.remove(gone);
+    }
+    for (final path in d.photoPaths) {
+      if (d.uploaded.containsKey(path)) continue;
+      onStep?.call(SubmitStep.uploadingPhotos);
+      final m = await api.upload('/incidents/$id/media', path,
+          filename: path.split(RegExp(r'[\\/]')).last, contentType: _imageType(path));
+      d.uploaded[path] = '${m['id']}';
+    }
+    final audio = d.audioPath, key = d.audioKey;
+    if (audio != null && key != null && !d.uploaded.containsKey(key)) {
+      onStep?.call(SubmitStep.uploadingAudio);
+      final m = await api.upload('/incidents/$id/media', audio,
+          filename: 'note.m4a', contentType: 'audio/mp4', fields: {'language': d.voiceLanguage.api});
+      d.uploaded[key] = '${m['id']}';
+    }
+  }
+
+  /// Analyse en arrière-plan pendant que l'inspecteur remplit le formulaire :
+  /// brouillon → fichiers → transcription → proposition de l'IA.
+  /// L'incident renvoyé porte la proposition dans [Incident.aiDraft] (prête, indisponible ou en échec).
+  Future<Incident> analyze(
+    IncidentDraft d, {
+    void Function(SubmitStep step)? onStep,
     Duration transcriptWait = const Duration(seconds: 45),
+    Duration aiWait = const Duration(seconds: 150),
+    Duration pollEvery = const Duration(seconds: 2),
   }) async {
-    final done = uploaded ?? <String>{};
+    onStep?.call(SubmitStep.creating);
+    var incident = await ensureCreated(d);
+    if (!incident.canEdit) return incident;
+    await syncMedia(d, onStep: onStep);
+    if (d.audioPath != null) {
+      onStep?.call(SubmitStep.transcribing);
+      await _retryFailedTranscripts(incident.id);
+      await _waitForTranscript(incident.id, transcriptWait, pollEvery);
+    }
+    onStep?.call(SubmitStep.analyzing);
+    try {
+      await api.post('/incidents/${incident.id}/ai-draft', null);
+      incident = await _waitForAi(incident.id, aiWait, pollEvery);
+    } on ApiException {
+      incident = await get(incident.id); // IA indisponible : le formulaire reste manuel
+    }
+    return incident;
+  }
+
+  /// « Réessayer » après une panne du service IA : relance la transcription des notes en échec.
+  Future<void> _retryFailedTranscripts(String id) async {
+    final i = await get(id);
+    for (final a in i.audios.where((a) => a.transcriptStatus == 'failed' || a.transcriptStatus == 'unavailable')) {
+      try {
+        await api.post('/incidents/$id/media/${a.id}/transcribe', null);
+      } on ApiException {
+        // toujours indisponible : l'analyse le dira
+      }
+    }
+  }
+
+  /// Envoi au superviseur avec les valeurs du formulaire.
+  /// [aiFields] : champs gardés tels que l'IA les a proposés (traçabilité côté serveur).
+  /// Sans description ni IA, la transcription de la note sert de description.
+  Future<Incident> send(
+    IncidentDraft d, {
+    List<String> aiFields = const [],
+    required void Function(SubmitStep step) onStep,
+    Duration transcriptWait = const Duration(seconds: 45),
+    Duration pollEvery = const Duration(seconds: 2),
+  }) async {
     onStep(SubmitStep.creating);
-    var incident = Incident.fromJson(await api.post('/incidents', draft.toJson()));
-
-    if (incident.status == IncidentStatus.draft || incident.status == IncidentStatus.returned) {
-      onStep(SubmitStep.uploadingPhotos);
-      for (final path in draft.photoPaths) {
-        if (done.contains(path)) continue;
-        await api.upload('/incidents/${incident.id}/media', path,
-            filename: path.split(RegExp(r'[\\/]')).last, contentType: _imageType(path));
-        done.add(path);
-      }
-      final audio = draft.audioPath;
-      if (audio != null && !done.contains(audio)) {
-        onStep(SubmitStep.uploadingAudio);
-        await api.upload('/incidents/${incident.id}/media', audio, filename: 'note.m4a', contentType: 'audio/mp4');
-        done.add(audio);
-      }
-
-      // Attend la transcription pour remplir la description si l'inspecteur ne l'a pas écrite.
-      if (audio != null && draft.description.trim().isEmpty) {
+    var incident = await ensureCreated(d);
+    if (incident.canEdit) {
+      await syncMedia(d, onStep: onStep);
+      if (d.audioPath != null && d.description.trim().isEmpty) {
         onStep(SubmitStep.transcribing);
-        final text = await _waitForTranscript(incident.id, transcriptWait);
-        if (text != null && text.isNotEmpty) {
-          await update(incident.id, {'description': text});
-          draft.description = text;
+        final text = await _waitForTranscript(incident.id, transcriptWait, pollEvery);
+        if (text != null && text.isNotEmpty) d.description = text;
+      }
+      onStep(SubmitStep.sending);
+      await update(incident.id, d.toFieldsJson());
+      if (aiFields.isNotEmpty) {
+        try {
+          await api.post('/incidents/${incident.id}/ai-draft/accept', {'fields': aiFields});
+        } on ApiException {
+          // traçabilité seulement : ne bloque pas l'envoi
         }
       }
-
-      onStep(SubmitStep.sending);
       incident = await transition(incident.id, IncidentStatus.submitted);
     }
     onStep(SubmitStep.done);
     return incident;
   }
 
-  Future<String?> _waitForTranscript(String id, Duration max) async {
+  Future<Incident> _waitForAi(String id, Duration max, Duration every) async {
+    final end = DateTime.now().add(max);
+    var incident = await get(id);
+    while (incident.aiDraft.status == 'pending' && DateTime.now().isBefore(end)) {
+      await Future<void>.delayed(every);
+      incident = await get(id);
+    }
+    return incident;
+  }
+
+  Future<String?> _waitForTranscript(String id, Duration max, Duration every) async {
     final end = DateTime.now().add(max);
     while (DateTime.now().isBefore(end)) {
       final audio = (await get(id)).audios;
@@ -102,12 +248,21 @@ class IncidentsRepository {
       final status = audio.first.transcriptStatus;
       if (status == 'done') return audio.first.transcriptText;
       if (status != 'pending') return null; // failed / unavailable : on envoie sans
-      await Future<void>.delayed(const Duration(seconds: 2));
+      await Future<void>.delayed(every);
     }
     return null;
   }
 
+  /// Type d'après les premiers octets (le sélecteur d'images garde parfois une extension trompeuse).
   static String _imageType(String path) {
+    try {
+      final f = File(path).openSync();
+      final b = f.readSync(12);
+      f.closeSync();
+      if (b.length >= 3 && b[0] == 0xFF && b[1] == 0xD8 && b[2] == 0xFF) return 'image/jpeg';
+      if (b.length >= 8 && b[0] == 0x89 && b[1] == 0x50 && b[2] == 0x4E && b[3] == 0x47) return 'image/png';
+      if (b.length >= 12 && String.fromCharCodes(b.sublist(8, 12)) == 'WEBP') return 'image/webp';
+    } catch (_) {}
     final p = path.toLowerCase();
     if (p.endsWith('.png')) return 'image/png';
     if (p.endsWith('.webp')) return 'image/webp';

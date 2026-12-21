@@ -45,15 +45,30 @@ class ApiClient {
 
   Future<Map<String, dynamic>> get(String path) => _send(() => dio.get(path));
 
+  /// GET d'une liste JSON (ex. /sites).
+  Future<List<dynamic>> getList(String path) async {
+    try {
+      final res = await dio.get<dynamic>(path);
+      final data = res.data;
+      return data is List ? data : const [];
+    } on DioException catch (e) {
+      throw _toApiException(e);
+    }
+  }
+
   Future<Map<String, dynamic>> post(String path, Object? body) => _send(() => dio.post(path, data: body));
 
   Future<Map<String, dynamic>> patch(String path, Object? body) => _send(() => dio.patch(path, data: body));
 
+  Future<Map<String, dynamic>> delete(String path) => _send(() => dio.delete(path));
+
   /// Envoi d'un fichier (champ multipart « file »).
-  Future<Map<String, dynamic>> upload(String path, String filePath, {required String filename, required String contentType}) {
+  Future<Map<String, dynamic>> upload(String path, String filePath,
+      {required String filename, required String contentType, Map<String, String> fields = const {}}) {
     return _send(() async => dio.post(
           path,
           data: FormData.fromMap({
+            ...fields,
             'file': await MultipartFile.fromFile(filePath, filename: filename, contentType: DioMediaType.parse(contentType)),
           }),
           options: Options(sendTimeout: const Duration(minutes: 2), receiveTimeout: const Duration(minutes: 2)),

@@ -48,13 +48,23 @@ extension IncidentStatusX on IncidentStatus {
       };
 
   Color get color => switch (this) {
-        IncidentStatus.draft => SafeLensColors.muted,
-        IncidentStatus.submitted => SafeLensColors.orange,
-        IncidentStatus.returned => SafeLensColors.critical,
-        IncidentStatus.approved => const Color(0xFF1D4ED8),
-        IncidentStatus.actionsInProgress => const Color(0xFF4338CA),
-        IncidentStatus.verification => const Color(0xFF7E22CE),
-        IncidentStatus.closed => SafeLensColors.success,
+        IncidentStatus.draft => SafeLensColors.sky,
+        IncidentStatus.submitted => SafeLensColors.violet,
+        IncidentStatus.returned => SafeLensColors.amber,
+        IncidentStatus.approved => SafeLensColors.teal,
+        IncidentStatus.actionsInProgress => SafeLensColors.orange,
+        IncidentStatus.verification => SafeLensColors.pink,
+        IncidentStatus.closed => SafeLensColors.muted,
+      };
+
+  Color get softColor => switch (this) {
+        IncidentStatus.draft => SafeLensColors.softSky,
+        IncidentStatus.submitted => SafeLensColors.softViolet,
+        IncidentStatus.returned => SafeLensColors.softAmber,
+        IncidentStatus.approved => SafeLensColors.softTeal,
+        IncidentStatus.actionsInProgress => SafeLensColors.softOrange,
+        IncidentStatus.verification => const Color(0xFFFFE6F0),
+        IncidentStatus.closed => SafeLensColors.line,
       };
 }
 
@@ -70,10 +80,17 @@ extension SeverityX on Severity {
       };
 
   Color get color => switch (this) {
-        Severity.low => const Color(0xFF64748B),
-        Severity.medium => const Color(0xFFCA8A04),
-        Severity.high => const Color(0xFFEA580C),
-        Severity.critical => SafeLensColors.critical,
+        Severity.low => SafeLensColors.teal,
+        Severity.medium => SafeLensColors.amber,
+        Severity.high => SafeLensColors.orange,
+        Severity.critical => SafeLensColors.red,
+      };
+
+  Color get softColor => switch (this) {
+        Severity.low => SafeLensColors.softTeal,
+        Severity.medium => SafeLensColors.softAmber,
+        Severity.high => SafeLensColors.softOrange,
+        Severity.critical => SafeLensColors.softRed,
       };
 }
 
@@ -135,6 +152,104 @@ class MediaItem {
   bool get isPhoto => kind == 'photo';
 }
 
+/// Proposition de l'IA (détection + rapport LLM), à valider par l'inspecteur.
+class AiDraft {
+  const AiDraft({
+    required this.status,
+    this.error,
+    this.detectionRan = false,
+    this.detectedLabels = const [],
+    this.title,
+    this.description,
+    this.type,
+    this.hazards = const [],
+    this.actions = const [],
+    this.questions = const [],
+    this.suggestedSeverity,
+    this.riskScore,
+    this.riskReason,
+    this.riskJustification,
+    this.analyzedMedia = const [],
+    this.place,
+    this.missingFields = const [],
+    this.suggestedSiteId,
+    this.suggestedSiteName,
+    this.accepted = false,
+  });
+
+  factory AiDraft.fromJson(Map<String, dynamic>? j) {
+    if (j == null) return const AiDraft(status: 'none');
+    final p = j['proposal'] as Map<String, dynamic>?;
+    List<String> strings(Object? v) => ((v as List?) ?? const []).map((e) => '$e').toList();
+    final labels = ((j['detections'] as List?) ?? const []).map((d) => (d as Map)['label'] as String).toList();
+    return AiDraft(
+      status: (j['status'] as String?) ?? 'none',
+      error: j['error'] as String?,
+      detectionRan: (j['detectionRan'] as bool?) ?? false,
+      detectedLabels: labels,
+      title: p?['title'] as String?,
+      description: p?['description'] as String?,
+      type: p == null ? null : IncidentTypeX.parse(p['type'] as String?),
+      hazards: strings(p?['hazards']),
+      actions: strings(p?['actions']),
+      questions: strings(p?['questions']),
+      suggestedSeverity: j['suggestedSeverity'] == null ? null : SeverityX.parse(j['suggestedSeverity'] as String?),
+      riskScore: (j['riskScore'] as num?)?.toInt(),
+      riskReason: j['riskReason'] as String?,
+      riskJustification: (p?['risk_justification'] as String?)?.trim().isEmpty ?? true ? null : (p!['risk_justification'] as String).trim(),
+      analyzedMedia: strings(j['analyzedMedia']),
+      place: (p?['place'] as String?)?.trim().isEmpty ?? true ? null : (p!['place'] as String).trim(),
+      missingFields: strings(j['missingFields']),
+      suggestedSiteId: j['suggestedSiteId'] as String?,
+      suggestedSiteName: j['suggestedSiteName'] as String?,
+      accepted: (j['accepted'] as bool?) ?? false,
+    );
+  }
+
+  final String status; // none | pending | done | failed | unavailable
+  final String? error;
+  final bool detectionRan;
+  final List<String> detectedLabels;
+  final String? title;
+  final String? description;
+  final IncidentType? type;
+  final List<String> hazards;
+  final List<String> actions;
+  final List<String> questions;
+  final Severity? suggestedSeverity;
+  final int? riskScore;
+  final String? riskReason;
+  /// Pourquoi l'IA a donné ces notes de probabilité et de conséquence.
+  final String? riskJustification;
+  final List<String> analyzedMedia;
+
+  /// Lieu cité dans la note.
+  final String? place;
+
+  /// Champs que la note ne permet pas de remplir : type, place, severity, description, site.
+  final List<String> missingFields;
+
+  /// Site reconnu dans la note (« El Borma »…).
+  final String? suggestedSiteId;
+  final String? suggestedSiteName;
+  final bool accepted;
+
+  bool get isReady => status == 'done' && title != null;
+
+  /// Libellés lisibles des objets détectés, avec leur nombre.
+  List<String> get detectionSummary {
+    const names = {
+      'person': 'Personne', 'helmet': 'Casque', 'no_helmet': 'Sans casque', 'vest': 'Gilet',
+      'no_vest': 'Sans gilet', 'fire': 'Flammes', 'smoke': 'Fumée', 'spill': 'Déversement',
+    };
+    final counts = <String, int>{};
+    for (final l in detectedLabels) {
+      counts[l] = (counts[l] ?? 0) + 1;
+    }
+    return [for (final e in counts.entries) '${names[e.key] ?? e.key}${e.value > 1 ? ' ×${e.value}' : ''}'];
+  }
+}
+
 class HistoryEntry {
   const HistoryEntry({required this.at, required this.by, required this.to, this.comment});
 
@@ -166,8 +281,11 @@ class Incident {
     required this.history,
     required this.allowedTransitions,
     required this.canEdit,
+    this.aiDraft = const AiDraft(status: 'none'),
     this.lat,
     this.lng,
+    this.siteId,
+    this.siteName,
   });
 
   factory Incident.fromJson(Map<String, dynamic> j) {
@@ -175,12 +293,14 @@ class Incident {
     return Incident(
       id: j['id'] as String,
       reference: j['reference'] as String,
-      title: j['title'] as String,
+      title: (j['title'] as String?)?.trim().isNotEmpty ?? false ? (j['title'] as String).trim() : 'Brouillon sans titre',
       description: (j['description'] as String?) ?? '',
       type: IncidentTypeX.parse(j['type'] as String?),
       severity: SeverityX.parse(j['severity'] as String?),
       status: IncidentStatusX.parse(j['status'] as String?),
       place: (j['place'] as String?) ?? '',
+      siteId: j['siteId'] as String?,
+      siteName: j['siteName'] as String?,
       occurredAt: DateTime.parse(j['occurredAt'] as String).toLocal(),
       lat: (loc?['lat'] as num?)?.toDouble(),
       lng: (loc?['lng'] as num?)?.toDouble(),
@@ -190,6 +310,7 @@ class Incident {
           .map((t) => IncidentStatusX.parse((t as Map<String, dynamic>)['to'] as String?))
           .toList(),
       canEdit: (j['canEdit'] as bool?) ?? false,
+      aiDraft: AiDraft.fromJson(j['aiDraft'] as Map<String, dynamic>?),
     );
   }
 
@@ -200,6 +321,8 @@ class Incident {
   final IncidentType type;
   final Severity severity;
   final IncidentStatus status;
+  final String? siteId;
+  final String? siteName;
   final String place;
   final DateTime occurredAt;
   final double? lat;
@@ -208,6 +331,10 @@ class Incident {
   final List<HistoryEntry> history;
   final List<IncidentStatus> allowedTransitions;
   final bool canEdit;
+  final AiDraft aiDraft;
+
+  /// Texte de la note vocale, s'il est disponible.
+  String get transcript => audios.where((a) => a.transcriptStatus == 'done').map((a) => a.transcriptText).join(' ').trim();
 
   List<MediaItem> get photos => media.where((m) => m.isPhoto).toList();
   List<MediaItem> get audios => media.where((m) => !m.isPhoto).toList();

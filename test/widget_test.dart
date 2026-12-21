@@ -11,9 +11,10 @@ void main() {
   testWidgets('login form validates empty fields', (tester) async {
     final auth = AuthController(ApiClient(tokens: TokenStorage()));
     await tester.pumpWidget(MaterialApp(theme: SafeLensTheme.light, home: LoginScreen(auth: auth)));
+    await tester.pump(const Duration(seconds: 1)); // animations d'entrée
 
     await tester.tap(find.byKey(const Key('submit')));
-    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
 
     expect(find.text('Saisissez un e-mail valide'), findsOneWidget);
     expect(find.text('Saisissez votre mot de passe'), findsOneWidget);
