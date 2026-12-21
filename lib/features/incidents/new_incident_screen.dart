@@ -13,6 +13,7 @@ import '../sites/site.dart';
 import '../sites/site_picker_screen.dart';
 import 'incident.dart';
 import 'incidents_repository.dart';
+import 'outbox.dart';
 import 'widgets/ai_panel.dart';
 import 'widgets/voice_recorder.dart';
 
@@ -27,6 +28,7 @@ class NewIncidentScreen extends StatefulWidget {
     this.picker,
     this.locate = true,
     this.pollEvery = const Duration(seconds: 2),
+    this.outbox,
   });
 
   final IncidentsRepository repository;
@@ -37,6 +39,9 @@ class NewIncidentScreen extends StatefulWidget {
   /// false dans les tests (pas de GPS).
   final bool locate;
   final Duration pollEvery;
+
+  /// File d'attente hors ligne : sans réseau, le rapport y est mis de côté.
+  final Outbox? outbox;
 
   @override
   State<NewIncidentScreen> createState() => _NewIncidentScreenState();
@@ -405,6 +410,18 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${incident.reference} envoyé au superviseur')));
       Navigator.pop(context, incident);
     } catch (e) {
+      final outbox = widget.outbox;
+      if (outbox != null && isNetworkError(e)) {
+        // Pas de réseau : le rapport part tout seul dès que la connexion revient.
+        final aiFields = ['title', 'description', 'type', 'severity', 'place', 'site'].where(_isAi).toList();
+        await outbox.add(_draft, aiFields: aiFields);
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Pas de réseau : rapport enregistré sur le téléphone, envoi automatique au retour de la connexion.'),
+        ));
+        Navigator.pop(context);
+        return;
+      }
       if (mounted) setState(() => _error = '$e\nVos données sont conservées : appuyez à nouveau sur Envoyer.');
     } finally {
       if (mounted) setState(() => _sending = false);

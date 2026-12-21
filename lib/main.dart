@@ -8,20 +8,23 @@ import 'features/auth/login_screen.dart';
 import 'features/auth/onboarding_screen.dart';
 import 'features/home/home_screen.dart';
 import 'features/incidents/incidents_repository.dart';
+import 'features/incidents/outbox.dart';
 
 void main() {
   // Doit précéder tout appel à un plugin (stockage sécurisé, etc.).
   WidgetsFlutterBinding.ensureInitialized();
   final api = ApiClient(tokens: TokenStorage());
   final auth = AuthController(api)..restore();
-  runApp(SafeLensApp(auth: auth, repository: IncidentsRepository(api)));
+  final repository = IncidentsRepository(api);
+  runApp(SafeLensApp(auth: auth, repository: repository, outbox: Outbox(repository)));
 }
 
 class SafeLensApp extends StatelessWidget {
-  const SafeLensApp({super.key, required this.auth, required this.repository});
+  const SafeLensApp({super.key, required this.auth, required this.repository, this.outbox});
 
   final AuthController auth;
   final IncidentsRepository repository;
+  final Outbox? outbox;
 
   @override
   Widget build(BuildContext context) {
@@ -33,7 +36,7 @@ class SafeLensApp extends StatelessWidget {
         listenable: auth,
         builder: (context, _) => switch (auth.status) {
           AuthStatus.unknown => const _Splash(),
-          AuthStatus.authenticated => HomeScreen(auth: auth, repository: repository),
+          AuthStatus.authenticated => HomeScreen(auth: auth, repository: repository, outbox: outbox),
           AuthStatus.unauthenticated => _SignedOut(auth: auth),
         },
       ),

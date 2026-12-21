@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 
@@ -9,22 +11,91 @@ import '../incidents/incident.dart';
 import '../incidents/incident_detail_screen.dart';
 import '../incidents/incidents_repository.dart';
 import '../incidents/new_incident_screen.dart';
+import '../incidents/outbox.dart';
 import '../incidents/widgets/badges.dart';
+import '../actions/actions_screen.dart';
+import '../actions/corrective_action.dart';
+import '../notifications/app_notification.dart';
+import '../notifications/notifications_screen.dart';
 
-/// Écran principal : tableau de bord + profil, avec le bouton « + » central.
+/// Écran principal : accueil, actions, notifications, profil, avec le bouton « + » central.
+/// Envoie aussi les rapports enregistrés hors ligne dès que le réseau revient.
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key, required this.auth, required this.repository});
+  const HomeScreen({super.key, required this.auth, required this.repository, this.outbox, this.syncEvery = const Duration(seconds: 45)});
 
   final AuthController auth;
   final IncidentsRepository repository;
+  final Outbox? outbox;
+  final Duration syncEvery;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   int _tab = 0;
+  int _unread = 0;
   final _dashboard = GlobalKey<_DashboardState>();
+  final _actionsKey = GlobalKey<ActionsScreenState>();
+  final _notificationsKey = GlobalKey<NotificationsScreenState>();
+  late final ActionsRepository _actions = ActionsRepository(widget.repository.api);
+  late final NotificationsRepository _notifications = NotificationsRepository(widget.repository.api);
+  late final Outbox _outbox = widget.outbox ?? Outbox(widget.repository);
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _sync();
+    _timer = Timer.periodic(widget.syncEvery, (_) => _sync());
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _sync();
+  }
+
+  /// Rapports en attente + nombre de notifications non lues.
+  Future<void> _sync() async {
+    final sent = await _outbox.flush().catchError((_) => <Incident>[]);
+    if (sent.isNotEmpty) {
+      _dashboard.currentState?.reload();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(sent.length == 1 ? '${sent.first.reference} envoyé (enregistré hors ligne)' : '${sent.length} rapports hors ligne envoyés'),
+        ));
+      }
+    }
+    try {
+      final r = await _notifications.list();
+      if (mounted) setState(() => _unread = r.unread);
+    } catch (_) {}
+  }
+
+  /// Ouvre l'incident ou l'action concernés par une notification.
+  Future<void> _openNotification(AppNotification n) async {
+    if (n.actionId != null && n.kind.startsWith('action_')) {
+      try {
+        final a = await _actions.get(n.actionId!);
+        if (!mounted) return;
+        await Navigator.push(context, MaterialPageRoute<bool>(builder: (_) => ActionDetailScreen(repository: _actions, action: a)));
+        _actionsKey.currentState?.reload();
+      } catch (e) {
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+      }
+    } else if (n.incidentId != null) {
+      await Navigator.push(context, MaterialPageRoute<void>(builder: (_) => IncidentDetailScreen(repository: widget.repository, incidentId: n.incidentId!)));
+      _dashboard.currentState?.reload();
+    }
+  }
 
   Future<void> _newReport() async {
     await Navigator.push(
@@ -32,7 +103,7 @@ class _HomeScreenState extends State<HomeScreen> {
       PageRouteBuilder<void>(
         transitionDuration: const Duration(milliseconds: 420),
         reverseTransitionDuration: const Duration(milliseconds: 300),
-        pageBuilder: (_, __, ___) => NewIncidentScreen(repository: widget.repository),
+        pageBuilder: (_, __, ___) => NewIncidentScreen(repository: widget.repository, outbox: _outbox),
         transitionsBuilder: (_, a, __, child) => SlideTransition(
           position: Tween(begin: const Offset(0, 1), end: Offset.zero).animate(CurvedAnimation(parent: a, curve: Curves.easeOutCubic)),
           child: child,
@@ -48,9 +119,25 @@ class _HomeScreenState extends State<HomeScreen> {
       extendBody: true,
       body: AnimatedSwitcher(
         duration: const Duration(milliseconds: 300),
-        child: _tab == 0
-            ? _Dashboard(key: _dashboard, auth: widget.auth, repository: widget.repository, onNew: _newReport)
-            : _Profile(key: const ValueKey('profile'), auth: widget.auth),
+        child: switch (_tab) {
+          0 => _Dashboard(
+              key: _dashboard,
+              auth: widget.auth,
+              repository: widget.repository,
+              outbox: _outbox,
+              unread: _unread,
+              onNew: _newReport,
+              onBell: () => setState(() => _tab = 2),
+            ),
+          1 => ActionsScreen(key: _actionsKey, repository: _actions),
+          2 => NotificationsScreen(
+              key: _notificationsKey,
+              repository: _notifications,
+              onOpen: _openNotification,
+              onUnreadChanged: (n) => setState(() => _unread = n),
+            ),
+          _ => _Profile(key: const ValueKey('profile'), auth: widget.auth, outbox: _outbox),
+        },
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
       floatingActionButton: Pressable(
@@ -69,26 +156,31 @@ class _HomeScreenState extends State<HomeScreen> {
           child: const Icon(Icons.add_rounded, color: Colors.white, size: 32),
         ),
       ).animate().scale(delay: 300.ms, duration: 500.ms, curve: Curves.easeOutBack),
-      bottomNavigationBar: _BottomBar(index: _tab, onChanged: (i) => setState(() => _tab = i)),
+      bottomNavigationBar: _BottomBar(index: _tab, unread: _unread, onChanged: (i) => setState(() => _tab = i)),
     );
   }
 }
 
 class _BottomBar extends StatelessWidget {
-  const _BottomBar({required this.index, required this.onChanged});
+  const _BottomBar({required this.index, required this.onChanged, this.unread = 0});
 
   final int index;
+  final int unread;
   final ValueChanged<int> onChanged;
 
   @override
   Widget build(BuildContext context) {
-    Widget tab(int i, IconData icon, IconData active, String label) {
+    Widget tab(int i, IconData icon, IconData active, String label, {int badge = 0}) {
       final on = i == index;
       return Expanded(
         child: Pressable(
           onTap: () => onChanged(i),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            AnimatedContainer(
+            Badge(
+              isLabelVisible: badge > 0,
+              label: Text(badge > 9 ? '9+' : '$badge'),
+              backgroundColor: SafeLensColors.pink,
+              child: AnimatedContainer(
               duration: const Duration(milliseconds: 250),
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
               decoration: BoxDecoration(
@@ -96,6 +188,7 @@ class _BottomBar extends StatelessWidget {
                 borderRadius: BorderRadius.circular(999),
               ),
               child: Icon(on ? active : icon, color: on ? SafeLensColors.orange : SafeLensColors.muted),
+            ),
             ),
             const SizedBox(height: 4),
             Text(label,
@@ -121,8 +214,10 @@ class _BottomBar extends StatelessWidget {
           height: 68,
           child: Row(children: [
             tab(0, Icons.home_outlined, Icons.home_rounded, 'Accueil'),
-            const SizedBox(width: 80),
-            tab(1, Icons.person_outline_rounded, Icons.person_rounded, 'Profil'),
+            tab(1, Icons.assignment_turned_in_outlined, Icons.assignment_turned_in_rounded, 'Actions'),
+            const SizedBox(width: 76),
+            tab(2, Icons.notifications_none_rounded, Icons.notifications_rounded, 'Alertes', badge: unread),
+            tab(3, Icons.person_outline_rounded, Icons.person_rounded, 'Profil'),
           ]),
         ),
       ),
@@ -149,11 +244,22 @@ extension on _Filter {
 }
 
 class _Dashboard extends StatefulWidget {
-  const _Dashboard({super.key, required this.auth, required this.repository, required this.onNew});
+  const _Dashboard({
+    super.key,
+    required this.auth,
+    required this.repository,
+    required this.outbox,
+    required this.onNew,
+    required this.onBell,
+    this.unread = 0,
+  });
 
   final AuthController auth;
   final IncidentsRepository repository;
+  final Outbox outbox;
   final VoidCallback onNew;
+  final VoidCallback onBell;
+  final int unread;
 
   @override
   State<_Dashboard> createState() => _DashboardState();
@@ -232,7 +338,10 @@ class _DashboardState extends State<_Dashboard> {
                                 style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w800)),
                           ]),
                         ),
-                        _GlassButton(icon: Icons.notifications_none_rounded, dot: (toFix ?? 0) > 0),
+                        Pressable(
+                          onTap: widget.onBell,
+                          child: _GlassButton(key: const Key('bell'), icon: Icons.notifications_none_rounded, count: widget.unread),
+                        ),
                       ]),
                       const SizedBox(height: 14),
                       Container(
@@ -264,6 +373,7 @@ class _DashboardState extends State<_Dashboard> {
           ]),
         ),
         const SliverToBoxAdapter(child: SizedBox(height: 100)),
+        SliverToBoxAdapter(child: _OutboxBanner(outbox: widget.outbox, onSent: reload)),
         SliverPadding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           sliver: SliverToBoxAdapter(
@@ -392,11 +502,71 @@ class _Avatar extends StatelessWidget {
   }
 }
 
+/// Rapports enregistrés hors ligne, en attente d'envoi.
+class _OutboxBanner extends StatelessWidget {
+  const _OutboxBanner({required this.outbox, required this.onSent});
+
+  final Outbox outbox;
+  final VoidCallback onSent;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: outbox,
+        builder: (context, _) {
+          final n = outbox.pending;
+          if (n == 0) return const SizedBox.shrink();
+          final refused = outbox.entries.where((e) => e.lastError != null).toList();
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            child: Container(
+              key: const Key('outbox-banner'),
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: SafeLensColors.softSky,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: SafeLensColors.sky.withValues(alpha: 0.4)),
+              ),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(children: [
+                  const Icon(Icons.cloud_upload_outlined, color: SafeLensColors.sky),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text('$n rapport${n > 1 ? 's' : ''} en attente d’envoi',
+                        style: const TextStyle(fontWeight: FontWeight.w800)),
+                  ),
+                  outbox.flushing
+                      ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.5))
+                      : TextButton(
+                          onPressed: () async {
+                            final sent = await outbox.flush();
+                            if (sent.isNotEmpty) onSent();
+                            if (context.mounted && outbox.pending > 0 && sent.isEmpty) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(content: Text('Toujours pas de réseau : nouvel essai automatique.')));
+                            }
+                          },
+                          child: const Text('Envoyer'),
+                        ),
+                ]),
+                const Text('Enregistrés sans réseau : ils partent automatiquement dès que la connexion revient.',
+                    style: TextStyle(color: SafeLensColors.muted, fontSize: 12.5)),
+                for (final e in refused) ...[
+                  const SizedBox(height: 6),
+                  Text('« ${e.draft.title.isEmpty ? 'Sans titre' : e.draft.title} » refusé : ${e.lastError}',
+                      style: const TextStyle(color: SafeLensColors.red, fontSize: 12.5)),
+                ],
+              ]),
+            ),
+          );
+        },
+      );
+}
+
 class _GlassButton extends StatelessWidget {
-  const _GlassButton({required this.icon, this.dot = false});
+  const _GlassButton({super.key, required this.icon, this.count = 0});
 
   final IconData icon;
-  final bool dot;
+  final int count;
 
   @override
   Widget build(BuildContext context) => Stack(clipBehavior: Clip.none, children: [
@@ -405,19 +575,21 @@ class _GlassButton extends StatelessWidget {
           decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.22), borderRadius: BorderRadius.circular(16)),
           child: Icon(icon, color: Colors.white, size: 22),
         ),
-        if (dot)
+        if (count > 0)
           Positioned(
-            right: 8,
-            top: 8,
+            right: -4,
+            top: -4,
             child: Container(
-              width: 10,
-              height: 10,
+              constraints: const BoxConstraints(minWidth: 20),
+              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
               decoration: BoxDecoration(
                 color: SafeLensColors.amber,
-                shape: BoxShape.circle,
+                borderRadius: BorderRadius.circular(999),
                 border: Border.all(color: Colors.white, width: 2),
               ),
-            ).animate(onPlay: (c) => c.repeat(reverse: true)).scaleXY(end: 1.3, duration: 700.ms),
+              child: Text(count > 9 ? '9+' : '$count',
+                  textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800)),
+            ).animate(onPlay: (c) => c.repeat(reverse: true)).scaleXY(end: 1.12, duration: 700.ms),
           ),
       ]);
 }
@@ -531,9 +703,10 @@ class _Message extends StatelessWidget {
 }
 
 class _Profile extends StatelessWidget {
-  const _Profile({super.key, required this.auth});
+  const _Profile({super.key, required this.auth, required this.outbox});
 
   final AuthController auth;
+  final Outbox outbox;
 
   @override
   Widget build(BuildContext context) {
@@ -567,7 +740,24 @@ class _Profile extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           AppCard(
-            onTap: auth.logout,
+            onTap: () async {
+              // Des rapports hors ligne seraient perdus : on prévient avant de se déconnecter.
+              if (outbox.pending > 0) {
+                final ok = await showDialog<bool>(
+                  context: context,
+                  builder: (ctx) => AlertDialog(
+                    title: const Text('Rapports non envoyés'),
+                    content: Text('${outbox.pending} rapport(s) attendent le réseau. Ils seront envoyés à votre prochaine connexion sur ce téléphone.'),
+                    actions: [
+                      TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')),
+                      TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Se déconnecter')),
+                    ],
+                  ),
+                );
+                if (ok != true) return;
+              }
+              auth.logout();
+            },
             child: const Row(children: [
               SoftIcon(Icons.logout_rounded, color: SafeLensColors.red, background: SafeLensColors.softRed),
               SizedBox(width: 12),
