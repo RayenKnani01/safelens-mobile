@@ -1,4 +1,5 @@
 import 'dart:io';
+import '../../core/i18n.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
@@ -74,9 +75,9 @@ class ActionsScreenState extends State<ActionsScreen> {
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(22, 18, 22, 0),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    const Text('Mes actions', style: TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w800)),
+                    Text(tr('Mes actions'), style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w800)),
                     const SizedBox(height: 4),
-                    Text(items == null ? 'Chargement…' : todo == 0 ? 'Rien à faire pour l’instant 🎉' : '$todo action${todo > 1 ? 's' : ''} à réaliser',
+                    Text(items == null ? tr('Chargement…') : todo == 0 ? tr('Rien à faire pour l’instant 🎉') : tr('{0} action{1} à réaliser', [todo, todo > 1 ? 's' : '']),
                         style: TextStyle(color: Colors.white.withValues(alpha: 0.9), fontSize: 14)),
                   ]),
                 ),
@@ -89,7 +90,7 @@ class ActionsScreenState extends State<ActionsScreen> {
         else if (items == null)
           const SliverToBoxAdapter(child: Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator())))
         else if (items.isEmpty)
-          const SliverToBoxAdapter(child: _Empty(icon: Icons.task_alt_rounded, text: 'Aucune action ne vous est confiée.'))
+          SliverToBoxAdapter(child: _Empty(icon: Icons.task_alt_rounded, text: tr('Aucune action ne vous est confiée.')))
         else
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 120),
@@ -157,7 +158,7 @@ class _Pill extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
         decoration: BoxDecoration(color: color.withValues(alpha: 0.13), borderRadius: BorderRadius.circular(999)),
-        child: Text(text, style: TextStyle(color: color, fontSize: 11.5, fontWeight: FontWeight.w700)),
+        child: Text(text, style: TextStyle(color: SafeLensColors.readable(color, on: Color.alphaBlend(color.withValues(alpha: 0.13), Colors.white)), fontSize: 11.5, fontWeight: FontWeight.w700)),
       );
 }
 
@@ -175,7 +176,7 @@ class _Empty extends StatelessWidget {
           Icon(icon, size: 48, color: SafeLensColors.muted),
           const SizedBox(height: 12),
           Text(text, textAlign: TextAlign.center, style: const TextStyle(color: SafeLensColors.muted)),
-          if (onRetry != null) TextButton(onPressed: onRetry, child: const Text('Réessayer')),
+          if (onRetry != null) TextButton(onPressed: onRetry, child: Text(tr('Réessayer'))),
         ]),
       );
 }
@@ -220,7 +221,7 @@ class _ActionDetailScreenState extends State<ActionDetailScreen> {
     try {
       await widget.repository.complete(widget.action.id, photo, _note.text.trim());
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Action envoyée pour vérification')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Action envoyée pour vérification'))));
       Navigator.pop(context, true);
     } catch (e) {
       if (mounted) setState(() => _error = '$e');
@@ -241,17 +242,17 @@ class _ActionDetailScreenState extends State<ActionDetailScreen> {
               _Pill(text: a.statusLabel, color: a.color),
               if (a.fromAi) ...[
                 const SizedBox(width: 8),
-                const _Pill(text: '✦ Proposée par l’IA', color: SafeLensColors.violet),
+                _Pill(text: tr('✦ Proposée par l’IA'), color: SafeLensColors.violet),
               ],
             ]),
             const SizedBox(height: 10),
             Text(a.title, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
             if (a.description.isNotEmpty) ...[const SizedBox(height: 6), Text(a.description)],
             const SizedBox(height: 12),
-            _Line(Icons.event_outlined, 'Échéance : ${formatDay(a.dueDate)}', color: a.overdue ? SafeLensColors.red : null),
+            _Line(Icons.event_outlined, tr('Échéance : {0}', [formatDay(a.dueDate)]), color: a.overdue ? SafeLensColors.red : null),
             _Line(Icons.report_gmailerrorred_outlined, a.incidentTitle),
             _Line(Icons.place_outlined, [a.siteName, a.place].whereType<String>().where((s) => s.isNotEmpty).join(' · ')),
-            if (a.createdBy != null) _Line(Icons.person_outline, 'Assignée par ${a.createdBy}'),
+            if (a.createdBy != null) _Line(Icons.person_outline, tr('Assignée par {0}', [a.createdBy])),
           ]),
         ),
         if (a.rejectedComment != null && a.status == ActionStatus.open) ...[
@@ -259,7 +260,7 @@ class _ActionDetailScreenState extends State<ActionDetailScreen> {
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(color: SafeLensColors.softAmber, borderRadius: BorderRadius.circular(16)),
-            child: Text('À reprendre : ${a.rejectedComment}', style: const TextStyle(color: Color(0xFF9A6200), fontWeight: FontWeight.w600)),
+            child: Text(tr('À reprendre : {0}', [a.rejectedComment]), style: const TextStyle(color: Color(0xFF9A6200), fontWeight: FontWeight.w600)),
           ),
         ],
         const SizedBox(height: 18),
@@ -267,13 +268,13 @@ class _ActionDetailScreenState extends State<ActionDetailScreen> {
           AppCard(
             child: Text(
               a.status == ActionStatus.done
-                  ? 'Preuve envoyée${a.completionNote.isEmpty ? '' : ' : « ${a.completionNote} »'}. En attente de vérification.'
-                  : 'Action validée par le superviseur. Merci !',
+                  ? tr('Preuve envoyée{0}. En attente de vérification.', [a.completionNote.isEmpty ? '' : ' : « ${a.completionNote} »'])
+                  : tr('Action validée par le superviseur. Merci !'),
               style: const TextStyle(color: SafeLensColors.muted),
             ),
           )
         else ...[
-          const SectionTitle('Preuve de réalisation'),
+          SectionTitle(tr('Preuve de réalisation')),
           const SizedBox(height: 10),
           Pressable(
             onTap: _busy ? null : () => _take(ImageSource.camera),
@@ -287,10 +288,10 @@ class _ActionDetailScreenState extends State<ActionDetailScreen> {
               ),
               clipBehavior: Clip.antiAlias,
               child: _photo == null
-                  ? const Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                      Icon(Icons.photo_camera_rounded, color: SafeLensColors.orange, size: 40),
-                      SizedBox(height: 8),
-                      Text('Photographier le résultat', style: TextStyle(color: SafeLensColors.orange, fontWeight: FontWeight.w700)),
+                  ? Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                      const Icon(Icons.photo_camera_rounded, color: SafeLensColors.orange, size: 40),
+                      const SizedBox(height: 8),
+                      Text(tr('Photographier le résultat'), style: const TextStyle(color: SafeLensColors.orange, fontWeight: FontWeight.w700)),
                     ])
                   : Image.file(File(_photo!), fit: BoxFit.cover, width: double.infinity),
             ),
@@ -298,7 +299,7 @@ class _ActionDetailScreenState extends State<ActionDetailScreen> {
           TextButton.icon(
             onPressed: _busy ? null : () => _take(ImageSource.gallery),
             icon: const Icon(Icons.photo_library_outlined),
-            label: const Text('Choisir dans la galerie'),
+            label: Text(tr('Choisir dans la galerie')),
           ),
           const SizedBox(height: 6),
           TextField(
@@ -306,7 +307,7 @@ class _ActionDetailScreenState extends State<ActionDetailScreen> {
             controller: _note,
             minLines: 2,
             maxLines: 5,
-            decoration: const InputDecoration(labelText: 'Note (facultatif)', hintText: 'Ce qui a été fait'),
+            decoration: InputDecoration(labelText: tr('Note (facultatif)'), hintText: tr('Ce qui a été fait')),
           ),
           if (_error != null) ...[
             const SizedBox(height: 10),
@@ -315,7 +316,7 @@ class _ActionDetailScreenState extends State<ActionDetailScreen> {
           const SizedBox(height: 18),
           GradientButton(
             key: const Key('complete-action'),
-            label: _photo == null ? 'Ajoutez une photo preuve' : 'Action réalisée',
+            label: _photo == null ? tr('Ajoutez une photo preuve') : tr('Action réalisée'),
             icon: Icons.check_rounded,
             busy: _busy,
             onPressed: _photo == null ? null : _submit,

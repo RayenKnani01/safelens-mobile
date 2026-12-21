@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'i18n.dart';
 
 import 'token_storage.dart';
 
@@ -97,10 +98,10 @@ class ApiClient {
   static ApiException _toApiException(DioException e) {
     final res = e.response;
     if (res == null) {
-      return ApiException('Serveur injoignable. Vérifiez la connexion et que l\'API est démarrée.');
+      return ApiException(tr('Serveur injoignable. Vérifiez la connexion et que l\'API est démarrée.'));
     }
     final data = res.data;
-    var message = 'Erreur ${res.statusCode}';
+    var message = tr('Erreur {0}', [res.statusCode]);
     // NestJS : { statusCode, message, error } — message peut être une liste (validation)
     if (data is Map && data['message'] is String) {
       message = data['message'] as String;

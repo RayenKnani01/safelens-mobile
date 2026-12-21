@@ -1,4 +1,5 @@
 import 'dart:io';
+import '../../core/i18n.dart';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
@@ -13,8 +14,8 @@ extension VoiceLanguageX on VoiceLanguage {
 
   String get label => switch (this) {
         VoiceLanguage.ar => 'العربية',
-        VoiceLanguage.fr => 'Français',
-        VoiceLanguage.en => 'English',
+        VoiceLanguage.fr => tr('Français'),
+        VoiceLanguage.en => tr('English'),
       };
 
   static VoiceLanguage parse(String? v) =>

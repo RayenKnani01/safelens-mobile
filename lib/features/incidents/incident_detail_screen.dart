@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import '../../core/i18n.dart';
 
 import '../../core/api_client.dart';
 import '../../core/theme.dart';
@@ -64,7 +65,7 @@ class _IncidentDetailScreenState extends State<IncidentDetailScreen> {
       final i = await widget.repository.transition(widget.incidentId, IncidentStatus.submitted);
       if (!mounted) return;
       setState(() => _incident = i);
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Rapport renvoyé au superviseur')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Rapport renvoyé au superviseur'))));
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } finally {
@@ -78,14 +79,14 @@ class _IncidentDetailScreenState extends State<IncidentDetailScreen> {
     final text = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Corriger la description'),
+        title: Text(tr('Corriger la description')),
         content: TextField(controller: ctrl, minLines: 4, maxLines: 8, autofocus: true),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Annuler')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('Annuler'))),
           FilledButton(
             style: FilledButton.styleFrom(minimumSize: const Size(100, 44)),
             onPressed: () => Navigator.pop(ctx, ctrl.text),
-            child: const Text('Enregistrer'),
+            child: Text(tr('Enregistrer')),
           ),
         ],
       ),
@@ -180,17 +181,17 @@ class _IncidentDetailScreenState extends State<IncidentDetailScreen> {
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        const Text('À corriger', style: TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF9A6200))),
+                        Text(tr('À corriger'), style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF9A6200))),
                         const SizedBox(height: 4),
-                        Text(i.returnComment ?? 'Le superviseur a renvoyé ce rapport.'),
+                        Text(i.returnComment ?? tr('Le superviseur a renvoyé ce rapport.')),
                       ]),
                     ),
                   ]),
                 ),
               Row(children: [
-                _Fact(icon: Icons.calendar_today_rounded, label: 'Date', value: formatDateTime(i.occurredAt), color: SafeLensColors.violet),
+                _Fact(icon: Icons.calendar_today_rounded, label: tr('Date'), value: formatDateTime(i.occurredAt), color: SafeLensColors.violet),
                 const SizedBox(width: 10),
-                _Fact(icon: i.type.icon, label: 'Type', value: i.type.label, color: SafeLensColors.orange),
+                _Fact(icon: i.type.icon, label: tr('Type'), value: i.type.label, color: SafeLensColors.orange),
               ]),
               const SizedBox(height: 10),
               if (i.siteName != null)
@@ -202,7 +203,7 @@ class _IncidentDetailScreenState extends State<IncidentDetailScreen> {
                       const SizedBox(width: 12),
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          const Text('Site', style: TextStyle(color: SafeLensColors.muted, fontSize: 11.5)),
+                          Text(tr('Site'), style: const TextStyle(color: SafeLensColors.muted, fontSize: 11.5)),
                           Text(i.siteName!, style: const TextStyle(fontWeight: FontWeight.w700)),
                         ]),
                       ),
@@ -216,7 +217,7 @@ class _IncidentDetailScreenState extends State<IncidentDetailScreen> {
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(i.place.isEmpty ? 'Position GPS' : i.place, style: const TextStyle(fontWeight: FontWeight.w700)),
+                        Text(i.place.isEmpty ? tr('Position GPS') : i.place, style: const TextStyle(fontWeight: FontWeight.w700)),
                         if (i.lat != null)
                           Text('${i.lat!.toStringAsFixed(5)}, ${i.lng!.toStringAsFixed(5)}',
                               style: const TextStyle(color: SafeLensColors.muted, fontSize: 12.5)),
@@ -243,27 +244,27 @@ class _IncidentDetailScreenState extends State<IncidentDetailScreen> {
               ],
               const SizedBox(height: 14),
               _Card(
-                title: 'Description',
+                title: tr('Description'),
                 icon: Icons.notes_rounded,
-                trailing: i.canEdit ? IconButton(tooltip: 'Corriger', onPressed: _editDescription, icon: const Icon(Icons.edit_outlined)) : null,
-                child: Text(i.description.isEmpty ? 'Aucune description.' : i.description, style: const TextStyle(height: 1.45)),
+                trailing: i.canEdit ? IconButton(tooltip: tr('Corriger'), onPressed: _editDescription, icon: const Icon(Icons.edit_outlined)) : null,
+                child: Text(i.description.isEmpty ? tr('Aucune description.') : i.description, style: const TextStyle(height: 1.45)),
               ),
               for (final a in i.audios)
                 _Card(
-                  title: 'Note vocale',
+                  title: tr('Note vocale'),
                   icon: Icons.graphic_eq_rounded,
                   child: Text(
                     switch (a.transcriptStatus) {
-                      'done' => a.transcriptText.isEmpty ? '(rien de compréhensible)' : '« ${a.transcriptText} »',
-                      'pending' => 'Transcription en cours… tirez pour actualiser.',
-                      'failed' => 'Transcription impossible.',
-                      _ => 'Transcription non disponible.',
+                      'done' => a.transcriptText.isEmpty ? tr('(rien de compréhensible)') : '« ${a.transcriptText} »',
+                      'pending' => tr('Transcription en cours… tirez pour actualiser.'),
+                      'failed' => tr('Transcription impossible.'),
+                      _ => tr('Transcription non disponible.'),
                     },
                     style: const TextStyle(fontStyle: FontStyle.italic, height: 1.45),
                   ),
                 ),
               _Card(
-                title: 'Suivi',
+                title: tr('Suivi'),
                 icon: Icons.timeline_rounded,
                 child: Column(children: [
                   for (final (n, h) in i.history.reversed.indexed) _TimelineRow(entry: h, first: n == 0, last: n == i.history.length - 1),
@@ -279,7 +280,7 @@ class _IncidentDetailScreenState extends State<IncidentDetailScreen> {
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
                 child: GradientButton(
-                  label: i.status == IncidentStatus.returned ? 'Renvoyer au superviseur' : 'Envoyer',
+                  label: i.status == IncidentStatus.returned ? tr('Renvoyer au superviseur') : tr('Envoyer'),
                   icon: Icons.send_rounded,
                   busy: _busy,
                   onPressed: _resubmit,

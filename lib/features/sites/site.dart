@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/i18n.dart';
 
 import '../../core/api_client.dart';
 import '../../core/theme.dart';
@@ -9,12 +10,12 @@ extension SiteKindX on SiteKind {
   static SiteKind parse(String? v) => SiteKind.values.firstWhere((k) => k.name == v, orElse: () => SiteKind.field);
 
   String get label => switch (this) {
-        SiteKind.field => 'Champ',
-        SiteKind.offshore => 'Offshore',
-        SiteKind.terminal => 'Terminal',
-        SiteKind.plant => 'Usine gaz',
-        SiteKind.refinery => 'Raffinerie',
-        SiteKind.office => 'Bureau',
+        SiteKind.field => tr('Champ'),
+        SiteKind.offshore => tr('Offshore'),
+        SiteKind.terminal => tr('Terminal'),
+        SiteKind.plant => tr('Usine gaz'),
+        SiteKind.refinery => tr('Raffinerie'),
+        SiteKind.office => tr('Bureau'),
       };
 
   IconData get icon => switch (this) {
@@ -82,7 +83,7 @@ class Site {
   String? get distanceLabel {
     final d = distanceKm;
     if (d == null) return null;
-    return d < 1 ? 'sur place' : d < 10 ? '${d.toStringAsFixed(1)} km' : '${d.round()} km';
+    return d < 1 ? tr('sur place') : d < 10 ? tr('{0} km', [d.toStringAsFixed(1)]) : tr('{0} km', [d.round()]);
   }
 }
 

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import '../../core/i18n.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
@@ -14,6 +15,8 @@ import '../sites/site_picker_screen.dart';
 import 'incident.dart';
 import 'incidents_repository.dart';
 import 'outbox.dart';
+import '../detection/on_device_detector.dart';
+import '../detection/detection_view.dart';
 import 'widgets/ai_panel.dart';
 import 'widgets/voice_recorder.dart';
 
@@ -29,6 +32,7 @@ class NewIncidentScreen extends StatefulWidget {
     this.locate = true,
     this.pollEvery = const Duration(seconds: 2),
     this.outbox,
+    this.detector,
   });
 
   final IncidentsRepository repository;
@@ -42,6 +46,9 @@ class NewIncidentScreen extends StatefulWidget {
 
   /// File d'attente hors ligne : sans réseau, le rapport y est mis de côté.
   final Outbox? outbox;
+
+  /// Détection sur le téléphone (par défaut le modèle TFLite embarqué ; les tests en passent un autre).
+  final Future<OnDeviceDetector?> Function()? detector;
 
   @override
   State<NewIncidentScreen> createState() => _NewIncidentScreenState();
@@ -61,12 +68,12 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
   /// Champs que l'inspecteur a modifiés lui-même après la proposition de l'IA.
   final Set<String> _touched = {};
 
-  static const _fieldLabels = {
-    'type': 'Type',
-    'severity': 'Gravité',
-    'place': 'Lieu',
-    'description': 'Description',
-    'site': 'Site',
+  static Map<String, String> get _fieldLabels => {
+    'type': tr('Type'),
+    'severity': tr('Gravité'),
+    'place': tr('Lieu'),
+    'description': tr('Description'),
+    'site': tr('Site'),
   };
 
   final _title = TextEditingController();
@@ -74,6 +81,9 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
   final _description = TextEditingController();
   IncidentType? _type;
   Severity? _severity;
+
+  /// Dangers vus sur chaque photo par le téléphone (sans réseau).
+  final Map<String, DeviceResult> _device = {};
 
   /// Valeurs posées par l'IA, par champ. Un champ reste « IA » tant que sa valeur n'a pas été modifiée.
   final Map<String, Object> _ai = {};
@@ -86,7 +96,7 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
   SubmitStep? _aiStep;
   String? _aiError;
 
-  String _gps = 'Recherche de la position…';
+  String _gps = tr('Recherche de la position…');
   bool _sending = false;
   SubmitStep? _sendStep;
   String? _error;
@@ -99,13 +109,15 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
     for (final c in [_title, _description, _place]) {
       c.addListener(() => setState(() {})); // met à jour le badge « IA » et les champs à compléter
     }
+    // Le modèle embarqué se charge pendant que l'inspecteur prend sa photo.
+    if (widget.detector == null) OnDeviceDetector.load();
     _languagePrefs.read().then((l) {
       if (mounted && _draft.audioPath == null) setState(() => _draft.voiceLanguage = l);
     });
     if (widget.locate) {
       _locate();
     } else {
-      _gps = 'Position non utilisée';
+      _gps = tr('Position non utilisée');
     }
   }
 
@@ -156,13 +168,13 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
   Future<void> _locate() async {
     try {
       if (!await Geolocator.isLocationServiceEnabled()) {
-        setState(() => _gps = 'GPS désactivé : activez la localisation');
+        setState(() => _gps = tr('GPS désactivé : activez la localisation'));
         return;
       }
       var perm = await Geolocator.checkPermission();
       if (perm == LocationPermission.denied) perm = await Geolocator.requestPermission();
       if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) {
-        setState(() => _gps = 'Position refusée (facultatif)');
+        setState(() => _gps = tr('Position refusée (facultatif)'));
         return;
       }
       final pos = await Geolocator.getCurrentPosition(
@@ -177,7 +189,7 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
             '${inTunisia ? '' : ' · hors de Tunisie : GPS simulé ?'}');
       }
     } catch (_) {
-      if (mounted) setState(() => _gps = 'Position indisponible (facultatif)');
+      if (mounted) setState(() => _gps = tr('Position indisponible (facultatif)'));
     }
   }
 
@@ -217,14 +229,18 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
   // ---------- photos et note ----------
 
   Future<void> _addPhoto(ImageSource source) async {
-    final x = await _picker.pickImage(source: source, imageQuality: 80, maxWidth: 1920);
+    final x = await _picker.pickImage(source: source, imageQuality: 75, maxWidth: 1600, maxHeight: 1600);
     if (x == null) return;
     setState(() => _draft.photoPaths.add(x.path));
     _scheduleAnalysis();
+    _detectOnDevice(x.path);
   }
 
   void _removePhoto(String p) {
-    setState(() => _draft.photoPaths.remove(p));
+    setState(() {
+      _draft.photoPaths.remove(p);
+      _device.remove(p);
+    });
     _scheduleAnalysis();
   }
 
@@ -235,7 +251,7 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           ListTile(
             leading: const Icon(Icons.photo_camera_outlined),
-            title: const Text('Prendre une photo'),
+            title: Text(tr('Prendre une photo')),
             onTap: () {
               Navigator.pop(ctx);
               _addPhoto(ImageSource.camera);
@@ -243,7 +259,7 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
           ),
           ListTile(
             leading: const Icon(Icons.photo_library_outlined),
-            title: const Text('Choisir dans la galerie'),
+            title: Text(tr('Choisir dans la galerie')),
             onTap: () {
               Navigator.pop(ctx);
               _addPhoto(ImageSource.gallery);
@@ -271,6 +287,41 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
       ..type = _type
       ..severity = _severity
       ..siteId = _site?.id;
+  }
+
+  /// Détection instantanée sur le téléphone ; sans réseau, elle pré-remplit le type, la gravité et le titre.
+  Future<void> _detectOnDevice(String path) async {
+    final detector = await (widget.detector ?? OnDeviceDetector.load)();
+    if (detector == null) return;
+    try {
+      final r = await detector.detect(path);
+      if (!mounted || !_draft.photoPaths.contains(path)) return;
+      setState(() {
+        _device[path] = r;
+        if (!(_aiDraft?.isReady ?? false)) _applyDevice();
+      });
+    } catch (e) {
+      debugPrint('Détection sur le téléphone : $e');
+    }
+  }
+
+  /// Proposition locale tant que l'analyse du serveur n'est pas là (champs vides seulement, badge « IA »).
+  void _applyDevice() {
+    final seen = {for (final r in _device.values) ...r.detections.map((d) => d.label)};
+    final guess = guessFromDetections(seen);
+    if (guess == null) return;
+    if (_type == null || _isAi('type')) {
+      _type = guess.type;
+      _ai['type'] = guess.type;
+    }
+    if (_severity == null || _isAi('severity')) {
+      _severity = guess.severity;
+      _ai['severity'] = guess.severity;
+    }
+    if (_title.text.trim().isEmpty) {
+      _title.text = guess.title;
+      _ai['title'] = guess.title;
+    }
   }
 
   void _scheduleAnalysis() {
@@ -369,7 +420,7 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
     ];
     final base = _description.text.trim();
     if (qa.isEmpty) return base;
-    return [if (base.isNotEmpty) base, 'Précisions :', ...qa].join('\n');
+    return [if (base.isNotEmpty) base, tr('Précisions :'), ...qa].join('\n');
   }
 
   Future<void> _send() async {
@@ -388,8 +439,8 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
         if (!mounted) return;
         if (_aiDraft != before && (_aiDraft?.isReady ?? false)) {
           _formKey.currentState!.validate();
-          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-            content: Text('L’IA a complété le rapport : vérifiez les champs marqués « IA », puis envoyez.'),
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(tr('L’IA a complété le rapport : vérifiez les champs marqués « IA », puis envoyez.')),
           ));
           return;
         }
@@ -398,7 +449,7 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
       final todo = _toComplete;
       if (todo.isNotEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text('À compléter (absent de la note) : ${todo.map((f) => _fieldLabels[f]).join(', ')}'),
+          content: Text(tr('À compléter (absent de la note) : {0}', [todo.map((f) => _fieldLabels[f]).join(', ')])),
         ));
         return;
       }
@@ -407,7 +458,7 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
       final aiFields = ['title', 'description', 'type', 'severity', 'place', 'site'].where(_isAi).toList();
       final incident = await widget.repository.send(_draft, aiFields: aiFields, onStep: step, pollEvery: widget.pollEvery);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${incident.reference} envoyé au superviseur')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('{0} envoyé au superviseur', [incident.reference]))));
       Navigator.pop(context, incident);
     } catch (e) {
       final outbox = widget.outbox;
@@ -416,8 +467,8 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
         final aiFields = ['title', 'description', 'type', 'severity', 'place', 'site'].where(_isAi).toList();
         await outbox.add(_draft, aiFields: aiFields);
         if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('Pas de réseau : rapport enregistré sur le téléphone, envoi automatique au retour de la connexion.'),
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(tr('Pas de réseau : rapport enregistré sur le téléphone, envoi automatique au retour de la connexion.')),
         ));
         Navigator.pop(context);
         return;
@@ -429,12 +480,12 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
   }
 
   String get _sendLabel => switch (_sendStep) {
-        SubmitStep.analyzing => 'Fin de l’analyse IA…',
-        SubmitStep.uploadingPhotos => 'Envoi des photos…',
-        SubmitStep.uploadingAudio => 'Envoi de la note vocale…',
-        SubmitStep.transcribing => 'Transcription de la note…',
-        SubmitStep.sending => 'Envoi au superviseur…',
-        _ => 'Envoi…',
+        SubmitStep.analyzing => tr('Fin de l’analyse IA…'),
+        SubmitStep.uploadingPhotos => tr('Envoi des photos…'),
+        SubmitStep.uploadingAudio => tr('Envoi de la note vocale…'),
+        SubmitStep.transcribing => tr('Transcription de la note…'),
+        SubmitStep.sending => tr('Envoi au superviseur…'),
+        _ => tr('Envoi…'),
       };
 
   // ---------- interface ----------
@@ -446,14 +497,14 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
       child: Scaffold(
         appBar: AppBar(
           leading: IconButton(
-            tooltip: 'Fermer',
+            tooltip: tr('Fermer'),
             icon: const Icon(Icons.close_rounded),
             onPressed: _busy ? null : () => Navigator.maybePop(context),
           ),
-          title: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Nouveau signalement'),
-            Text('Photo + voix, l’IA s’occupe du reste',
-                style: TextStyle(fontSize: 12, color: SafeLensColors.muted, fontWeight: FontWeight.w500)),
+          title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(tr('Nouveau signalement')),
+            Text(tr('Photo + voix, l’IA s’occupe du reste'),
+                style: const TextStyle(fontSize: 12, color: SafeLensColors.muted, fontWeight: FontWeight.w500)),
           ]),
         ),
         body: Form(
@@ -461,21 +512,27 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 120),
             children: [
-              _section('Photos', Icons.photo_camera_rounded, SafeLensColors.orange, trailing: '${_draft.photoPaths.length}/$_maxPhotos'),
+              _section(tr('Photos'), Icons.photo_camera_rounded, SafeLensColors.orange, trailing: '${_draft.photoPaths.length}/$_maxPhotos'),
               SizedBox(
                 height: 110,
                 child: ListView(scrollDirection: Axis.horizontal, clipBehavior: Clip.none, children: [
                   if (_draft.photoPaths.length < _maxPhotos)
                     _AddTile(key: const Key('add-photo'), onTap: _busy ? null : _photoSource),
                   for (final p in _draft.photoPaths)
-                    _PhotoTile(key: ValueKey(p), path: p, onRemove: _busy ? null : () => _removePhoto(p))
+                    _PhotoTile(
+                      key: ValueKey(p),
+                      path: p,
+                      result: _device[p],
+                      onRemove: _busy ? null : () => _removePhoto(p),
+                      onOpen: _device[p] == null ? null : () => showDetections(context, p, _device[p]!),
+                    )
                         .animate()
                         .scale(begin: const Offset(0.6, 0.6), curve: Curves.easeOutBack, duration: 400.ms)
                         .fadeIn(),
                 ]),
               ),
               const SizedBox(height: 22),
-              _section('Note vocale', Icons.mic_rounded, SafeLensColors.pink),
+              _section(tr('Note vocale'), Icons.mic_rounded, SafeLensColors.pink),
               SegmentedButton<VoiceLanguage>(
                 key: const Key('voice-language'),
                 segments: [for (final l in VoiceLanguage.values) ButtonSegment(value: l, label: Text(l.label))],
@@ -501,7 +558,7 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
                 onRetry: _busy ? null : _scheduleAnalysis,
               ),
               const SizedBox(height: 22),
-              _section('Site', Icons.map_rounded, SafeLensColors.teal),
+              _section(tr('Site'), Icons.map_rounded, SafeLensColors.teal),
               _ToComplete(
                 on: _mustComplete('site'),
                 child: _SiteField(
@@ -512,7 +569,7 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
                 ),
               ),
               const SizedBox(height: 22),
-              _section('Détails', Icons.edit_note_rounded, SafeLensColors.violet),
+              _section(tr('Détails'), Icons.edit_note_rounded, SafeLensColors.violet),
               AppCard(
                 padding: const EdgeInsets.fromLTRB(14, 16, 14, 16),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -522,14 +579,14 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
                       key: const Key('title'),
                       controller: _title,
                       decoration: InputDecoration(
-                        labelText: 'Titre *',
-                        hintText: _analyzing ? 'L’IA va proposer un titre…' : 'Ex. : Fuite sur la pompe P-102',
+                        labelText: tr('Titre *'),
+                        hintText: _analyzing ? tr('L’IA va proposer un titre…') : tr('Ex. : Fuite sur la pompe P-102'),
                         suffixIcon: _isAi('title') ? const AiBadge() : null,
                         suffixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
                       ),
                       textCapitalization: TextCapitalization.sentences,
                       maxLength: 150,
-                      validator: (v) => (v == null || v.trim().length < 3) ? 'Titre obligatoire (au moins 3 caractères)' : null,
+                      validator: (v) => (v == null || v.trim().length < 3) ? tr('Titre obligatoire (au moins 3 caractères)') : null,
                     ),
                   ),
                   const SizedBox(height: 6),
@@ -542,8 +599,8 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
                       initialValue: _type,
                       borderRadius: BorderRadius.circular(18),
                       decoration: InputDecoration(
-                        labelText: 'Type',
-                        hintText: 'Autre',
+                        labelText: tr('Type'),
+                        hintText: tr('Autre'),
                         suffixIcon: _isAi('type') ? const AiBadge() : null,
                         suffixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
                       ),
@@ -560,7 +617,7 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
                   ),
                   const SizedBox(height: 18),
                   Row(children: [
-                    const Text('Gravité', style: TextStyle(fontWeight: FontWeight.w700)),
+                    Text(tr('Gravité'), style: const TextStyle(fontWeight: FontWeight.w700)),
                     if (_isAi('severity')) ...[const SizedBox(width: 8), const AiBadge()],
                   ]),
                   if (_isAi('severity') && _aiDraft?.riskReason != null)
@@ -589,8 +646,8 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
                         key: const Key('place'),
                         controller: _place,
                         decoration: InputDecoration(
-                          labelText: 'Lieu',
-                          hintText: 'Zone, unité, équipement',
+                          labelText: tr('Lieu'),
+                          hintText: tr('Zone, unité, équipement'),
                           prefixIcon: const Icon(Icons.place_outlined),
                           suffixIcon: _isAi('place') ? const AiBadge() : null,
                           suffixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
@@ -607,8 +664,8 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
                       key: const Key('description'),
                       controller: _description,
                       decoration: InputDecoration(
-                        labelText: 'Description',
-                        hintText: 'Facultatif : l’IA ou la note vocale la rempliront',
+                        labelText: tr('Description'),
+                        hintText: tr('Facultatif : l’IA ou la note vocale la rempliront'),
                         alignLabelWithHint: true,
                         suffixIcon: _isAi('description') ? const AiBadge() : null,
                         suffixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
@@ -642,7 +699,7 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
             child: GradientButton(
               key: const Key('send'),
-              label: _busy ? _sendLabel : 'Envoyer au superviseur',
+              label: _busy ? _sendLabel : tr('Envoyer au superviseur'),
               icon: Icons.send_rounded,
               busy: _busy,
               onPressed: _send,
@@ -700,14 +757,14 @@ class _SiteField extends StatelessWidget {
         const SizedBox(width: 14),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(s?.name ?? 'Choisir sur la carte',
+            Text(s?.name ?? tr('Choisir sur la carte'),
                 maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
             const SizedBox(height: 2),
             Text(
               s == null
-                  ? 'Champ, plateforme, terminal…'
+                  ? tr('Champ, plateforme, terminal…')
                   : [
-                      if (fromAi) 'Reconnu dans votre note' else if (suggested) 'Suggéré d’après votre position',
+                      if (fromAi) tr('Reconnu dans votre note') else if (suggested) tr('Suggéré d’après votre position'),
                       s.kind.label,
                       if (s.distanceLabel != null) s.distanceLabel!,
                     ].join(' · '),
@@ -744,14 +801,14 @@ class _ToComplete extends StatelessWidget {
           AnimatedSize(
             duration: const Duration(milliseconds: 250),
             child: on
-                ? const Padding(
-                    padding: EdgeInsets.fromLTRB(6, 6, 6, 2),
+                ? Padding(
+                    padding: const EdgeInsets.fromLTRB(6, 6, 6, 2),
                     child: Row(children: [
-                      Icon(Icons.edit_note_rounded, size: 16, color: Color(0xFF9A6200)),
-                      SizedBox(width: 6),
+                      const Icon(Icons.edit_note_rounded, size: 16, color: Color(0xFF9A6200)),
+                      const SizedBox(width: 6),
                       Expanded(
-                        child: Text('Pas trouvé dans votre note : à compléter',
-                            style: TextStyle(color: Color(0xFF9A6200), fontSize: 12.5, fontWeight: FontWeight.w600)),
+                        child: Text(tr('Pas trouvé dans votre note : à compléter'),
+                            style: const TextStyle(color: Color(0xFF9A6200), fontSize: 12.5, fontWeight: FontWeight.w600)),
                       ),
                     ]),
                   )
@@ -848,7 +905,7 @@ class _AddTile extends StatelessWidget {
                 child: const Icon(Icons.add_a_photo_rounded, color: Colors.white, size: 22),
               ),
               const SizedBox(height: 8),
-              const Text('Photo', style: TextStyle(color: SafeLensColors.orange, fontWeight: FontWeight.w800)),
+              Text(tr('Photo'), style: const TextStyle(color: SafeLensColors.orange, fontWeight: FontWeight.w800)),
             ]),
           ),
         ),
@@ -856,22 +913,48 @@ class _AddTile extends StatelessWidget {
 }
 
 class _PhotoTile extends StatelessWidget {
-  const _PhotoTile({super.key, required this.path, this.onRemove});
+  const _PhotoTile({super.key, required this.path, this.result, this.onRemove, this.onOpen});
 
   final String path;
+  final DeviceResult? result;
   final VoidCallback? onRemove;
+  final VoidCallback? onOpen;
 
   @override
-  Widget build(BuildContext context) => Padding(
+  Widget build(BuildContext context) {
+    final hazards = result?.detections.where((d) => isHazard(d.label)).length ?? 0;
+    return Padding(
         padding: const EdgeInsets.only(right: 10),
         child: Stack(children: [
-          Container(
-            decoration: BoxDecoration(borderRadius: BorderRadius.circular(22), boxShadow: SafeLensShadows.card),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(22),
-              child: Image.file(File(path), width: 104, height: 110, fit: BoxFit.cover),
+          GestureDetector(
+            onTap: onOpen,
+            child: Container(
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(22), boxShadow: SafeLensShadows.card),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(22),
+                child: Image.file(File(path), width: 104, height: 110, fit: BoxFit.cover),
+              ),
             ),
           ),
+          if (result != null)
+            Positioned(
+              left: 6,
+              bottom: 6,
+              child: Container(
+                key: Key('device-badge-$path'),
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                decoration: BoxDecoration(
+                  color: hazards > 0 ? SafeLensColors.red : SafeLensColors.teal,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(hazards > 0 ? Icons.warning_amber_rounded : Icons.check_rounded, size: 13, color: Colors.white),
+                  const SizedBox(width: 3),
+                  Text(hazards > 0 ? '$hazards' : tr('OK'),
+                      style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w800)),
+                ]),
+              ),
+            ),
           if (onRemove != null)
             Positioned(
               top: 6,
@@ -888,4 +971,5 @@ class _PhotoTile extends StatelessWidget {
             ),
         ]),
       );
+  }
 }

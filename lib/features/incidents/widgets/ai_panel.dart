@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import '../../../core/i18n.dart';
 
 import '../../../core/theme.dart';
 import '../incident.dart';
@@ -15,7 +16,7 @@ class AiBadge extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.symmetric(horizontal: 8),
         child: Tooltip(
-          message: 'Proposé par l’IA : modifiable',
+          message: tr('Proposé par l’IA : modifiable'),
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
             decoration: BoxDecoration(gradient: SafeLensGradients.ai, borderRadius: BorderRadius.circular(999)),
@@ -55,11 +56,11 @@ class AiPanel extends StatelessWidget {
   final VoidCallback? onRetry;
 
   String get _stepLabel => switch (step) {
-        SubmitStep.uploadingPhotos => 'Envoi des photos…',
-        SubmitStep.uploadingAudio => 'Envoi de la note vocale…',
-        SubmitStep.transcribing => 'Transcription de la note…',
-        SubmitStep.analyzing => 'L’IA analyse vos photos et votre note…',
-        _ => 'Préparation…',
+        SubmitStep.uploadingPhotos => tr('Envoi des photos…'),
+        SubmitStep.uploadingAudio => tr('Envoi de la note vocale…'),
+        SubmitStep.transcribing => tr('Transcription de la note…'),
+        SubmitStep.analyzing => tr('L’IA analyse vos photos et votre note…'),
+        _ => tr('Préparation…'),
       };
 
   @override
@@ -68,9 +69,9 @@ class AiPanel extends StatelessWidget {
     final children = <Widget>[];
 
     if (!hasMedia && ai == null) {
-      children.add(const _Line(
+      children.add(_Line(
         icon: Icons.auto_awesome,
-        text: 'Ajoutez une photo ou une note vocale : l’IA proposera le titre, le type, la gravité et la description.',
+        text: tr('Ajoutez une photo ou une note vocale : l’IA proposera le titre, le type, la gravité et la description.'),
       ));
     } else if (analyzing) {
       children.addAll([
@@ -81,24 +82,24 @@ class AiPanel extends StatelessWidget {
           child: const LinearProgressIndicator(minHeight: 5, color: _blue, backgroundColor: Colors.white),
         ),
         const SizedBox(height: 8),
-        const Text('Vous pouvez continuer à remplir le formulaire.', style: TextStyle(color: SafeLensColors.muted, fontSize: 12.5)),
+        Text(tr('Vous pouvez continuer à remplir le formulaire.'), style: const TextStyle(color: SafeLensColors.muted, fontSize: 12.5)),
       ]);
     } else if (error != null) {
-      children.add(_Retry(text: 'Analyse impossible : $error', onRetry: onRetry));
+      children.add(_Retry(text: tr('Analyse impossible : {0}', [error]), onRetry: onRetry));
     } else if (ai != null && !ai.isReady && ai.status != 'pending') {
       children.add(_Retry(
         text: ai.status == 'unavailable'
-            ? (ai.error ?? 'IA indisponible pour le moment : remplissez le formulaire, il sera envoyé normalement.')
-            : 'L’analyse n’a pas abouti : remplissez le formulaire, ou réessayez.',
+            ? (ai.error ?? tr('IA indisponible pour le moment : remplissez le formulaire, il sera envoyé normalement.'))
+            : tr('L’analyse n’a pas abouti : remplissez le formulaire, ou réessayez.'),
         onRetry: onRetry,
       ));
     }
 
     if (ai != null && ai.isReady && !analyzing) {
-      children.add(const _Line(
-        key: Key('ai-ready'),
+      children.add(_Line(
+        key: const Key('ai-ready'),
         icon: Icons.check_circle_outline,
-        text: 'Les champs marqués « IA » ont été complétés : vérifiez-les et corrigez si besoin.',
+        text: tr('Les champs marqués « IA » ont été complétés : vérifiez-les et corrigez si besoin.'),
       ));
       if (toComplete.isNotEmpty) {
         children.add(Container(
@@ -110,7 +111,7 @@ class AiPanel extends StatelessWidget {
             const Icon(Icons.edit_note_rounded, size: 18, color: Color(0xFF9A6200)),
             const SizedBox(width: 8),
             Expanded(
-              child: Text('Pas dans votre note, à compléter : ${toComplete.join(', ')}',
+              child: Text(tr('Pas dans votre note, à compléter : {0}', [toComplete.join(', ')]),
                   style: const TextStyle(color: Color(0xFF9A6200), fontWeight: FontWeight.w600, fontSize: 13)),
             ),
           ]),
@@ -123,7 +124,7 @@ class AiPanel extends StatelessWidget {
       if (detected.isNotEmpty || ai.hazards.isNotEmpty) {
         children.addAll([
           const SizedBox(height: 12),
-          const _Title('Dangers repérés'),
+          _Title(tr('Dangers repérés')),
           Wrap(spacing: 6, runSpacing: 6, children: [
             for (final d in detected) _chip(Icons.center_focus_strong, d),
             for (final h in ai.hazards) _chip(Icons.warning_amber, h),
@@ -131,23 +132,23 @@ class AiPanel extends StatelessWidget {
         ]);
       }
       if (!ai.detectionRan) {
-        children.add(const Padding(
-          padding: EdgeInsets.only(top: 6),
-          child: Text('Détection sur les photos pas encore disponible : proposition basée sur la note vocale.',
-              style: TextStyle(color: SafeLensColors.muted, fontSize: 12.5)),
+        children.add(Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Text(tr('Détection sur les photos pas encore disponible : proposition basée sur la note vocale.'),
+              style: const TextStyle(color: SafeLensColors.muted, fontSize: 12.5)),
         ));
       }
       if (ai.riskJustification != null) {
         children.addAll([
           const SizedBox(height: 12),
-          const _Title('Pourquoi cette gravité'),
+          _Title(tr('Pourquoi cette gravité')),
           Text(ai.riskJustification!, style: const TextStyle(fontSize: 13.5)),
         ]);
       }
       if (ai.questions.isNotEmpty) {
         children.addAll([
           const SizedBox(height: 12),
-          const _Title('Précisions demandées'),
+          _Title(tr('Précisions demandées')),
           for (var i = 0; i < ai.questions.length; i++)
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
@@ -162,7 +163,7 @@ class AiPanel extends StatelessWidget {
       if (ai.actions.isNotEmpty) {
         children.addAll([
           const SizedBox(height: 12),
-          const _Title('Actions immédiates suggérées'),
+          _Title(tr('Actions immédiates suggérées')),
           for (final a in ai.actions)
             Padding(
               padding: const EdgeInsets.only(bottom: 4),
@@ -183,7 +184,7 @@ class AiPanel extends StatelessWidget {
     final header = Row(children: [
       if (analyzing) iconBox.animate(onPlay: (c) => c.repeat()).shimmer(duration: 1100.ms, color: Colors.white70) else iconBox,
       const SizedBox(width: 10),
-      const Expanded(child: Text('Analyse IA', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15))),
+      Expanded(child: Text(tr('Analyse IA'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15))),
       if (ai != null && ai.isReady && !analyzing)
         const Icon(Icons.check_circle_rounded, color: SafeLensColors.teal, size: 22)
             .animate()
@@ -263,7 +264,7 @@ class _Retry extends StatelessWidget {
               key: const Key('ai-retry'),
               onPressed: onRetry,
               icon: const Icon(Icons.refresh, size: 18),
-              label: const Text('Réessayer'),
+              label: Text(tr('Réessayer')),
             ),
           ),
       ]);

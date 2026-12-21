@@ -1,3 +1,5 @@
+import '../../core/i18n.dart';
+
 enum Role { inspector, supervisor, hseManager, admin, viewer }
 
 Role roleFromApi(String value) => switch (value) {
@@ -10,11 +12,11 @@ Role roleFromApi(String value) => switch (value) {
 
 extension RoleLabel on Role {
   String get label => switch (this) {
-        Role.inspector => 'Inspecteur',
-        Role.supervisor => 'Superviseur',
-        Role.hseManager => 'Responsable HSE',
-        Role.admin => 'Administrateur',
-        Role.viewer => 'Direction',
+        Role.inspector => tr('Inspecteur'),
+        Role.supervisor => tr('Superviseur'),
+        Role.hseManager => tr('Responsable HSE'),
+        Role.admin => tr('Administrateur'),
+        Role.viewer => tr('Direction'),
       };
 }
 

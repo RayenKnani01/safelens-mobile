@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart' show LatLng;
+import '../../core/i18n.dart';
 
 import '../../core/theme.dart';
 import '../../core/ui.dart';
@@ -106,7 +107,7 @@ class _SitePickerScreenState extends State<SitePickerScreen> with TickerProvider
             child: Row(children: [
               _Glass(
                 child: IconButton(
-                  tooltip: 'Retour',
+                  tooltip: tr('Retour'),
                   icon: const Icon(Icons.arrow_back_rounded),
                   onPressed: () => Navigator.pop(context),
                 ),
@@ -118,11 +119,11 @@ class _SitePickerScreenState extends State<SitePickerScreen> with TickerProvider
                     key: const Key('site-search'),
                     controller: _search,
                     decoration: InputDecoration(
-                      hintText: 'Chercher un site, un code, une région…',
+                      hintText: tr('Chercher un site, un code, une région…'),
                       prefixIcon: const Icon(Icons.search_rounded),
                       suffixIcon: _query.isEmpty
                           ? null
-                          : IconButton(icon: const Icon(Icons.close_rounded), onPressed: _search.clear, tooltip: 'Effacer'),
+                          : IconButton(icon: const Icon(Icons.close_rounded), onPressed: _search.clear, tooltip: tr('Effacer')),
                       filled: false,
                       border: InputBorder.none,
                       enabledBorder: InputBorder.none,
@@ -142,7 +143,7 @@ class _SitePickerScreenState extends State<SitePickerScreen> with TickerProvider
             bottom: 330,
             child: _Glass(
               child: IconButton(
-                tooltip: 'Ma position',
+                tooltip: tr('Ma position'),
                 icon: const Icon(Icons.my_location_rounded, color: SafeLensColors.sky),
                 onPressed: () => _flyTo(LatLng(widget.lat!, widget.lng!), 9),
               ),
@@ -200,9 +201,9 @@ class _SitePickerScreenState extends State<SitePickerScreen> with TickerProvider
               ),
             ),
         ]),
-        const RichAttributionWidget(
+        RichAttributionWidget(
           alignment: AttributionAlignment.bottomLeft,
-          attributions: [TextSourceAttribution('OpenStreetMap contributors')],
+          attributions: [TextSourceAttribution(tr('OpenStreetMap contributors'))],
         ),
       ],
     );
@@ -238,18 +239,18 @@ class _SitePickerScreenState extends State<SitePickerScreen> with TickerProvider
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
             child: Row(children: [
-              const Expanded(child: Text('Sites pétroliers', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800))),
-              Text(_hasMe ? 'du plus proche' : '${sites.length} sites',
+              Expanded(child: Text(tr('Sites pétroliers'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800))),
+              Text(_hasMe ? tr('du plus proche') : tr('{0} sites', [sites.length]),
                   style: const TextStyle(color: SafeLensColors.muted, fontWeight: FontWeight.w600, fontSize: 12.5)),
             ]),
           ),
           Expanded(
             child: _error != null
-                ? Center(child: TextButton.icon(onPressed: _load, icon: const Icon(Icons.refresh_rounded), label: const Text('Réessayer')))
+                ? Center(child: TextButton.icon(onPressed: _load, icon: const Icon(Icons.refresh_rounded), label: Text(tr('Réessayer'))))
                 : _sites == null
                     ? const Center(child: CircularProgressIndicator(color: SafeLensColors.orange))
                     : sites.isEmpty
-                        ? const Center(child: Text('Aucun site trouvé', style: TextStyle(color: SafeLensColors.muted)))
+                        ? Center(child: Text(tr('Aucun site trouvé'), style: const TextStyle(color: SafeLensColors.muted)))
                         : ListView.separated(
                             padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
                             itemCount: sites.length,
@@ -290,18 +291,18 @@ class _SitePickerScreenState extends State<SitePickerScreen> with TickerProvider
                       style: const TextStyle(color: SafeLensColors.muted, fontSize: 13)),
                 ]),
               ),
-              IconButton(tooltip: 'Fermer', onPressed: () => setState(() => _selected = null), icon: const Icon(Icons.close_rounded)),
+              IconButton(tooltip: tr('Fermer'), onPressed: () => setState(() => _selected = null), icon: const Icon(Icons.close_rounded)),
             ]),
             const SizedBox(height: 14),
             Wrap(spacing: 8, runSpacing: 8, children: [
               if (s.location != null) _Info(icon: Icons.place_outlined, text: s.location!),
               if (s.distanceLabel != null) _Info(icon: Icons.near_me_outlined, text: s.distanceLabel!),
-              if (s.approximate) const _Info(icon: Icons.info_outline_rounded, text: 'Position approximative'),
+              if (s.approximate) _Info(icon: Icons.info_outline_rounded, text: tr('Position approximative')),
             ]),
             const SizedBox(height: 16),
             GradientButton(
               key: const Key('site-choose'),
-              label: 'Choisir ce site',
+              label: tr('Choisir ce site'),
               icon: Icons.check_rounded,
               onPressed: () => Navigator.pop(context, s),
             ),

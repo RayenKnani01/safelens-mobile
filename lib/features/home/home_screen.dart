@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../../core/i18n.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
@@ -17,6 +18,7 @@ import '../actions/actions_screen.dart';
 import '../actions/corrective_action.dart';
 import '../notifications/app_notification.dart';
 import '../notifications/notifications_screen.dart';
+import '../settings/settings_cards.dart';
 
 /// Écran principal : accueil, actions, notifications, profil, avec le bouton « + » central.
 /// Envoie aussi les rapports enregistrés hors ligne dès que le réseau revient.
@@ -70,7 +72,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       _dashboard.currentState?.reload();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(sent.length == 1 ? '${sent.first.reference} envoyé (enregistré hors ligne)' : '${sent.length} rapports hors ligne envoyés'),
+          content: Text(sent.length == 1 ? tr('{0} envoyé (enregistré hors ligne)', [sent.first.reference]) : tr('{0} rapports hors ligne envoyés', [sent.length])),
         ));
       }
     }
@@ -213,11 +215,11 @@ class _BottomBar extends StatelessWidget {
         child: SizedBox(
           height: 68,
           child: Row(children: [
-            tab(0, Icons.home_outlined, Icons.home_rounded, 'Accueil'),
-            tab(1, Icons.assignment_turned_in_outlined, Icons.assignment_turned_in_rounded, 'Actions'),
+            tab(0, Icons.home_outlined, Icons.home_rounded, tr('Accueil')),
+            tab(1, Icons.assignment_turned_in_outlined, Icons.assignment_turned_in_rounded, tr('Actions')),
             const SizedBox(width: 76),
-            tab(2, Icons.notifications_none_rounded, Icons.notifications_rounded, 'Alertes', badge: unread),
-            tab(3, Icons.person_outline_rounded, Icons.person_rounded, 'Profil'),
+            tab(2, Icons.notifications_none_rounded, Icons.notifications_rounded, tr('Alertes'), badge: unread),
+            tab(3, Icons.person_outline_rounded, Icons.person_rounded, tr('Profil')),
           ]),
         ),
       ),
@@ -229,10 +231,10 @@ enum _Filter { all, drafts, sent, toFix }
 
 extension on _Filter {
   String get label => switch (this) {
-        _Filter.all => 'Tous',
-        _Filter.drafts => 'Brouillons',
-        _Filter.sent => 'Envoyés',
-        _Filter.toFix => 'À corriger',
+        _Filter.all => tr('Tous'),
+        _Filter.drafts => tr('Brouillons'),
+        _Filter.sent => tr('Envoyés'),
+        _Filter.toFix => tr('À corriger'),
       };
 
   bool keep(Incident i) => switch (this) {
@@ -331,7 +333,7 @@ class _DashboardState extends State<_Dashboard> {
                         const SizedBox(width: 12),
                         Expanded(
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Text('Bonjour,', style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: 14)),
+                            Text(tr('Bonjour,'), style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: 14)),
                             Text(user?.fullName ?? '',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
@@ -363,11 +365,11 @@ class _DashboardState extends State<_Dashboard> {
               right: 16,
               top: 168,
               child: Row(children: [
-                _Stat(value: thisMonth, label: 'Ce mois', icon: Icons.description_outlined, color: SafeLensColors.violet, soft: SafeLensColors.softViolet),
+                _Stat(value: thisMonth, label: tr('Ce mois'), icon: Icons.description_outlined, color: SafeLensColors.violet, soft: SafeLensColors.softViolet),
                 const SizedBox(width: 10),
-                _Stat(value: toFix, label: 'À corriger', icon: Icons.assignment_return_outlined, color: SafeLensColors.amber, soft: SafeLensColors.softAmber),
+                _Stat(value: toFix, label: tr('À corriger'), icon: Icons.assignment_return_outlined, color: SafeLensColors.amber, soft: SafeLensColors.softAmber),
                 const SizedBox(width: 10),
-                _Stat(value: closed, label: 'Clôturés', icon: Icons.task_alt_rounded, color: SafeLensColors.teal, soft: SafeLensColors.softTeal),
+                _Stat(value: closed, label: tr('Clôturés'), icon: Icons.task_alt_rounded, color: SafeLensColors.teal, soft: SafeLensColors.softTeal),
               ].animate(interval: 80.ms).fadeIn(duration: 400.ms).slideY(begin: 0.4, curve: Curves.easeOutCubic)),
             ),
           ]),
@@ -394,11 +396,11 @@ class _DashboardState extends State<_Dashboard> {
                     child: const Icon(Icons.auto_awesome, color: Colors.white, size: 26),
                   ).animate(onPlay: (c) => c.repeat()).shimmer(delay: 1800.ms, duration: 1200.ms, color: Colors.white54),
                   const SizedBox(width: 14),
-                  const Expanded(
+                  Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('Nouveau signalement', style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w800)),
-                      SizedBox(height: 2),
-                      Text('Photo + voix : l’IA rédige pour vous', style: TextStyle(color: Colors.white, fontSize: 12.5)),
+                      Text(tr('Nouveau signalement'), style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w800)),
+                      const SizedBox(height: 2),
+                      Text(tr('Photo + voix : l’IA rédige pour vous'), style: const TextStyle(color: Colors.white, fontSize: 12.5)),
                     ]),
                   ),
                   const Icon(Icons.chevron_right_rounded, color: Colors.white),
@@ -409,7 +411,7 @@ class _DashboardState extends State<_Dashboard> {
         ),
         SliverPadding(
           padding: const EdgeInsets.fromLTRB(20, 26, 20, 10),
-          sliver: SliverToBoxAdapter(child: SectionTitle('Mes signalements', action: items == null ? null : '${items.length} au total')),
+          sliver: SliverToBoxAdapter(child: SectionTitle(tr('Mes signalements'), action: items == null ? null : tr('{0} au total', [items.length]))),
         ),
         SliverToBoxAdapter(
           child: SizedBox(
@@ -446,7 +448,7 @@ class _DashboardState extends State<_Dashboard> {
         ),
         const SliverToBoxAdapter(child: SizedBox(height: 12)),
         if (_error != null)
-          SliverToBoxAdapter(child: _Message(icon: Icons.wifi_off_rounded, text: _error!, action: 'Réessayer', onAction: reload))
+          SliverToBoxAdapter(child: _Message(icon: Icons.wifi_off_rounded, text: _error!, action: tr('Réessayer'), onAction: reload))
         else if (shown == null)
           const SliverToBoxAdapter(
             child: Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator(color: SafeLensColors.orange))),
@@ -455,7 +457,7 @@ class _DashboardState extends State<_Dashboard> {
           SliverToBoxAdapter(
             child: _Message(
               icon: Icons.inbox_outlined,
-              text: _filter == _Filter.all ? 'Aucun signalement pour l’instant.\nAppuyez sur « + » pour en créer un.' : 'Rien dans cette catégorie.',
+              text: _filter == _Filter.all ? tr('Aucun signalement pour l’instant.\nAppuyez sur « + » pour en créer un.') : tr('Rien dans cette catégorie.'),
             ),
           )
         else
@@ -531,7 +533,7 @@ class _OutboxBanner extends StatelessWidget {
                   const Icon(Icons.cloud_upload_outlined, color: SafeLensColors.sky),
                   const SizedBox(width: 10),
                   Expanded(
-                    child: Text('$n rapport${n > 1 ? 's' : ''} en attente d’envoi',
+                    child: Text(tr('{0} rapport{1} en attente d’envoi', [n, n > 1 ? 's' : '']),
                         style: const TextStyle(fontWeight: FontWeight.w800)),
                   ),
                   outbox.flushing
@@ -542,17 +544,17 @@ class _OutboxBanner extends StatelessWidget {
                             if (sent.isNotEmpty) onSent();
                             if (context.mounted && outbox.pending > 0 && sent.isEmpty) {
                               ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(content: Text('Toujours pas de réseau : nouvel essai automatique.')));
+                                  SnackBar(content: Text(tr('Toujours pas de réseau : nouvel essai automatique.'))));
                             }
                           },
-                          child: const Text('Envoyer'),
+                          child: Text(tr('Envoyer')),
                         ),
                 ]),
-                const Text('Enregistrés sans réseau : ils partent automatiquement dès que la connexion revient.',
-                    style: TextStyle(color: SafeLensColors.muted, fontSize: 12.5)),
+                Text(tr('Enregistrés sans réseau : ils partent automatiquement dès que la connexion revient.'),
+                    style: const TextStyle(color: SafeLensColors.muted, fontSize: 12.5)),
                 for (final e in refused) ...[
                   const SizedBox(height: 6),
-                  Text('« ${e.draft.title.isEmpty ? 'Sans titre' : e.draft.title} » refusé : ${e.lastError}',
+                  Text(tr('« {0} » refusé : {1}', [e.draft.title.isEmpty ? 'Sans titre' : e.draft.title, e.lastError]),
                       style: const TextStyle(color: SafeLensColors.red, fontSize: 12.5)),
                 ],
               ]),
@@ -734,10 +736,12 @@ class _Profile extends StatelessWidget {
             child: Row(children: [
               const SoftIcon(Icons.badge_outlined, color: SafeLensColors.violet, background: SafeLensColors.softViolet),
               const SizedBox(width: 12),
-              const Expanded(child: Text('Rôle', style: TextStyle(color: SafeLensColors.muted))),
+              Expanded(child: Text(tr('Rôle'), style: const TextStyle(color: SafeLensColors.muted))),
               Text(u?.role.label ?? '', style: const TextStyle(fontWeight: FontWeight.w700)),
             ]),
           ),
+          const SizedBox(height: 12),
+          const SettingsCards(),
           const SizedBox(height: 12),
           AppCard(
             onTap: () async {
@@ -746,11 +750,11 @@ class _Profile extends StatelessWidget {
                 final ok = await showDialog<bool>(
                   context: context,
                   builder: (ctx) => AlertDialog(
-                    title: const Text('Rapports non envoyés'),
-                    content: Text('${outbox.pending} rapport(s) attendent le réseau. Ils seront envoyés à votre prochaine connexion sur ce téléphone.'),
+                    title: Text(tr('Rapports non envoyés')),
+                    content: Text(tr('{0} rapport(s) attendent le réseau. Ils seront envoyés à votre prochaine connexion sur ce téléphone.', [outbox.pending])),
                     actions: [
-                      TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')),
-                      TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Se déconnecter')),
+                      TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Annuler'))),
+                      TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('Se déconnecter'))),
                     ],
                   ),
                 );
@@ -758,10 +762,10 @@ class _Profile extends StatelessWidget {
               }
               auth.logout();
             },
-            child: const Row(children: [
-              SoftIcon(Icons.logout_rounded, color: SafeLensColors.red, background: SafeLensColors.softRed),
-              SizedBox(width: 12),
-              Expanded(child: Text('Se déconnecter', style: TextStyle(fontWeight: FontWeight.w700, color: SafeLensColors.red))),
+            child: Row(children: [
+              const SoftIcon(Icons.logout_rounded, color: SafeLensColors.red, background: SafeLensColors.softRed),
+              const SizedBox(width: 12),
+              Expanded(child: Text(tr('Se déconnecter'), style: const TextStyle(fontWeight: FontWeight.w700, color: SafeLensColors.red))),
             ]),
           ),
         ].animate(interval: 80.ms).fadeIn().slideY(begin: 0.2)),

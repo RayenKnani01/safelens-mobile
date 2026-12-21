@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import '../../core/i18n.dart';
 
 import '../../core/theme.dart';
 import '../../core/ui.dart';
@@ -58,15 +59,19 @@ class _LoginScreenState extends State<LoginScreen> {
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(24, 28, 24, 0),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    const _Logo().animate().scale(duration: 600.ms, curve: Curves.easeOutBack),
+                    Row(children: [
+                      const _Logo().animate().scale(duration: 600.ms, curve: Curves.easeOutBack),
+                      const Spacer(),
+                      _LangMenu(),
+                    ]),
                     const SizedBox(height: 22),
-                    const Text('Bon retour !',
-                            style: TextStyle(color: Colors.white, fontSize: 32, fontWeight: FontWeight.w800, letterSpacing: -0.8))
+                    Text(tr('Bon retour !'),
+                            style: const TextStyle(color: Colors.white, fontSize: 32, fontWeight: FontWeight.w800, letterSpacing: -0.8))
                         .animate()
                         .fadeIn(delay: 150.ms)
                         .slideY(begin: 0.3, curve: Curves.easeOut),
                     const SizedBox(height: 6),
-                    Text('Connectez-vous pour signaler un danger sur site.',
+                    Text(tr('Connectez-vous pour signaler un danger sur site.'),
                             style: TextStyle(color: Colors.white.withValues(alpha: 0.9), fontSize: 15))
                         .animate()
                         .fadeIn(delay: 250.ms),
@@ -91,11 +96,11 @@ class _LoginScreenState extends State<LoginScreen> {
                       keyboardType: TextInputType.emailAddress,
                       autofillHints: const [AutofillHints.username],
                       textInputAction: TextInputAction.next,
-                      decoration: const InputDecoration(
-                        labelText: 'E-mail professionnel',
-                        prefixIcon: Icon(Icons.mail_outline_rounded),
+                      decoration: InputDecoration(
+                        labelText: tr('E-mail professionnel'),
+                        prefixIcon: const Icon(Icons.mail_outline_rounded),
                       ),
-                      validator: (v) => (v == null || !v.contains('@')) ? 'Saisissez un e-mail valide' : null,
+                      validator: (v) => (v == null || !v.contains('@')) ? tr('Saisissez un e-mail valide') : null,
                     ),
                     const SizedBox(height: 16),
                     TextFormField(
@@ -106,15 +111,15 @@ class _LoginScreenState extends State<LoginScreen> {
                       textInputAction: TextInputAction.done,
                       onFieldSubmitted: (_) => _submit(),
                       decoration: InputDecoration(
-                        labelText: 'Mot de passe',
+                        labelText: tr('Mot de passe'),
                         prefixIcon: const Icon(Icons.lock_outline_rounded),
                         suffixIcon: IconButton(
-                          tooltip: _obscure ? 'Afficher' : 'Masquer',
+                          tooltip: _obscure ? tr('Afficher') : tr('Masquer'),
                           icon: Icon(_obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined),
                           onPressed: () => setState(() => _obscure = !_obscure),
                         ),
                       ),
-                      validator: (v) => (v == null || v.isEmpty) ? 'Saisissez votre mot de passe' : null,
+                      validator: (v) => (v == null || v.isEmpty) ? tr('Saisissez votre mot de passe') : null,
                     ),
                     AnimatedSize(
                       duration: const Duration(milliseconds: 250),
@@ -128,7 +133,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     const SizedBox(height: 24),
                     GradientButton(
                       key: const Key('submit'),
-                      label: _busy ? 'Connexion…' : 'Se connecter',
+                      label: _busy ? tr('Connexion…') : tr('Se connecter'),
                       busy: _busy,
                       onPressed: _submit,
                     ),
@@ -139,10 +144,10 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
           Transform.translate(
             offset: const Offset(0, -50),
-            child: const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Icon(Icons.lock_rounded, size: 15, color: SafeLensColors.muted),
-              SizedBox(width: 6),
-              Text('Connexion chiffrée · SafeLens pour ETAP', style: TextStyle(color: SafeLensColors.muted, fontSize: 12)),
+            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              const Icon(Icons.lock_rounded, size: 15, color: SafeLensColors.muted),
+              const SizedBox(width: 6),
+              Text(tr('Connexion chiffrée · SafeLens pour ETAP'), style: const TextStyle(color: SafeLensColors.muted, fontSize: 12)),
             ]),
           ),
         ]),
@@ -184,6 +189,30 @@ class _ErrorBox extends StatelessWidget {
         const SizedBox(width: 10),
         Expanded(child: Text(message, style: const TextStyle(color: SafeLensColors.red, fontWeight: FontWeight.w600))),
       ]),
+    );
+  }
+}
+
+
+/// Choix de la langue, avant même la connexion.
+class _LangMenu extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final settings = AppSettings.instance;
+    return PopupMenuButton<AppLang>(
+      key: const Key('login-language'),
+      tooltip: tr('Langue de l’application'),
+      onSelected: settings.setLang,
+      itemBuilder: (_) => [for (final l in AppLang.values) PopupMenuItem(value: l, child: Text(l.label))],
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.18), borderRadius: BorderRadius.circular(999)),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          const Icon(Icons.translate_rounded, color: Colors.white, size: 18),
+          const SizedBox(width: 6),
+          Text(settings.lang.label, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+        ]),
+      ),
     );
   }
 }
