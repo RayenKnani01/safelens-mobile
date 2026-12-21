@@ -44,11 +44,12 @@ class AppNotification {
         'action_rejected' => Icons.replay_rounded,
         'action_verified' => Icons.check_circle_outline_rounded,
         'action_overdue' => Icons.alarm_rounded,
+        'action_escalated' => Icons.priority_high_rounded,
         _ => Icons.notifications_none_rounded,
       };
 
   Color get color => switch (kind) {
-        'incident_critical' || 'action_overdue' => SafeLensColors.red,
+        'incident_critical' || 'action_overdue' || 'action_escalated' => SafeLensColors.red,
         'incident_returned' || 'action_rejected' => SafeLensColors.amber,
         'incident_approved' || 'incident_closed' || 'action_verified' => SafeLensColors.teal,
         'action_assigned' => SafeLensColors.violet,
