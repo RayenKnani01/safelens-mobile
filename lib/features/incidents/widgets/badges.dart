@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/theme.dart';
+
 import '../incident.dart';
 
 /// Pastille de statut : point coloré + libellé sur fond doux.
@@ -52,7 +54,7 @@ class _Pill extends StatelessWidget {
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           leading,
           const SizedBox(width: 5),
-          Text(label, style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w700)),
+          Text(label, style: TextStyle(color: SafeLensColors.readable(color, on: background), fontSize: 12, fontWeight: FontWeight.w700)),
         ]),
       );
 }

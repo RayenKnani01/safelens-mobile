@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import '../../core/i18n.dart';
 
 import '../../core/api_client.dart';
 import 'user.dart';
@@ -48,7 +49,7 @@ class AuthController extends ChangeNotifier {
     final me = User.fromJson(await _api.get('/auth/me'));
     if (!mobileRoles.contains(me.role)) {
       await _api.tokens.clear();
-      throw ApiException('Ce compte utilise le back-office web SafeLens.');
+      throw ApiException(tr('Ce compte utilise le back-office web SafeLens.'));
     }
     user = me;
     _set(AuthStatus.authenticated);

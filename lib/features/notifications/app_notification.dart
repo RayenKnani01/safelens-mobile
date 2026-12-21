@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/i18n.dart';
 
 import '../../core/api_client.dart';
 import '../../core/theme.dart';
@@ -76,9 +77,9 @@ class NotificationsRepository {
 /// « il y a 5 min », « hier »…
 String timeAgo(DateTime t) {
   final d = DateTime.now().difference(t);
-  if (d.inMinutes < 1) return 'à l’instant';
-  if (d.inMinutes < 60) return 'il y a ${d.inMinutes} min';
-  if (d.inHours < 24) return 'il y a ${d.inHours} h';
+  if (d.inMinutes < 1) return tr('à l’instant');
+  if (d.inMinutes < 60) return tr('il y a {0} min', [d.inMinutes]);
+  if (d.inHours < 24) return tr('il y a {0} h', [d.inHours]);
   if (d.inDays == 1) return 'hier';
-  return 'il y a ${d.inDays} j';
+  return tr('il y a {0} j', [d.inDays]);
 }

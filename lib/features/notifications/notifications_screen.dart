@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import '../../core/i18n.dart';
 
 import '../../core/theme.dart';
 import '../../core/ui.dart';
@@ -79,16 +80,16 @@ class NotificationsScreenState extends State<NotificationsScreen> {
                   child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        const Text('Notifications', style: TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w800)),
+                        Text(tr('Notifications'), style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w800)),
                         const SizedBox(height: 4),
-                        Text(unread == 0 ? 'Tout est lu' : '$unread non lue${unread > 1 ? 's' : ''}',
+                        Text(unread == 0 ? tr('Tout est lu') : tr('{0} non lue{1}', [unread, unread > 1 ? 's' : '']),
                             style: TextStyle(color: Colors.white.withValues(alpha: 0.9))),
                       ]),
                     ),
                     if (unread > 0)
                       TextButton(
                         onPressed: _readAll,
-                        child: const Text('Tout lire', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+                        child: Text(tr('Tout lire'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
                       ),
                   ]),
                 ),
@@ -102,20 +103,20 @@ class NotificationsScreenState extends State<NotificationsScreen> {
               padding: const EdgeInsets.all(32),
               child: Column(children: [
                 Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: SafeLensColors.muted)),
-                TextButton(onPressed: reload, child: const Text('Réessayer')),
+                TextButton(onPressed: reload, child: Text(tr('Réessayer'))),
               ]),
             ),
           )
         else if (items == null)
           const SliverToBoxAdapter(child: Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator())))
         else if (items.isEmpty)
-          const SliverToBoxAdapter(
+          SliverToBoxAdapter(
             child: Padding(
-              padding: EdgeInsets.all(40),
+              padding: const EdgeInsets.all(40),
               child: Column(children: [
-                Icon(Icons.notifications_off_outlined, size: 48, color: SafeLensColors.muted),
-                SizedBox(height: 10),
-                Text('Aucune notification pour l’instant.', style: TextStyle(color: SafeLensColors.muted)),
+                const Icon(Icons.notifications_off_outlined, size: 48, color: SafeLensColors.muted),
+                const SizedBox(height: 10),
+                Text(tr('Aucune notification pour l’instant.'), style: const TextStyle(color: SafeLensColors.muted)),
               ]),
             ),
           )

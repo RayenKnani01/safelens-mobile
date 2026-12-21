@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import '../../core/i18n.dart';
 
 import '../../core/theme.dart';
 import '../../core/ui.dart';
@@ -36,12 +37,12 @@ class _Page {
   final Color color;
 }
 
-const _pages = [
-  _Page('Inspectez.\nSignalez.\nProtégez.', 'Une photo, une note vocale : l’IA détecte les dangers et rédige le rapport pour vous.',
+List<_Page> get _pages => [
+  _Page(tr('Inspectez.\nSignalez.\nProtégez.'), tr('Une photo, une note vocale : l’IA détecte les dangers et rédige le rapport pour vous.'),
       Icons.auto_awesome, SafeLensColors.violet),
-  _Page('Parlez dans\nvotre langue.', 'Arabe, français ou anglais : la note est transcrite et le rapport écrit en français.',
+  _Page(tr('Parlez dans\nvotre langue.'), tr('Arabe, français ou anglais : la note est transcrite et le rapport est rédigé automatiquement.'),
       Icons.translate_rounded, SafeLensColors.pink),
-  _Page('Suivez chaque\naction.', 'Du signalement à la clôture, voyez où en est chaque incident, en temps réel.',
+  _Page(tr('Suivez chaque\naction.'), tr('Du signalement à la clôture, voyez où en est chaque incident, en temps réel.'),
       Icons.verified_rounded, SafeLensColors.teal),
 ];
 
@@ -90,7 +91,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           child: Column(children: [
             Align(
               alignment: Alignment.centerRight,
-              child: TextButton(onPressed: widget.onDone, child: const Text('Passer')),
+              child: TextButton(onPressed: widget.onDone, child: Text(tr('Passer'))),
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -120,8 +121,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 itemBuilder: (_, i) => Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 26),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    const Text('SAFELENS · ETAP',
-                        style: TextStyle(color: SafeLensColors.orange, fontWeight: FontWeight.w800, fontSize: 11, letterSpacing: 1)),
+                    Text(tr('SAFELENS · ETAP'),
+                        style: const TextStyle(color: SafeLensColors.orange, fontWeight: FontWeight.w800, fontSize: 11, letterSpacing: 1)),
                     const SizedBox(height: 10),
                     Text(_pages[i].title,
                         style: const TextStyle(fontSize: 32, height: 1.2, fontWeight: FontWeight.w800, letterSpacing: -0.8)),
@@ -150,7 +151,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 const SizedBox(height: 20),
                 GradientButton(
                   key: const Key('onboarding-next'),
-                  label: _page == _pages.length - 1 ? 'Commencer' : 'Suivant',
+                  label: _page == _pages.length - 1 ? tr('Commencer') : tr('Suivant'),
                   icon: _page == _pages.length - 1 ? Icons.arrow_forward_rounded : null,
                   onPressed: _next,
                 ),
@@ -180,9 +181,9 @@ class _FloatingCard extends StatelessWidget {
             child: Icon(icon, color: Colors.white, size: 18),
           ),
           const SizedBox(width: 10),
-          const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Rapport rédigé par l’IA', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
-            Text('en quelques secondes', style: TextStyle(color: SafeLensColors.muted, fontSize: 12)),
+          Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(tr('Rapport rédigé par l’IA'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+            Text(tr('en quelques secondes'), style: const TextStyle(color: SafeLensColors.muted, fontSize: 12)),
           ]),
         ]),
       );

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import '../../../core/i18n.dart';
 
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
@@ -42,7 +43,7 @@ class _VoiceRecorderState extends State<VoiceRecorder> {
   Future<void> _start() async {
     setState(() => _error = null);
     if (!await _recorder.hasPermission()) {
-      setState(() => _error = 'Autorisez le micro dans les réglages du téléphone.');
+      setState(() => _error = tr('Autorisez le micro dans les réglages du téléphone.'));
       return;
     }
     final dir = await getTemporaryDirectory();
@@ -126,23 +127,23 @@ class _VoiceRecorderState extends State<VoiceRecorder> {
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(
-                _recording ? 'Enregistrement… $_time' : hasNote ? 'Note vocale · $_time' : 'Appuyez pour parler',
+                _recording ? tr('Enregistrement… {0}', [_time]) : hasNote ? tr('Note vocale · {0}', [_time]) : tr('Appuyez pour parler'),
                 style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
               ),
               const SizedBox(height: 2),
               Text(
                 _recording
-                    ? 'Décrivez ce que vous voyez, puis appuyez sur stop.'
+                    ? tr('Décrivez ce que vous voyez, puis appuyez sur stop.')
                     : hasNote
-                        ? 'Elle est transcrite automatiquement.'
-                        : 'Décrivez le danger avec vos mots.',
+                        ? tr('Elle est transcrite automatiquement.')
+                        : tr('Décrivez le danger avec vos mots.'),
                 style: const TextStyle(color: SafeLensColors.muted, fontSize: 12.5),
               ),
             ]),
           ),
           if (hasNote)
             IconButton(
-              tooltip: 'Supprimer la note',
+              tooltip: tr('Supprimer la note'),
               onPressed: _delete,
               icon: const Icon(Icons.delete_outline_rounded, color: SafeLensColors.red),
             ),
@@ -202,7 +203,7 @@ class _RecordButtonState extends State<_RecordButton> with SingleTickerProviderS
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
-      label: widget.recording ? 'Arrêter' : 'Enregistrer',
+      label: widget.recording ? tr('Arrêter') : tr('Enregistrer'),
       child: GestureDetector(
         key: const Key('record'),
         onTap: widget.onTap,

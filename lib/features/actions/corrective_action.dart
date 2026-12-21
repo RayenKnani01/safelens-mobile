@@ -1,4 +1,5 @@
 import 'dart:io';
+import '../../core/i18n.dart';
 
 import 'package:flutter/material.dart';
 
@@ -12,9 +13,9 @@ extension ActionStatusX on ActionStatus {
   static ActionStatus parse(String? v) => ActionStatus.values.firstWhere((s) => s.name == v, orElse: () => ActionStatus.open);
 
   String get label => switch (this) {
-        ActionStatus.open => 'À faire',
-        ActionStatus.done => 'En vérification',
-        ActionStatus.verified => 'Validée',
+        ActionStatus.open => tr('À faire'),
+        ActionStatus.done => tr('En vérification'),
+        ActionStatus.verified => tr('Validée'),
       };
 }
 
@@ -96,7 +97,7 @@ class CorrectiveAction {
           ActionStatus.verified => SafeLensColors.teal,
         };
 
-  String get statusLabel => overdue ? 'En retard' : status.label;
+  String get statusLabel => overdue ? tr('En retard') : status.label;
 }
 
 class ActionsRepository {

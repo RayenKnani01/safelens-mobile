@@ -31,6 +31,20 @@ class SafeLensColors {
   static const critical = red;
   static const warning = amber;
   static const success = teal;
+
+  /// Version assez foncée de [c] pour du texte lisible sur fond clair (contraste WCAG AA ≥ 4,5:1).
+  static Color readable(Color c, {Color on = Colors.white}) {
+    double ratio(Color x) {
+      final a = x.computeLuminance(), b = on.computeLuminance();
+      return (a > b ? a + 0.05 : b + 0.05) / (a > b ? b + 0.05 : a + 0.05);
+    }
+
+    var hsl = HSLColor.fromColor(c);
+    while (ratio(hsl.toColor()) < 4.5 && hsl.lightness > 0.05) {
+      hsl = hsl.withLightness(hsl.lightness - 0.03);
+    }
+    return hsl.toColor();
+  }
 }
 
 class SafeLensGradients {
@@ -66,7 +80,11 @@ class SafeLensShadows {
 class SafeLensTheme {
   static const font = 'PlusJakartaSans';
 
-  static ThemeData get light {
+  static ThemeData get light => forField(gloves: false);
+
+  /// Thème de l'application. [gloves] : mode terrain (gants) avec zones tactiles d'au moins 64 dp,
+  /// champs plus hauts et bouton principal plus foncé (contraste AA du texte blanc).
+  static ThemeData forField({required bool gloves}) {
     final base = ThemeData(
       useMaterial3: true,
       fontFamily: font,
@@ -78,7 +96,10 @@ class SafeLensTheme {
         error: SafeLensColors.red,
       ),
       scaffoldBackgroundColor: SafeLensColors.background,
+      visualDensity: gloves ? const VisualDensity(horizontal: 2, vertical: 2) : VisualDensity.standard,
+      materialTapTargetSize: MaterialTapTargetSize.padded,
     );
+    final buttonColor = gloves ? SafeLensColors.readable(SafeLensColors.orange) : SafeLensColors.orange;
     final text = base.textTheme.apply(bodyColor: SafeLensColors.ink, displayColor: SafeLensColors.ink);
     OutlineInputBorder border(Color c, [double w = 1.5]) =>
         OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: c, width: w));
@@ -94,8 +115,8 @@ class SafeLensTheme {
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: SafeLensColors.orange,
-          minimumSize: const Size.fromHeight(56),
+          backgroundColor: buttonColor,
+          minimumSize: Size.fromHeight(gloves ? 64 : 56),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
           textStyle: const TextStyle(fontFamily: font, fontSize: 16, fontWeight: FontWeight.w700),
         ),
@@ -103,13 +124,14 @@ class SafeLensTheme {
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           foregroundColor: SafeLensColors.violet,
+          minimumSize: Size(gloves ? 64 : 48, gloves ? 56 : 44),
           textStyle: const TextStyle(fontFamily: font, fontWeight: FontWeight.w700),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: Colors.white,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: gloves ? 22 : 16),
         labelStyle: const TextStyle(color: SafeLensColors.muted, fontWeight: FontWeight.w500),
         floatingLabelStyle: const TextStyle(color: SafeLensColors.violet, fontWeight: FontWeight.w600),
         hintStyle: const TextStyle(color: Color(0xFF9AA1BE)),
@@ -130,6 +152,9 @@ class SafeLensTheme {
           textStyle: const WidgetStatePropertyAll(TextStyle(fontFamily: font, fontWeight: FontWeight.w600, fontSize: 13)),
           shape: WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
         ),
+      ),
+      iconButtonTheme: IconButtonThemeData(
+        style: IconButton.styleFrom(minimumSize: Size.square(gloves ? 56 : 48)),
       ),
       chipTheme: base.chipTheme.copyWith(
         backgroundColor: Colors.white,

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 
+import 'core/i18n.dart';
 import 'core/api_client.dart';
 import 'core/theme.dart';
 import 'core/token_storage.dart';
@@ -10,9 +12,10 @@ import 'features/home/home_screen.dart';
 import 'features/incidents/incidents_repository.dart';
 import 'features/incidents/outbox.dart';
 
-void main() {
+Future<void> main() async {
   // Doit précéder tout appel à un plugin (stockage sécurisé, etc.).
   WidgetsFlutterBinding.ensureInitialized();
+  await AppSettings.instance.load();
   final api = ApiClient(tokens: TokenStorage());
   final auth = AuthController(api)..restore();
   final repository = IncidentsRepository(api);
@@ -28,17 +31,34 @@ class SafeLensApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'SafeLens',
-      debugShowCheckedModeBanner: false,
-      theme: SafeLensTheme.light,
-      home: ListenableBuilder(
-        listenable: auth,
-        builder: (context, _) => switch (auth.status) {
-          AuthStatus.unknown => const _Splash(),
-          AuthStatus.authenticated => HomeScreen(auth: auth, repository: repository, outbox: outbox),
-          AuthStatus.unauthenticated => _SignedOut(auth: auth),
-        },
+    final settings = AppSettings.instance;
+    return ListenableBuilder(
+      listenable: settings,
+      builder: (context, _) => MaterialApp(
+        title: 'SafeLens',
+        debugShowCheckedModeBanner: false,
+        theme: SafeLensTheme.forField(gloves: settings.gloves),
+        locale: settings.lang.locale,
+        supportedLocales: AppLang.values.map((l) => l.locale).toList(),
+        localizationsDelegates: const [
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        // Mode gants : textes 15 % plus grands (les zones tactiles grandissent avec le thème).
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(settings.gloves ? 1.15 : 1)),
+          child: child!,
+        ),
+        home: ListenableBuilder(
+          key: ValueKey(settings.lang), // la langue change : tous les écrans se reconstruisent
+          listenable: auth,
+          builder: (context, _) => switch (auth.status) {
+            AuthStatus.unknown => const _Splash(),
+            AuthStatus.authenticated => HomeScreen(auth: auth, repository: repository, outbox: outbox),
+            AuthStatus.unauthenticated => _SignedOut(auth: auth),
+          },
+        ),
       ),
     );
   }

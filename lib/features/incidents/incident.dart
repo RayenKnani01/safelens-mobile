@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/i18n.dart';
 
 import '../../core/theme.dart';
 
@@ -38,13 +39,13 @@ extension IncidentStatusX on IncidentStatus {
   static IncidentStatus parse(String? v) => _fromApi(_statusApi, v, IncidentStatus.draft);
 
   String get label => switch (this) {
-        IncidentStatus.draft => 'Brouillon',
-        IncidentStatus.submitted => 'Envoyé',
-        IncidentStatus.returned => 'À corriger',
-        IncidentStatus.approved => 'Validé',
-        IncidentStatus.actionsInProgress => 'Actions en cours',
-        IncidentStatus.verification => 'En vérification',
-        IncidentStatus.closed => 'Clôturé',
+        IncidentStatus.draft => tr('Brouillon'),
+        IncidentStatus.submitted => tr('Envoyé'),
+        IncidentStatus.returned => tr('À corriger'),
+        IncidentStatus.approved => tr('Validé'),
+        IncidentStatus.actionsInProgress => tr('Actions en cours'),
+        IncidentStatus.verification => tr('En vérification'),
+        IncidentStatus.closed => tr('Clôturé'),
       };
 
   Color get color => switch (this) {
@@ -73,10 +74,10 @@ extension SeverityX on Severity {
   static Severity parse(String? v) => Severity.values.firstWhere((s) => s.name == v, orElse: () => Severity.medium);
 
   String get label => switch (this) {
-        Severity.low => 'Faible',
-        Severity.medium => 'Moyenne',
-        Severity.high => 'Élevée',
-        Severity.critical => 'Critique',
+        Severity.low => tr('Faible'),
+        Severity.medium => tr('Moyenne'),
+        Severity.high => tr('Élevée'),
+        Severity.critical => tr('Critique'),
       };
 
   Color get color => switch (this) {
@@ -99,15 +100,15 @@ extension IncidentTypeX on IncidentType {
   static IncidentType parse(String? v) => _fromApi(_typeApi, v, IncidentType.other);
 
   String get label => switch (this) {
-        IncidentType.ppe => 'EPI manquant',
-        IncidentType.fire => 'Feu',
-        IncidentType.smoke => 'Fumée',
-        IncidentType.leak => 'Fuite',
-        IncidentType.spill => 'Déversement',
-        IncidentType.fall => 'Chute / hauteur',
-        IncidentType.electrical => 'Électrique',
-        IncidentType.nearMiss => 'Presque-accident',
-        IncidentType.other => 'Autre',
+        IncidentType.ppe => tr('EPI manquant'),
+        IncidentType.fire => tr('Feu'),
+        IncidentType.smoke => tr('Fumée'),
+        IncidentType.leak => tr('Fuite'),
+        IncidentType.spill => tr('Déversement'),
+        IncidentType.fall => tr('Chute / hauteur'),
+        IncidentType.electrical => tr('Électrique'),
+        IncidentType.nearMiss => tr('Presque-accident'),
+        IncidentType.other => tr('Autre'),
       };
 
   IconData get icon => switch (this) {
@@ -238,9 +239,9 @@ class AiDraft {
 
   /// Libellés lisibles des objets détectés, avec leur nombre.
   List<String> get detectionSummary {
-    const names = {
-      'person': 'Personne', 'helmet': 'Casque', 'no_helmet': 'Sans casque', 'vest': 'Gilet',
-      'no_vest': 'Sans gilet', 'fire': 'Flammes', 'smoke': 'Fumée', 'spill': 'Déversement',
+    final names = {
+      'person': tr('Personne'), 'helmet': tr('Casque'), 'no_helmet': tr('Sans casque'), 'vest': tr('Gilet'),
+      'no_vest': tr('Sans gilet'), 'fire': tr('Flammes'), 'smoke': tr('Fumée'), 'spill': tr('Déversement'),
     };
     final counts = <String, int>{};
     for (final l in detectedLabels) {
@@ -293,7 +294,7 @@ class Incident {
     return Incident(
       id: j['id'] as String,
       reference: j['reference'] as String,
-      title: (j['title'] as String?)?.trim().isNotEmpty ?? false ? (j['title'] as String).trim() : 'Brouillon sans titre',
+      title: (j['title'] as String?)?.trim().isNotEmpty ?? false ? (j['title'] as String).trim() : tr('Brouillon sans titre'),
       description: (j['description'] as String?) ?? '',
       type: IncidentTypeX.parse(j['type'] as String?),
       severity: SeverityX.parse(j['severity'] as String?),

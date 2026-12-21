@@ -9,6 +9,10 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  tflite_flutter: ^0.11.0
+  image: ^4.2.0
   dio: ^5.7.0
   flutter_secure_storage: ^9.2.2
   image_picker: ^1.2.3
@@ -29,6 +33,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/images/
+    - assets/models/
   fonts:
     - family: PlusJakartaSans # SIL Open Font License 1.1 (Tokotype)
       fonts:
