@@ -8,6 +8,7 @@ class AppNotification {
   AppNotification({
     required this.id,
     required this.kind,
+    this.targetId,
     required this.title,
     required this.body,
     required this.incidentId,
@@ -18,6 +19,7 @@ class AppNotification {
 
   final String id;
   final String kind;
+  final String? targetId;
   final String title;
   final String body;
   final String? incidentId;
@@ -28,6 +30,7 @@ class AppNotification {
   factory AppNotification.fromJson(Map<String, dynamic> j) => AppNotification(
         id: j['id'] as String,
         kind: j['kind'] as String? ?? '',
+        targetId: j['targetId'] as String?,
         title: j['title'] as String? ?? '',
         body: j['body'] as String? ?? '',
         incidentId: j['incidentId'] as String?,
@@ -46,6 +49,10 @@ class AppNotification {
         'action_verified' => Icons.check_circle_outline_rounded,
         'action_overdue' => Icons.alarm_rounded,
         'action_escalated' => Icons.priority_high_rounded,
+        'inspection_assigned' => Icons.checklist_rounded,
+        'inspection_done' => Icons.fact_check_rounded,
+        'handover_posted' => Icons.record_voice_over_rounded,
+        'monthly_report' => Icons.insights_rounded,
         _ => Icons.notifications_none_rounded,
       };
 
@@ -53,7 +60,8 @@ class AppNotification {
         'incident_critical' || 'action_overdue' || 'action_escalated' => SafeLensColors.red,
         'incident_returned' || 'action_rejected' => SafeLensColors.amber,
         'incident_approved' || 'incident_closed' || 'action_verified' => SafeLensColors.teal,
-        'action_assigned' => SafeLensColors.violet,
+        'action_assigned' || 'inspection_assigned' || 'handover_posted' => SafeLensColors.violet,
+        'inspection_done' => SafeLensColors.teal,
         _ => SafeLensColors.orange,
       };
 }

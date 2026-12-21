@@ -19,6 +19,9 @@ import '../actions/corrective_action.dart';
 import '../notifications/app_notification.dart';
 import '../notifications/notifications_screen.dart';
 import '../settings/settings_cards.dart';
+import '../handovers/handovers_screen.dart';
+import '../inspections/inspection.dart';
+import '../inspections/inspections_screen.dart';
 
 /// Écran principal : accueil, actions, notifications, profil, avec le bouton « + » central.
 /// Envoie aussi les rapports enregistrés hors ligne dès que le réseau revient.
@@ -93,6 +96,17 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       } catch (e) {
         if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
       }
+    } else if (n.kind == 'inspection_assigned' && n.targetId != null) {
+      final repo = InspectionsRepository(widget.repository.api);
+      try {
+        final i = await repo.get(n.targetId!);
+        if (!mounted) return;
+        await Navigator.push(context, MaterialPageRoute<bool>(builder: (_) => InspectionFormScreen(repository: repo, inspection: i)));
+      } catch (e) {
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+      }
+    } else if (n.kind == 'handover_posted') {
+      await Navigator.push(context, MaterialPageRoute<void>(builder: (_) => HandoversScreen(repository: HandoversRepository(widget.repository.api))));
     } else if (n.incidentId != null) {
       await Navigator.push(context, MaterialPageRoute<void>(builder: (_) => IncidentDetailScreen(repository: widget.repository, incidentId: n.incidentId!)));
       _dashboard.currentState?.reload();
@@ -407,6 +421,34 @@ class _DashboardState extends State<_Dashboard> {
                 ]),
               ),
             ).animate().fadeIn(delay: 250.ms).slideY(begin: 0.2),
+          ),
+        ),
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+          sliver: SliverToBoxAdapter(
+            child: Row(children: [
+              Expanded(
+                child: _Tile(
+                  key: const Key('tile-inspections'),
+                  icon: Icons.checklist_rounded,
+                  color: SafeLensColors.teal,
+                  label: tr('Inspections'),
+                  onTap: () => Navigator.push(context, MaterialPageRoute<void>(
+                      builder: (_) => InspectionsScreen(repository: InspectionsRepository(widget.repository.api)))),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: _Tile(
+                  key: const Key('tile-handover'),
+                  icon: Icons.record_voice_over_rounded,
+                  color: SafeLensColors.violet,
+                  label: tr('Passation'),
+                  onTap: () => Navigator.push(context, MaterialPageRoute<void>(
+                      builder: (_) => HandoversScreen(repository: HandoversRepository(widget.repository.api)))),
+                ),
+              ),
+            ]).animate().fadeIn(delay: 320.ms),
           ),
         ),
         SliverPadding(
@@ -772,4 +814,23 @@ class _Profile extends StatelessWidget {
       ),
     ]);
   }
+}
+
+class _Tile extends StatelessWidget {
+  const _Tile({super.key, required this.icon, required this.color, required this.label, required this.onTap});
+  final IconData icon;
+  final Color color;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => AppCard(
+        onTap: onTap,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+        child: Row(children: [
+          SoftIcon(icon, color: color, background: color.withValues(alpha: 0.12), size: 22),
+          const SizedBox(width: 10),
+          Expanded(child: Text(label, style: const TextStyle(fontWeight: FontWeight.w700))),
+        ]),
+      );
 }
