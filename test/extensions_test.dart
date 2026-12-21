@@ -99,17 +99,22 @@ void main() {
     await tester.tap(find.byKey(const Key('send-inspection')));
     await tester.pump();
     expect(find.text('Répondez à tous les points.'), findsOneWidget);
-    await tester.pump(const Duration(seconds: 5));
 
-    await tester.tap(find.descendant(of: find.byKey(const Key('answer-casque')), matching: find.text('Non conforme')));
-    await tester.tap(find.descendant(of: find.byKey(const Key('answer-gilet')), matching: find.text('Conforme')));
-    await tester.pump();
+    Future<void> answer(String key, String label) async {
+      final f = find.descendant(of: find.byKey(Key('answer-$key')), matching: find.text(label));
+      await tester.ensureVisible(f);
+      await tester.tap(f);
+      await tester.pump();
+    }
+
+    await answer('casque', 'Non conforme');
+    await answer('gilet', 'Conforme');
     await tester.tap(find.byKey(const Key('send-inspection')));
     await tester.pump();
     expect(find.text('Décrivez chaque point non conforme.'), findsOneWidget);
     expect(repo.sent, isNull);
-    await tester.pump(const Duration(seconds: 5));
 
+    await tester.ensureVisible(find.byKey(const Key('comment-casque')));
     await tester.enterText(find.byKey(const Key('comment-casque')), 'Deux sous-traitants sans casque');
     await tester.tap(find.byKey(const Key('send-inspection')));
     await tester.pumpAndSettle();

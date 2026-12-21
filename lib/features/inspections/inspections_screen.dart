@@ -135,7 +135,9 @@ class _InspectionFormScreenState extends State<InspectionFormScreen> {
   Future<void> _send() async {
     final missing = _missing;
     if (missing != null) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(missing)));
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(missing)));
       return;
     }
     setState(() => _sending = true);
