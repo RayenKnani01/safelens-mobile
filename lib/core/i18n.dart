@@ -302,6 +302,7 @@ const Map<String, (String, String)> _table = {
   'à l’instant': ('الآن', 'just now'),
   '✦ Proposée par l’IA': ('✦ اقترحها الذكاء الاصطناعي', '✦ Suggested by the AI'),
   // Sprint 8 : inspections et passations
+  'Repéré sur les photos sans réseau : {0}. À compléter par l’inspecteur.': ('رُصد في الصور دون اتصال: {0}. يُكمله المفتش.', 'Spotted on the photos offline: {0}. To be completed by the inspector.'),
   'Passation de poste': ('تسليم المناوبة', 'Shift handover'),
   'Ma passation': ('تسليمي', 'My handover'),
   'Aucune passation pour l’instant.': ('لا يوجد تسليم حتى الآن.', 'No handover yet.'),

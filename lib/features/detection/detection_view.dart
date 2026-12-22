@@ -33,6 +33,17 @@ bool isHazard(String label) => const {'no_helmet', 'no_vest', 'fire', 'smoke', '
   return null;
 }
 
+/// Description factuelle de ce que le téléphone a vu, par exemple « Repéré sur les photos : sans casque (2), flammes (1). »
+String describeDetections(Iterable<Detection> detections) {
+  final counts = <String, int>{};
+  for (final d in detections) {
+    if (isHazard(d.label)) counts[d.label] = (counts[d.label] ?? 0) + 1;
+  }
+  if (counts.isEmpty) return '';
+  final parts = [for (final e in counts.entries) '${detectionLabel(e.key).toLowerCase()} (${e.value})'];
+  return tr('Repéré sur les photos sans réseau : {0}. À compléter par l’inspecteur.', [parts.join(', ')]);
+}
+
 Color detectionColor(String label) => isHazard(label)
     ? SafeLensColors.red
     : label == 'person'

@@ -23,7 +23,11 @@ class OnDeviceDetector {
   final int size;
 
   /// Charge le modèle une seule fois ; null si le téléphone ne peut pas l'exécuter.
-  static Future<OnDeviceDetector?> load() => _instance ??= _load();
+  static Future<OnDeviceDetector?> load() async {
+    final d = await (_instance ??= _load());
+    if (d == null) _instance = null; // échec : on réessaiera à la prochaine photo
+    return d;
+  }
 
   static Future<OnDeviceDetector?> _load() async {
     try {
