@@ -240,6 +240,7 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
     setState(() {
       _draft.photoPaths.remove(p);
       _device.remove(p);
+      if (!(_aiDraft?.isReady ?? false)) _applyDevice();
     });
     _scheduleAnalysis();
   }
@@ -305,23 +306,40 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
     }
   }
 
-  /// Proposition locale tant que l'analyse du serveur n'est pas là (champs vides seulement, badge « IA »).
+  /// Proposition locale tant que l'analyse du serveur n'est pas là (badge « IA »). Elle suit les photos :
+  /// une photo changée ou retirée met à jour ce qu'elle avait proposé, jamais ce que l'inspecteur a saisi.
   void _applyDevice() {
     final seen = {for (final r in _device.values) ...r.detections.map((d) => d.label)};
     final guess = guessFromDetections(seen);
-    if (guess == null) return;
+    final description = describeDetections(_device.values.expand((r) => r.detections));
+    void setText(String key, TextEditingController c, String? v) {
+      if (c.text.trim().isNotEmpty && !_isAi(key)) return; // saisi par l'inspecteur
+      c.text = v ?? '';
+      if (v == null) {
+        _ai.remove(key);
+      } else {
+        _ai[key] = v;
+      }
+    }
+
     if (_type == null || _isAi('type')) {
-      _type = guess.type;
-      _ai['type'] = guess.type;
+      _type = guess?.type;
+      if (guess == null) {
+        _ai.remove('type');
+      } else {
+        _ai['type'] = guess.type;
+      }
     }
     if (_severity == null || _isAi('severity')) {
-      _severity = guess.severity;
-      _ai['severity'] = guess.severity;
+      _severity = guess?.severity;
+      if (guess == null) {
+        _ai.remove('severity');
+      } else {
+        _ai['severity'] = guess.severity;
+      }
     }
-    if (_title.text.trim().isEmpty) {
-      _title.text = guess.title;
-      _ai['title'] = guess.title;
-    }
+    setText('title', _title, guess?.title);
+    setText('description', _description, guess == null ? null : description);
   }
 
   void _scheduleAnalysis() {

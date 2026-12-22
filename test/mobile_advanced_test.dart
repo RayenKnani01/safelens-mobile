@@ -52,6 +52,17 @@ void main() {
       expect(isHazard('no_vest'), isTrue);
       expect(isHazard('helmet'), isFalse);
     });
+
+    test('describes the hazards seen, counted, and nothing when there are none', () {
+      const d = [
+        Detection('no_helmet', 0.8, 0, 0, 0.1, 0.1),
+        Detection('no_helmet', 0.7, 0.5, 0, 0.1, 0.1),
+        Detection('helmet', 0.9, 0.2, 0, 0.1, 0.1),
+        Detection('fire', 0.6, 0.3, 0.3, 0.2, 0.2),
+      ];
+      expect(describeDetections(d), contains('sans casque (2), flammes (1)'));
+      expect(describeDetections(const [Detection('helmet', 0.9, 0, 0, 0.1, 0.1)]), '');
+    });
   });
 
   group('Languages', () {
