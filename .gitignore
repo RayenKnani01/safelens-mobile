@@ -7,3 +7,4 @@ build/
 .idea/
 android/local.properties
 *.tflite
+!assets/models/safelens_yolo11n_640.tflite
