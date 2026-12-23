@@ -7,7 +7,6 @@ import '../../core/motion.dart';
 import '../../core/theme.dart';
 import 'detection_view.dart';
 import 'on_device_detector.dart';
-import 'yolo_postprocess.dart';
 
 /// Aperçu pendant l'analyse : un trait de lumière balaie la photo, et les éléments repérés par le téléphone
 /// s'encadrent à son passage. Sans photo, une onde représente la note vocale.

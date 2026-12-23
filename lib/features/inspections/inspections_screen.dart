@@ -50,8 +50,8 @@ class _InspectionsScreenState extends State<InspectionsScreen> {
 
   Future<void> _open(Inspection i, {BuildContext? from}) async {
     Widget form(BuildContext _) => InspectionFormScreen(repository: widget.repository, inspection: i, picker: widget.picker);
-    final changed = from == null ? await Navigator.push<bool>(context, MaterialPageRoute(builder: form)) : await openFrom<bool>(from, form);
-    if (changed == true) _load();
+    final opened = from == null ? Navigator.push<bool>(context, MaterialPageRoute(builder: form)) : openFrom<bool>(from, form);
+    if (await opened == true) _load();
   }
 
   /// Inspection sur place : l'inspecteur choisit une check-list et la remplit tout de suite.

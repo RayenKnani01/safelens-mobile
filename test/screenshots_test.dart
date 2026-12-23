@@ -19,7 +19,6 @@ import 'package:safelens_mobile/features/auth/login_screen.dart';
 import 'package:safelens_mobile/features/auth/onboarding_screen.dart';
 import 'package:safelens_mobile/features/auth/user.dart';
 import 'package:safelens_mobile/features/detection/on_device_detector.dart';
-import 'package:safelens_mobile/features/detection/yolo_postprocess.dart';
 import 'package:safelens_mobile/features/handovers/handovers_screen.dart';
 import 'package:safelens_mobile/features/home/home_screen.dart';
 import 'package:safelens_mobile/features/incidents/incident.dart';
