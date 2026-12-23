@@ -4,10 +4,10 @@ import 'package:flutter/services.dart';
 class Device {
   static const _channel = MethodChannel('safelens/device');
 
-  /// Modèle du téléphone, pour la liste des appareils connectés.
+  /// Modèle du téléphone, pour la liste des appareils connectés. Ne retarde jamais la connexion.
   static Future<String> name() async {
     try {
-      return await _channel.invokeMethod<String>('name') ?? 'Application mobile';
+      return await _channel.invokeMethod<String>('name').timeout(const Duration(seconds: 1)) ?? 'Application mobile';
     } catch (_) {
       return 'Application mobile';
     }

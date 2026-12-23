@@ -33,10 +33,11 @@ class _RegisterScreenState extends State<RegisterScreen> with FormRunner {
   void initState() {
     super.initState();
     widget.account.options().then((o) {
-      if (mounted) setState(() {
-          _open = o.signup;
-          _domains = o.domains;
-        });
+      if (!mounted) return;
+      setState(() {
+        _open = o.signup;
+        _domains = o.domains;
+      });
     }).catchError((_) {});
   }
 

@@ -232,7 +232,7 @@ void main() {
       await t.enterText(find.byKey(const Key('code')), goodCode);
       await tick();
     });
-    await AppSettings.instance.setLang(AppLang.ar);
+    AppSettings.instance.setLang(AppLang.ar).ignore();
     await shoot(t, '20-demande-ar', Directionality(textDirection: TextDirection.rtl, child: RegisterScreen(key: UniqueKey(), account: signedIn().account)));
     AppSettings.instance.reset();
     await t.pumpWidget(const SizedBox());

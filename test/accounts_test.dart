@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:safelens_mobile/core/api_client.dart';
 import 'package:safelens_mobile/core/i18n.dart';
@@ -90,7 +93,12 @@ class FakeApi extends ApiClient {
 }
 
 void main() {
-  setUp(AppSettings.instance.reset);
+  setUp(() {
+    AppSettings.instance.reset();
+    TestWidgetsFlutterBinding.ensureInitialized()
+        .defaultBinaryMessenger
+        .setMockMethodCallHandler(const MethodChannel('safelens/device'), (c) async => c.method == 'name' ? 'Google Pixel 9 Pro XL' : false);
+  });
   tearDown(AppSettings.instance.reset);
 
   Future<void> wait(WidgetTester t, [int ms = 700]) async {
@@ -133,6 +141,7 @@ void main() {
     await wait(t);
     expect(auth.status, AuthStatus.authenticated);
     expect(api.store.devices['sami@etap.com.tn'], 'appareil');
+    expect(api.body('/auth/login')['deviceName'], 'Google Pixel 9 Pro XL');
 
     await auth.logout();
     expect(api.closed, ['logout:jeton']);
@@ -164,7 +173,7 @@ void main() {
   });
 
   testWidgets('demande de compte en arabe', (t) async {
-    await AppSettings.instance.setLang(AppLang.ar);
+    unawaited(AppSettings.instance.setLang(AppLang.ar));
     final api = FakeApi();
     await open(t, api, (a) => LoginScreen(auth: a));
     await tap(t, find.byKey(const Key('register')));
@@ -244,7 +253,7 @@ void main() {
   test('réponses du serveur traduites, avec leur délai', () async {
     const locked = 'Connexion bloquée après 5 essais. Réessayez dans 12 min ou choisissez un nouveau mot de passe.';
     expect(trServer(locked), locked);
-    await AppSettings.instance.setLang(AppLang.en);
+    unawaited(AppSettings.instance.setLang(AppLang.en));
     expect(trServer(locked), 'Too many tries. Try again in 12 min.');
     expect(trServer('Attendez 25 s avant de demander un autre code.'), 'Wait 25 s before asking for another code.');
     expect(trServer('Utilisez votre adresse professionnelle (@etap.com.tn).'), 'Use your work address (@etap.com.tn).');
