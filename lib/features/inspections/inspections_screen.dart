@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../core/i18n.dart';
 import '../../core/theme.dart';
@@ -9,8 +12,9 @@ String _day(DateTime d) => '${d.day.toString().padLeft(2, '0')}/${d.month.toStri
 
 /// Mes inspections planifiées, puis celles déjà rendues.
 class InspectionsScreen extends StatefulWidget {
-  const InspectionsScreen({super.key, required this.repository});
+  const InspectionsScreen({super.key, required this.repository, this.picker});
   final InspectionsRepository repository;
+  final ImagePicker? picker;
 
   @override
   State<InspectionsScreen> createState() => _InspectionsScreenState();
@@ -42,8 +46,44 @@ class _InspectionsScreenState extends State<InspectionsScreen> {
   }
 
   Future<void> _open(Inspection i) async {
-    final changed = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => InspectionFormScreen(repository: widget.repository, inspection: i)));
+    final changed = await Navigator.push<bool>(context,
+        MaterialPageRoute(builder: (_) => InspectionFormScreen(repository: widget.repository, inspection: i, picker: widget.picker)));
     if (changed == true) _load();
+  }
+
+  /// Inspection sur place : l'inspecteur choisit une check-list et la remplit tout de suite.
+  Future<void> _startSpontaneous() async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final lists = await widget.repository.checklists();
+      if (!mounted) return;
+      final chosen = await showModalBottomSheet<Checklist>(
+        context: context,
+        builder: (_) => SafeArea(
+          child: ListView(shrinkWrap: true, children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
+              child: Text(tr('Quelle check-list ?'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+            ),
+            for (final c in lists)
+              ListTile(
+                key: Key('checklist-${c.id}'),
+                leading: const Icon(Icons.checklist_rounded),
+                title: Text(c.name),
+                subtitle: Text(tr('{0} points', [c.items])),
+                onTap: () => Navigator.pop(context, c),
+              ),
+          ]),
+        ),
+      );
+      if (chosen == null) return;
+      final i = await widget.repository.start(chosen.id);
+      if (!mounted) return;
+      await _open(i);
+      _load();
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text('$e')));
+    }
   }
 
   @override
@@ -51,6 +91,12 @@ class _InspectionsScreenState extends State<InspectionsScreen> {
     final items = _items;
     return Scaffold(
       appBar: AppBar(title: Text(tr('Mes inspections'))),
+      floatingActionButton: FloatingActionButton.extended(
+        key: const Key('start-inspection'),
+        onPressed: _startSpontaneous,
+        icon: const Icon(Icons.add_task_rounded),
+        label: Text(tr('Inspection sur place')),
+      ),
       body: RefreshIndicator(
         onRefresh: _load,
         child: _error != null && items == null
@@ -96,9 +142,10 @@ class _InspectionsScreenState extends State<InspectionsScreen> {
 /// Remplir une inspection : Conforme / Non conforme / N/A pour chaque point.
 /// Un point non conforme demande un commentaire ; il ouvre un incident à l'envoi.
 class InspectionFormScreen extends StatefulWidget {
-  const InspectionFormScreen({super.key, required this.repository, required this.inspection});
+  const InspectionFormScreen({super.key, required this.repository, required this.inspection, this.picker});
   final InspectionsRepository repository;
   final Inspection inspection;
+  final ImagePicker? picker;
 
   @override
   State<InspectionFormScreen> createState() => _InspectionFormScreenState();
@@ -110,6 +157,10 @@ class _InspectionFormScreenState extends State<InspectionFormScreen> {
     for (final i in widget.inspection.items) i.key: TextEditingController(text: widget.inspection.answers[i.key]?.comment ?? ''),
   };
   final _note = TextEditingController();
+  late final ImagePicker _picker = widget.picker ?? ImagePicker();
+  /// Photo de chaque écart : clé du point → fichier local (prise ici) ou chemin d'API (déjà envoyée).
+  late final Map<String, String> _photos = Map.of(widget.inspection.photos);
+  final Set<String> _uploading = {};
   bool _sending = false;
 
   bool get _editable => widget.inspection.canComplete;
@@ -128,8 +179,71 @@ class _InspectionFormScreenState extends State<InspectionFormScreen> {
       final v = _values[i.key];
       if (v == null) return tr('Répondez à tous les points.');
       if (v == Answer.nok && _comments[i.key]!.text.trim().isEmpty) return tr('Décrivez chaque point non conforme.');
+      if (v == Answer.nok && !_photos.containsKey(i.key)) return tr('Ajoutez une photo pour chaque point non conforme.');
     }
+    if (_uploading.isNotEmpty) return tr('Envoi des photos en cours…');
     return null;
+  }
+
+  Future<void> _takePhoto(String key) async {
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      builder: (_) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          ListTile(leading: const Icon(Icons.photo_camera_rounded), title: Text(tr('Prendre une photo')),
+              onTap: () => Navigator.pop(context, ImageSource.camera)),
+          ListTile(leading: const Icon(Icons.photo_library_rounded), title: Text(tr('Choisir dans la galerie')),
+              onTap: () => Navigator.pop(context, ImageSource.gallery)),
+        ]),
+      ),
+    );
+    if (source == null) return;
+    final x = await _picker.pickImage(source: source, imageQuality: 75, maxWidth: 1600, maxHeight: 1600);
+    if (x == null || !mounted) return;
+    setState(() {
+      _photos[key] = x.path;
+      _uploading.add(key);
+    });
+    try {
+      await widget.repository.uploadPhoto(widget.inspection.id, key, x.path);
+    } catch (e) {
+      if (mounted) {
+        setState(() => _photos.remove(key));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+      }
+    } finally {
+      if (mounted) setState(() => _uploading.remove(key));
+    }
+  }
+
+  Widget _photoTile(String key) {
+    final p = _photos[key];
+    final busy = _uploading.contains(key);
+    final Widget thumb = p == null
+        ? const SizedBox.shrink()
+        : p.startsWith('/inspections/')
+            ? FutureBuilder<Map<String, String>>(
+                future: widget.repository.api.authHeaders(),
+                builder: (_, h) => h.hasData
+                    ? Image.network(widget.repository.api.absolute(p), headers: h.data, width: 72, height: 72, fit: BoxFit.cover)
+                    : const SizedBox(width: 72, height: 72),
+              )
+            : Image.file(File(p), width: 72, height: 72, fit: BoxFit.cover);
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Row(children: [
+        if (p != null) ClipRRect(borderRadius: BorderRadius.circular(10), child: thumb),
+        if (p != null) const SizedBox(width: 12),
+        if (busy) const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
+        if (_editable && !busy)
+          OutlinedButton.icon(
+            key: Key('photo-$key'),
+            onPressed: () => _takePhoto(key),
+            icon: Icon(p == null ? Icons.add_a_photo_rounded : Icons.cameraswitch_rounded),
+            label: Text(p == null ? tr('Photo de l’écart') : tr('Changer')),
+          ),
+      ]),
+    );
   }
 
   Future<void> _send() async {
@@ -199,6 +313,7 @@ class _InspectionFormScreenState extends State<InspectionFormScreen> {
                     onChanged: (_) => setState(() {}),
                     decoration: InputDecoration(hintText: tr('Qu’avez-vous constaté ?')),
                   ),
+                  _photoTile(item.key),
                 ],
               ]),
             ),

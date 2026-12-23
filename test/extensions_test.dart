@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:safelens_mobile/core/api_client.dart';
 import 'package:safelens_mobile/core/i18n.dart';
@@ -28,9 +31,41 @@ Map<String, dynamic> inspectionJson({String status = 'planned', List<Map<String,
       'canComplete': status == 'planned',
     };
 
+class FakePicker extends ImagePicker {
+  @override
+  Future<XFile?> pickImage({
+    required ImageSource source,
+    double? maxWidth,
+    double? maxHeight,
+    int? imageQuality,
+    CameraDevice preferredCameraDevice = CameraDevice.rear,
+    bool requestFullMetadata = true,
+  }) async {
+    final f = File('${Directory.systemTemp.path}/ecart-test.jpg')..writeAsBytesSync([0xFF, 0xD8, 0xFF, 0xE0, 0, 0]);
+    return XFile(f.path);
+  }
+}
+
 class FakeInspections extends InspectionsRepository {
   FakeInspections() : super(ApiClient(tokens: TokenStorage()));
   Map<String, ({Answer value, String comment})>? sent;
+  final uploaded = <String>[];
+  String? started;
+
+  @override
+  Future<List<Checklist>> checklists() async => [const Checklist(id: 't1', name: 'Port des EPI', items: 2)];
+
+  @override
+  Future<Inspection> start(String templateId) async {
+    started = templateId;
+    return Inspection.fromJson(inspectionJson()..['spontaneous'] = true);
+  }
+
+  @override
+  Future<String> uploadPhoto(String inspectionId, String itemKey, String filePath) async {
+    uploaded.add(itemKey);
+    return '/inspections/$inspectionId/photos/p1';
+  }
 
   @override
   Future<List<Inspection>> mine() async => [Inspection.fromJson(inspectionJson())];
@@ -91,7 +126,7 @@ void main() {
 
   testWidgets('an inspection needs every answer and a comment for each non-conformity', (tester) async {
     final repo = FakeInspections();
-    await tester.pumpWidget(app(InspectionsScreen(repository: repo)));
+    await tester.pumpWidget(app(InspectionsScreen(repository: repo, picker: FakePicker())));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('inspection-i1')));
     await tester.pumpAndSettle();
@@ -117,10 +152,33 @@ void main() {
     await tester.ensureVisible(find.byKey(const Key('comment-casque')));
     await tester.enterText(find.byKey(const Key('comment-casque')), 'Deux sous-traitants sans casque');
     await tester.tap(find.byKey(const Key('send-inspection')));
+    await tester.pump();
+    expect(find.text('Ajoutez une photo pour chaque point non conforme.'), findsOneWidget);
+    expect(repo.sent, isNull);
+
+    await tester.ensureVisible(find.byKey(const Key('photo-casque')));
+    await tester.tap(find.byKey(const Key('photo-casque')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Prendre une photo'));
+    await tester.pumpAndSettle();
+    expect(repo.uploaded, ['casque']);
+    await tester.tap(find.byKey(const Key('send-inspection')));
     await tester.pumpAndSettle();
     expect(repo.sent!['casque']!.value, Answer.nok);
     expect(repo.sent!['casque']!.comment, 'Deux sous-traitants sans casque');
     expect(repo.sent!['gilet']!.value, Answer.ok);
+  });
+
+  testWidgets('an inspector starts an unplanned inspection from a checklist', (tester) async {
+    final repo = FakeInspections();
+    await tester.pumpWidget(app(InspectionsScreen(repository: repo, picker: FakePicker())));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('start-inspection')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('checklist-t1')));
+    await tester.pumpAndSettle();
+    expect(repo.started, 't1');
+    expect(find.byKey(const Key('send-inspection')), findsOneWidget); // formulaire ouvert directement
   });
 
   testWidgets('a handover shows its summary and can be acknowledged', (tester) async {
