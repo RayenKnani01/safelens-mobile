@@ -116,6 +116,7 @@ class _RegisterScreenState extends State<RegisterScreen> with FormRunner {
           DropdownButtonFormField<Role>(
             key: const Key('role'),
             initialValue: _role,
+            isExpanded: true, // libellés longs en arabe : coupés plutôt que débordants
             decoration: InputDecoration(labelText: tr('Votre fonction'), prefixIcon: const Icon(Icons.badge_outlined)),
             items: [for (final r in [Role.inspector, Role.supervisor, Role.hseManager, Role.viewer]) DropdownMenuItem(value: r, child: Text(r.label))],
             onChanged: (r) => setState(() => _role = r ?? _role),
