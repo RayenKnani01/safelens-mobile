@@ -6,7 +6,10 @@ import '../../core/ui.dart';
 
 /// Langue de l'application et mode gants (profil).
 class SettingsCards extends StatelessWidget {
-  const SettingsCards({super.key});
+  const SettingsCards({super.key, this.onLanguage});
+
+  /// Prévient le serveur, qui écrit ses e-mails dans la même langue.
+  final ValueChanged<AppLang>? onLanguage;
 
   @override
   Widget build(BuildContext context) {
@@ -22,7 +25,10 @@ class SettingsCards extends StatelessWidget {
               Expanded(child: Text(tr('Langue de l’application'), style: const TextStyle(fontWeight: FontWeight.w700))),
             ]),
             const SizedBox(height: 12),
-            LanguagePicker(key: const Key('language-picker'), value: settings.lang, onChanged: settings.setLang),
+            LanguagePicker(key: const Key('language-picker'), value: settings.lang, onChanged: (l) {
+              settings.setLang(l);
+              onLanguage?.call(l);
+            }),
           ]),
         ),
         const SizedBox(height: 12),
