@@ -36,6 +36,7 @@ class NewIncidentScreen extends StatefulWidget {
     this.pollEvery = const Duration(seconds: 2),
     this.outbox,
     this.detector,
+    this.mySites = const {},
   });
 
   final IncidentsRepository repository;
@@ -52,6 +53,9 @@ class NewIncidentScreen extends StatefulWidget {
 
   /// Détection sur le téléphone (par défaut le modèle TFLite embarqué ; les tests en passent un autre).
   final Future<OnDeviceDetector?> Function()? detector;
+
+  /// Sites où l'inspecteur travaille.
+  final Set<String> mySites;
 
   @override
   State<NewIncidentScreen> createState() => _NewIncidentScreenState();
@@ -193,16 +197,18 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
       }
     } catch (_) {
       if (mounted) setState(() => _gps = tr('Position indisponible (facultatif)'));
+    } finally {
+      if (_draft.lat == null) _suggestSite(); // sans GPS : son seul site, s'il n'en a qu'un
     }
   }
 
   // ---------- site ----------
 
-  /// Propose le site le plus proche (moins de 30 km) tant que l'inspecteur n'en a pas choisi.
+  /// Propose un site (voir [siteToSuggest]) tant que l'inspecteur n'en a pas choisi.
   Future<void> _suggestSite() async {
     try {
       final list = await _sites.list(lat: _draft.lat, lng: _draft.lng);
-      final near = list.where((s) => (s.distanceKm ?? 1e9) <= 30).firstOrNull;
+      final near = siteToSuggest(list, widget.mySites);
       if (mounted && near != null && _site == null) {
         setState(() {
           _site = near;
@@ -218,7 +224,7 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
     final s = await Navigator.push<Site>(
       context,
       MaterialPageRoute(
-        builder: (_) => SitePickerScreen(repository: _sites, lat: _draft.lat, lng: _draft.lng, selectedId: _site?.id),
+        builder: (_) => SitePickerScreen(repository: _sites, lat: _draft.lat, lng: _draft.lng, selectedId: _site?.id, mine: widget.mySites),
       ),
     );
     if (s != null && mounted) {

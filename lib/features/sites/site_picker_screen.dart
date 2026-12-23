@@ -10,7 +10,7 @@ import 'site.dart';
 
 /// Choix du site sur une carte de la Tunisie. Renvoie le [Site] choisi.
 class SitePickerScreen extends StatefulWidget {
-  const SitePickerScreen({super.key, required this.repository, this.lat, this.lng, this.selectedId, this.showMap = true});
+  const SitePickerScreen({super.key, required this.repository, this.lat, this.lng, this.selectedId, this.mine = const {}, this.showMap = true});
 
   final SitesRepository repository;
 
@@ -18,6 +18,9 @@ class SitePickerScreen extends StatefulWidget {
   final double? lat;
   final double? lng;
   final String? selectedId;
+
+  /// Sites de l'inspecteur, affichés en premier.
+  final Set<String> mine;
 
   /// false dans les tests (pas de tuiles réseau).
   final bool showMap;
@@ -52,7 +55,8 @@ class _SitePickerScreenState extends State<SitePickerScreen> with TickerProvider
 
   Future<void> _load() async {
     try {
-      final s = await widget.repository.list(lat: widget.lat, lng: widget.lng);
+      final all = await widget.repository.list(lat: widget.lat, lng: widget.lng);
+      final s = [...all.where((x) => widget.mine.contains(x.id)), ...all.where((x) => !widget.mine.contains(x.id))];
       if (!mounted) return;
       setState(() {
         _sites = s;
@@ -240,7 +244,7 @@ class _SitePickerScreenState extends State<SitePickerScreen> with TickerProvider
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
             child: Row(children: [
               Expanded(child: Text(tr('Sites pétroliers'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800))),
-              Text(_hasMe ? tr('du plus proche') : tr('{0} sites', [sites.length]),
+              Text(widget.mine.isNotEmpty ? tr('vos sites d’abord') : _hasMe ? tr('du plus proche') : tr('{0} sites', [sites.length]),
                   style: const TextStyle(color: SafeLensColors.muted, fontWeight: FontWeight.w600, fontSize: 12.5)),
             ]),
           ),
@@ -258,6 +262,7 @@ class _SitePickerScreenState extends State<SitePickerScreen> with TickerProvider
                             itemBuilder: (_, n) => _SiteTile(
                               site: sites[n],
                               selected: sites[n].id == widget.selectedId,
+                              mine: widget.mine.contains(sites[n].id),
                               onTap: () => _select(sites[n]),
                             ).animate(delay: (40 * n.clamp(0, 8)).ms).fadeIn().slideX(begin: 0.1),
                           ),
@@ -397,10 +402,11 @@ class _MeDot extends StatelessWidget {
 }
 
 class _SiteTile extends StatelessWidget {
-  const _SiteTile({required this.site, required this.selected, required this.onTap});
+  const _SiteTile({required this.site, required this.selected, required this.mine, required this.onTap});
 
   final Site site;
   final bool selected;
+  final bool mine;
   final VoidCallback onTap;
 
   @override
@@ -424,8 +430,13 @@ class _SiteTile extends StatelessWidget {
                     maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: SafeLensColors.muted, fontSize: 12.5)),
               ]),
             ),
-            if (site.distanceLabel != null)
-              Text(site.distanceLabel!, style: const TextStyle(color: SafeLensColors.violet, fontWeight: FontWeight.w700, fontSize: 12.5)),
+            const SizedBox(width: 8),
+            Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+              if (site.distanceLabel != null)
+                Text(site.distanceLabel!, style: const TextStyle(color: SafeLensColors.violet, fontWeight: FontWeight.w700, fontSize: 12.5)),
+              if (mine)
+                Text(tr('Mon site'), style: TextStyle(color: SafeLensColors.readable(SafeLensColors.teal), fontWeight: FontWeight.w700, fontSize: 11.5)),
+            ]),
           ]),
         ),
       );

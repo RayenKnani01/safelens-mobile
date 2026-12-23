@@ -24,7 +24,7 @@ extension RoleLabel on Role {
 const mobileRoles = {Role.inspector, Role.supervisor, Role.hseManager};
 
 class User {
-  const User({required this.id, required this.fullName, required this.email, required this.role, this.siteId});
+  const User({required this.id, required this.fullName, required this.email, required this.role, this.siteId, this.siteIds = const {}});
 
   factory User.fromJson(Map<String, dynamic> json) => User(
         id: json['id'] as String,
@@ -32,6 +32,7 @@ class User {
         email: json['email'] as String,
         role: roleFromApi(json['role'] as String),
         siteId: json['siteId'] as String?,
+        siteIds: {...((json['siteIds'] as List?) ?? [if (json['siteId'] != null) json['siteId']]).cast<String>()},
       );
 
   final String id;
@@ -39,6 +40,9 @@ class User {
   final String email;
   final Role role;
   final String? siteId;
+
+  /// Sites où il travaille : proposés en premier, sans empêcher de signaler ailleurs.
+  final Set<String> siteIds;
 
   String get firstName => fullName.split(' ').first;
 }

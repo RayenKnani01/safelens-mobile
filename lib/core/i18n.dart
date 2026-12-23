@@ -337,6 +337,9 @@ const Map<String, (String, String)> _table = {
   'Qu’avez-vous constaté ?': ('ماذا لاحظت؟', 'What did you see?'),
   'Remarque générale (facultatif)': ('ملاحظة عامة (اختياري)', 'General remark (optional)'),
   'Envoyer l’inspection': ('إرسال التفتيش', 'Send inspection'),
+  // Sites de l'inspecteur
+  'vos sites d’abord': ('مواقعك أولاً', 'your sites first'),
+  'Mon site': ('موقعي', 'My site'),
   // Refonte visuelle
   'Note vocale transcrite': ('تفريغ الملاحظة الصوتية', 'Voice note transcribed'),
   'Incident clôturé': ('أُغلق الحادث', 'Incident closed'),
