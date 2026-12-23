@@ -3,6 +3,8 @@ import 'package:flutter_animate/flutter_animate.dart';
 import '../../../core/i18n.dart';
 
 import '../../../core/theme.dart';
+import '../../detection/on_device_detector.dart';
+import '../../detection/scan_effect.dart';
 import '../incident.dart';
 import '../incidents_repository.dart';
 
@@ -42,6 +44,8 @@ class AiPanel extends StatelessWidget {
     required this.answers,
     this.toComplete = const [],
     this.onRetry,
+    this.photo,
+    this.deviceResult,
   });
 
   final bool hasMedia;
@@ -54,6 +58,10 @@ class AiPanel extends StatelessWidget {
   /// Champs que la note n'a pas permis de remplir (libellés), encore vides.
   final List<String> toComplete;
   final VoidCallback? onRetry;
+
+  /// Première photo et ce que le téléphone y a repéré, pour l'effet de balayage.
+  final String? photo;
+  final DeviceResult? deviceResult;
 
   String get _stepLabel => switch (step) {
         SubmitStep.uploadingPhotos => tr('Envoi des photos…'),
@@ -75,6 +83,8 @@ class AiPanel extends StatelessWidget {
       ));
     } else if (analyzing) {
       children.addAll([
+        AiScanPreview(photo: photo, result: deviceResult),
+        const SizedBox(height: 12),
         _Line(icon: Icons.auto_awesome, text: _stepLabel, key: const Key('ai-progress')),
         const SizedBox(height: 10),
         ClipRRect(

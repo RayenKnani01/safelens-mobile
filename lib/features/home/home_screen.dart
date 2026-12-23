@@ -4,6 +4,7 @@ import '../../core/i18n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 
+import '../../core/motion.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
 import '../auth/auth_controller.dart';
@@ -113,19 +114,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
   }
 
-  Future<void> _newReport() async {
-    await Navigator.push(
-      context,
-      PageRouteBuilder<void>(
-        transitionDuration: const Duration(milliseconds: 420),
-        reverseTransitionDuration: const Duration(milliseconds: 300),
-        pageBuilder: (_, __, ___) => NewIncidentScreen(repository: widget.repository, outbox: _outbox),
-        transitionsBuilder: (_, a, __, child) => SlideTransition(
-          position: Tween(begin: const Offset(0, 1), end: Offset.zero).animate(CurvedAnimation(parent: a, curve: Curves.easeOutCubic)),
-          child: child,
-        ),
-      ),
-    );
+  /// Le formulaire s'ouvre depuis l'élément touché : bouton « + » ou carte violette.
+  Future<void> _newReport(BuildContext from, {double radius = 26}) async {
+    await openFrom<void>(from, (_) => NewIncidentScreen(repository: widget.repository, outbox: _outbox), radius: radius);
     _dashboard.currentState?.reload();
   }
 
@@ -156,8 +147,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         },
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
-      floatingActionButton: Pressable(
-        onTap: _newReport,
+      floatingActionButton: Builder(
+        builder: (from) => Pressable(
+        onTap: () => _newReport(from, radius: 33),
         scale: 0.9,
         child: Container(
           key: const Key('new-report'),
@@ -170,6 +162,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             boxShadow: SafeLensShadows.glow(SafeLensColors.orange),
           ),
           child: const Icon(Icons.add_rounded, color: Colors.white, size: 32),
+        ),
         ),
       ).animate().scale(delay: 300.ms, duration: 500.ms, curve: Curves.easeOutBack),
       bottomNavigationBar: _BottomBar(index: _tab, unread: _unread, onChanged: (i) => setState(() => _tab = i)),
@@ -203,7 +196,12 @@ class _BottomBar extends StatelessWidget {
                 color: on ? SafeLensColors.softOrange : Colors.transparent,
                 borderRadius: BorderRadius.circular(999),
               ),
-              child: Icon(on ? active : icon, color: on ? SafeLensColors.orange : SafeLensColors.muted),
+              child: AnimatedScale(
+                scale: on ? 1.12 : 1,
+                duration: const Duration(milliseconds: 350),
+                curve: Curves.easeOutBack,
+                child: Icon(on ? active : icon, color: on ? SafeLensColors.orange : SafeLensColors.muted),
+              ),
             ),
             ),
             const SizedBox(height: 4),
@@ -273,7 +271,7 @@ class _Dashboard extends StatefulWidget {
   final AuthController auth;
   final IncidentsRepository repository;
   final Outbox outbox;
-  final VoidCallback onNew;
+  final void Function(BuildContext from) onNew;
   final VoidCallback onBell;
   final int unread;
 
@@ -337,6 +335,7 @@ class _DashboardState extends State<_Dashboard> {
             SizedBox(
               height: 230,
               child: GradientHeader(
+                photo: Photos.pumpjack,
                 child: SafeArea(
                   bottom: false,
                   child: Padding(
@@ -393,8 +392,9 @@ class _DashboardState extends State<_Dashboard> {
         SliverPadding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           sliver: SliverToBoxAdapter(
-            child: Pressable(
-              onTap: widget.onNew,
+            child: Builder(
+              builder: (from) => Pressable(
+              onTap: () => widget.onNew(from),
               scale: 0.98,
               child: Container(
                 padding: const EdgeInsets.all(18),
@@ -420,6 +420,7 @@ class _DashboardState extends State<_Dashboard> {
                   const Icon(Icons.chevron_right_rounded, color: Colors.white),
                 ]),
               ),
+              ),
             ).animate().fadeIn(delay: 250.ms).slideY(begin: 0.2),
           ),
         ),
@@ -433,8 +434,8 @@ class _DashboardState extends State<_Dashboard> {
                   icon: Icons.checklist_rounded,
                   color: SafeLensColors.teal,
                   label: tr('Inspections'),
-                  onTap: () => Navigator.push(context, MaterialPageRoute<void>(
-                      builder: (_) => InspectionsScreen(repository: InspectionsRepository(widget.repository.api)))),
+                  onTap: (from) => openFrom<void>(
+                      from, (_) => InspectionsScreen(repository: InspectionsRepository(widget.repository.api))),
                 ),
               ),
               const SizedBox(width: 12),
@@ -444,8 +445,8 @@ class _DashboardState extends State<_Dashboard> {
                   icon: Icons.record_voice_over_rounded,
                   color: SafeLensColors.violet,
                   label: tr('Passation'),
-                  onTap: () => Navigator.push(context, MaterialPageRoute<void>(
-                      builder: (_) => HandoversScreen(repository: HandoversRepository(widget.repository.api)))),
+                  onTap: (from) => openFrom<void>(
+                      from, (_) => HandoversScreen(repository: HandoversRepository(widget.repository.api))),
                 ),
               ),
             ]).animate().fadeIn(delay: 320.ms),
@@ -490,14 +491,13 @@ class _DashboardState extends State<_Dashboard> {
         ),
         const SliverToBoxAdapter(child: SizedBox(height: 12)),
         if (_error != null)
-          SliverToBoxAdapter(child: _Message(icon: Icons.wifi_off_rounded, text: _error!, action: tr('Réessayer'), onAction: reload))
+          SliverToBoxAdapter(
+              child: EmptyState(icon: Icons.wifi_off_rounded, text: _error!, photo: Photos.platform, action: tr('Réessayer'), onAction: reload))
         else if (shown == null)
-          const SliverToBoxAdapter(
-            child: Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator(color: SafeLensColors.orange))),
-          )
+          const SliverToBoxAdapter(child: SkeletonList(height: 98))
         else if (shown.isEmpty)
           SliverToBoxAdapter(
-            child: _Message(
+            child: EmptyState(
               icon: Icons.inbox_outlined,
               text: _filter == _Filter.all ? tr('Aucun signalement pour l’instant.\nAppuyez sur « + » pour en créer un.') : tr('Rien dans cette catégorie.'),
             ),
@@ -726,26 +726,6 @@ class _Thumb extends StatelessWidget {
   }
 }
 
-class _Message extends StatelessWidget {
-  const _Message({required this.icon, required this.text, this.action, this.onAction});
-
-  final IconData icon;
-  final String text;
-  final String? action;
-  final VoidCallback? onAction;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(32, 24, 32, 120),
-        child: Column(children: [
-          SoftIcon(icon, color: SafeLensColors.violet, background: SafeLensColors.softViolet, size: 30, padding: 16),
-          const SizedBox(height: 14),
-          Text(text, textAlign: TextAlign.center, style: const TextStyle(color: SafeLensColors.muted, height: 1.4)),
-          if (action != null) TextButton(onPressed: onAction, child: Text(action!)),
-        ]).animate().fadeIn(),
-      );
-}
-
 class _Profile extends StatelessWidget {
   const _Profile({super.key, required this.auth, required this.outbox});
 
@@ -759,6 +739,7 @@ class _Profile extends StatelessWidget {
       SizedBox(
         height: 260,
         child: GradientHeader(
+          photo: Photos.dunes,
           child: SafeArea(
             child: Center(
               child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -821,11 +802,11 @@ class _Tile extends StatelessWidget {
   final IconData icon;
   final Color color;
   final String label;
-  final VoidCallback onTap;
+  final void Function(BuildContext from) onTap;
 
   @override
   Widget build(BuildContext context) => AppCard(
-        onTap: onTap,
+        onTap: () => onTap(context),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
         child: Row(children: [
           SoftIcon(icon, color: color, background: color.withValues(alpha: 0.12), size: 22),

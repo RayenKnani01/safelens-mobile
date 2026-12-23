@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import '../../core/i18n.dart';
 
+import '../../core/motion.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
 import 'app_notification.dart';
@@ -71,8 +72,10 @@ class NotificationsScreenState extends State<NotificationsScreen> {
       child: CustomScrollView(slivers: [
         SliverToBoxAdapter(
           child: SizedBox(
-            height: 150,
+            height: 160,
             child: GradientHeader(
+              photo: Photos.rig,
+              dust: Dust.none,
               child: SafeArea(
                 bottom: false,
                 child: Padding(
@@ -108,17 +111,10 @@ class NotificationsScreenState extends State<NotificationsScreen> {
             ),
           )
         else if (items == null)
-          const SliverToBoxAdapter(child: Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator())))
+          const SliverToBoxAdapter(child: SkeletonList(count: 5, height: 78))
         else if (items.isEmpty)
           SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.all(40),
-              child: Column(children: [
-                const Icon(Icons.notifications_off_outlined, size: 48, color: SafeLensColors.muted),
-                const SizedBox(height: 10),
-                Text(tr('Aucune notification pour l’instant.'), style: const TextStyle(color: SafeLensColors.muted)),
-              ]),
-            ),
+            child: EmptyState(icon: Icons.notifications_off_outlined, text: tr('Aucune notification pour l’instant.'), photo: Photos.rig),
           )
         else
           SliverPadding(
@@ -154,7 +150,7 @@ class NotificationsScreenState extends State<NotificationsScreen> {
                         decoration: const BoxDecoration(color: SafeLensColors.orange, shape: BoxShape.circle),
                       ),
                   ]),
-                ).animate(delay: (40 * k.clamp(0, 10)).ms).fadeIn(duration: 280.ms);
+                ).animate(delay: (45 * k.clamp(0, 10)).ms).fadeIn(duration: 280.ms).slideX(begin: 0.06, curve: Curves.easeOutCubic);
               },
             ),
           ),

@@ -1,9 +1,12 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../core/i18n.dart';
+import '../../core/motion.dart';
+import '../../core/success.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
 import 'inspection.dart';
@@ -45,9 +48,9 @@ class _InspectionsScreenState extends State<InspectionsScreen> {
     }
   }
 
-  Future<void> _open(Inspection i) async {
-    final changed = await Navigator.push<bool>(context,
-        MaterialPageRoute(builder: (_) => InspectionFormScreen(repository: widget.repository, inspection: i, picker: widget.picker)));
+  Future<void> _open(Inspection i, {BuildContext? from}) async {
+    Widget form(BuildContext _) => InspectionFormScreen(repository: widget.repository, inspection: i, picker: widget.picker);
+    final changed = from == null ? await Navigator.push<bool>(context, MaterialPageRoute(builder: form)) : await openFrom<bool>(from, form);
     if (changed == true) _load();
   }
 
@@ -89,8 +92,8 @@ class _InspectionsScreenState extends State<InspectionsScreen> {
   @override
   Widget build(BuildContext context) {
     final items = _items;
+    final todo = items?.where((i) => !i.done).length ?? 0;
     return Scaffold(
-      appBar: AppBar(title: Text(tr('Mes inspections'))),
       floatingActionButton: FloatingActionButton.extended(
         key: const Key('start-inspection'),
         onPressed: _startSpontaneous,
@@ -99,42 +102,73 @@ class _InspectionsScreenState extends State<InspectionsScreen> {
       ),
       body: RefreshIndicator(
         onRefresh: _load,
-        child: _error != null && items == null
-            ? ListView(children: [Padding(padding: const EdgeInsets.all(24), child: Text(_error!))])
-            : items == null
-                ? const Center(child: CircularProgressIndicator())
-                : items.isEmpty
-                    ? ListView(children: [Padding(padding: const EdgeInsets.all(32), child: Center(child: Text(tr('Aucune inspection planifiée.'))))])
-                    : ListView.separated(
-                        padding: const EdgeInsets.all(16),
-                        itemCount: items.length,
-                        separatorBuilder: (_, __) => const SizedBox(height: 10),
-                        itemBuilder: (_, n) {
-                          final i = items[n];
-                          final color = i.done ? (i.nonConformities > 0 ? SafeLensColors.amber : SafeLensColors.teal) : i.overdue ? SafeLensColors.red : SafeLensColors.violet;
-                          return AppCard(
-                            key: Key('inspection-${i.id}'),
-                            onTap: () => _open(i),
-                            child: Row(children: [
-                              SoftIcon(i.done ? Icons.fact_check_rounded : Icons.checklist_rounded, color: color, background: color.withValues(alpha: 0.12), size: 22),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                  Text(i.title, style: const TextStyle(fontWeight: FontWeight.w700)),
-                                  const SizedBox(height: 2),
-                                  Text([if (i.siteName != null) i.siteName!, tr('échéance {0}', [_day(i.dueDate)])].join(' · '),
-                                      style: const TextStyle(color: SafeLensColors.muted, fontSize: 12.5)),
-                                ]),
-                              ),
-                              Text(
-                                i.done ? '${i.score ?? '—'} %' : i.overdue ? tr('En retard') : tr('À faire'),
-                                style: TextStyle(color: SafeLensColors.readable(color), fontWeight: FontWeight.w800),
-                              ),
-                            ]),
-                          );
-                        },
-                      ),
+        color: SafeLensColors.orange,
+        edgeOffset: 160,
+        child: CustomScrollView(slivers: [
+          PhotoAppBar(
+            title: tr('Mes inspections'),
+            subtitle: items == null ? tr('Chargement…') : tr('{0} à faire', [todo]),
+            photo: Photos.rig,
+            dust: Dust.none,
+          ),
+          if (items == null && _error != null)
+            SliverToBoxAdapter(
+                child: EmptyState(icon: Icons.wifi_off_rounded, text: _error!, photo: Photos.platform, action: tr('Réessayer'), onAction: _load))
+          else if (items == null)
+            const SliverToBoxAdapter(child: SkeletonList())
+          else if (items.isEmpty)
+            SliverToBoxAdapter(child: EmptyState(icon: Icons.checklist_rounded, text: tr('Aucune inspection planifiée.')))
+          else
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 110),
+              sliver: SliverList.separated(
+                itemCount: items.length,
+                separatorBuilder: (_, __) => const SizedBox(height: 10),
+                itemBuilder: (_, n) => _InspectionCard(inspection: items[n], onTap: (from) => _open(items[n], from: from))
+                    .animate(delay: (50 * n.clamp(0, 8)).ms)
+                    .fadeIn(duration: 300.ms)
+                    .slideY(begin: 0.15, curve: Curves.easeOutCubic),
+              ),
+            ),
+        ]),
       ),
+    );
+  }
+}
+
+class _InspectionCard extends StatelessWidget {
+  const _InspectionCard({required this.inspection, required this.onTap});
+
+  final Inspection inspection;
+  final void Function(BuildContext from) onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final i = inspection;
+    final color = i.done
+        ? (i.nonConformities > 0 ? SafeLensColors.amber : SafeLensColors.teal)
+        : i.overdue
+            ? SafeLensColors.red
+            : SafeLensColors.violet;
+    return AppCard(
+      key: Key('inspection-${i.id}'),
+      onTap: () => onTap(context),
+      child: Row(children: [
+        SoftIcon(i.done ? Icons.fact_check_rounded : Icons.checklist_rounded, color: color, background: color.withValues(alpha: 0.12), size: 22),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(i.title, style: const TextStyle(fontWeight: FontWeight.w700)),
+            const SizedBox(height: 2),
+            Text([if (i.siteName != null) i.siteName!, tr('échéance {0}', [_day(i.dueDate)])].join(' · '),
+                style: const TextStyle(color: SafeLensColors.muted, fontSize: 12.5)),
+          ]),
+        ),
+        Text(
+          i.done ? '${i.score ?? '—'} %' : i.overdue ? tr('En retard') : tr('À faire'),
+          style: TextStyle(color: SafeLensColors.readable(color), fontWeight: FontWeight.w800),
+        ),
+      ]),
     );
   }
 }
@@ -262,12 +296,12 @@ class _InspectionFormScreenState extends State<InspectionFormScreen> {
         _note.text,
       );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(r.nonConformities == 0
-            ? tr('Inspection envoyée : tout est conforme')
-            : tr('Inspection envoyée : {0} incident(s) ouvert(s)', [r.nonConformities])),
-      ));
-      Navigator.pop(context, true);
+      await showSuccess(
+        context,
+        title: tr('Inspection envoyée'),
+        subtitle: r.nonConformities == 0 ? tr('Tout est conforme') : tr('{0} incident(s) ouvert(s)', [r.nonConformities]),
+      );
+      if (mounted) Navigator.pop(context, true);
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
     } finally {

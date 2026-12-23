@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../../core/i18n.dart';
 
+import '../../core/motion.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
 
@@ -29,21 +31,23 @@ class OnboardingPrefs {
 }
 
 class _Page {
-  const _Page(this.title, this.text, this.icon, this.color);
+  const _Page(this.title, this.text, this.icon, this.color, this.photo, this.dust);
 
   final String title;
   final String text;
   final IconData icon;
   final Color color;
+  final String photo;
+  final Dust dust;
 }
 
 List<_Page> get _pages => [
   _Page(tr('Inspectez.\nSignalez.\nProtégez.'), tr('Une photo, une note vocale : l’IA détecte les dangers et rédige le rapport pour vous.'),
-      Icons.auto_awesome, SafeLensColors.violet),
+      Icons.auto_awesome, SafeLensColors.violet, Photos.tallPumpjack, Dust.sand),
   _Page(tr('Parlez dans\nvotre langue.'), tr('Arabe, français ou anglais : la note est transcrite et le rapport est rédigé automatiquement.'),
-      Icons.translate_rounded, SafeLensColors.pink),
+      Icons.translate_rounded, SafeLensColors.pink, Photos.tallPlatform, Dust.embers),
   _Page(tr('Suivez chaque\naction.'), tr('Du signalement à la clôture, voyez où en est chaque incident, en temps réel.'),
-      Icons.verified_rounded, SafeLensColors.teal),
+      Icons.verified_rounded, SafeLensColors.teal, Photos.tallFlare, Dust.embers),
 ];
 
 /// Présentation de l'application, avant la première connexion.
@@ -77,88 +81,85 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   @override
   Widget build(BuildContext context) {
     final p = _pages[_page];
-    return Scaffold(
-      body: AnimatedContainer(
-        duration: const Duration(milliseconds: 500),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Color.lerp(Colors.white, p.color, 0.12)!, const Color(0xFFFFF4EE)],
+    final last = _page == _pages.length - 1;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        backgroundColor: SafeLensColors.ink,
+        body: Stack(fit: StackFit.expand, children: [
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 700),
+            child: PhotoBackdrop(
+              key: ValueKey(p.photo),
+              photo: p.photo,
+              dust: p.dust,
+              overlay: SafeLensGradients.photoTall,
+              parallax: false,
+            ),
           ),
-        ),
-        child: SafeArea(
-          child: Column(children: [
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton(onPressed: widget.onDone, child: Text(tr('Passer'))),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Stack(clipBehavior: Clip.none, children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(36),
-                  child: Image.asset('assets/images/onboarding_hero.jpg', fit: BoxFit.cover, height: 320, width: double.infinity),
-                )
-                    .animate()
-                    .fadeIn(duration: 600.ms)
-                    .scale(begin: const Offset(0.94, 0.94), curve: Curves.easeOutBack, duration: 700.ms),
-                Positioned(
-                  right: -6,
-                  bottom: -22,
-                  child: _FloatingCard(icon: p.icon, color: p.color)
-                      .animate(onPlay: (c) => c.repeat(reverse: true))
-                      .moveY(begin: 0, end: -8, duration: 1600.ms, curve: Curves.easeInOut),
-                ),
-              ]),
-            ),
-            const SizedBox(height: 36),
-            Expanded(
-              child: PageView.builder(
-                controller: _controller,
-                itemCount: _pages.length,
-                onPageChanged: (i) => setState(() => _page = i),
-                itemBuilder: (_, i) => Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 26),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(tr('SAFELENS · ETAP'),
-                        style: const TextStyle(color: SafeLensColors.orange, fontWeight: FontWeight.w800, fontSize: 11, letterSpacing: 1)),
-                    const SizedBox(height: 10),
-                    Text(_pages[i].title,
-                        style: const TextStyle(fontSize: 32, height: 1.2, fontWeight: FontWeight.w800, letterSpacing: -0.8)),
-                    const SizedBox(height: 12),
-                    Text(_pages[i].text, style: const TextStyle(fontSize: 15, height: 1.45, color: SafeLensColors.muted)),
-                  ]).animate(key: ValueKey(i)).fadeIn(duration: 400.ms).slideX(begin: 0.08, curve: Curves.easeOut),
+          SafeArea(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 10, 12, 0),
+                child: Row(children: [
+                  Expanded(
+                    child: Text(tr('SAFELENS · ETAP'),
+                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13, letterSpacing: 1)),
+                  ),
+                  TextButton(
+                    onPressed: widget.onDone,
+                    child: Text(tr('Passer'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+                  ),
+                ]),
+              ),
+              Expanded(
+                child: PageView.builder(
+                  controller: _controller,
+                  itemCount: _pages.length,
+                  onPageChanged: (i) => setState(() => _page = i),
+                  itemBuilder: (_, i) => Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 26),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.end, children: [
+                      _FloatingCard(icon: _pages[i].icon, color: _pages[i].color),
+                      const SizedBox(height: 22),
+                      Text(_pages[i].title,
+                          style: const TextStyle(
+                              color: Colors.white, fontSize: 36, height: 1.15, fontWeight: FontWeight.w800, letterSpacing: -0.8)),
+                      const SizedBox(height: 12),
+                      Text(_pages[i].text, style: const TextStyle(fontSize: 16, height: 1.45, color: Color(0xE6FFFFFF))),
+                      const SizedBox(height: 28),
+                    ].animate(interval: 90.ms).fadeIn(duration: 420.ms).slideY(begin: 0.18, curve: Curves.easeOutCubic)),
+                  ),
                 ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 0, 24, 20),
-              child: Column(children: [
-                Row(children: [
-                  for (var i = 0; i < _pages.length; i++)
-                    AnimatedContainer(
-                      duration: const Duration(milliseconds: 300),
-                      margin: const EdgeInsets.only(right: 6),
-                      width: i == _page ? 28 : 8,
-                      height: 8,
-                      decoration: BoxDecoration(
-                        color: i == _page ? SafeLensColors.orange : SafeLensColors.line,
-                        borderRadius: BorderRadius.circular(4),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 0, 24, 20),
+                child: Column(children: [
+                  Row(children: [
+                    for (var i = 0; i < _pages.length; i++)
+                      AnimatedContainer(
+                        duration: const Duration(milliseconds: 300),
+                        margin: const EdgeInsetsDirectional.only(end: 6),
+                        width: i == _page ? 28 : 8,
+                        height: 8,
+                        decoration: BoxDecoration(
+                          color: i == _page ? SafeLensColors.orange : Colors.white.withValues(alpha: 0.45),
+                          borderRadius: BorderRadius.circular(4),
+                        ),
                       ),
-                    ),
+                  ]),
+                  const SizedBox(height: 20),
+                  GradientButton(
+                    key: const Key('onboarding-next'),
+                    label: last ? tr('Commencer') : tr('Suivant'),
+                    icon: last ? Icons.arrow_forward_rounded : null,
+                    onPressed: _next,
+                  ),
                 ]),
-                const SizedBox(height: 20),
-                GradientButton(
-                  key: const Key('onboarding-next'),
-                  label: _page == _pages.length - 1 ? tr('Commencer') : tr('Suivant'),
-                  icon: _page == _pages.length - 1 ? Icons.arrow_forward_rounded : null,
-                  onPressed: _next,
-                ),
-              ]),
-            ),
-          ]),
-        ),
+              ),
+            ]),
+          ),
+        ]),
       ),
     );
   }

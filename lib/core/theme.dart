@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'motion.dart';
+
 /// Palette SafeLens (maquette Figma « SafeLens — Mobile redesign »).
 class SafeLensColors {
   // Marque
@@ -59,6 +61,29 @@ class SafeLensGradients {
     stops: [0, 0.55, 1],
   );
 
+  /// Voile posé sur les photos : sombre du côté du texte, couleurs de la marque à l'opposé.
+  static const photo = LinearGradient(
+    begin: AlignmentDirectional.topStart,
+    end: AlignmentDirectional.bottomEnd,
+    colors: [Color(0xD90E1636), Color(0x992A1A6B), Color(0x80C22A6A), Color(0x66FF6A2B)],
+    stops: [0, 0.42, 0.8, 1],
+  );
+
+  /// Variante violette (actions, inspections).
+  static const photoViolet = LinearGradient(
+    begin: AlignmentDirectional.topStart,
+    end: AlignmentDirectional.bottomEnd,
+    colors: [Color(0xD90E1636), Color(0xA63B1FA8), Color(0x806D4AFF)],
+  );
+
+  /// Photo plein écran avec le texte en bas.
+  static const photoTall = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [Color(0x800E1636), Color(0x140E1636), Color(0xB30E1636), Color(0xF20E1636)],
+    stops: [0, 0.3, 0.62, 1],
+  );
+
   /// Tout ce qui vient de l'IA.
   static const ai = LinearGradient(
     begin: Alignment.topLeft,
@@ -105,6 +130,11 @@ class SafeLensTheme {
         OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: c, width: w));
     return base.copyWith(
       textTheme: text,
+      pageTransitionsTheme: const PageTransitionsTheme(builders: {
+        TargetPlatform.android: SafeLensPageTransitions(),
+        TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+        TargetPlatform.windows: SafeLensPageTransitions(),
+      }),
       appBarTheme: const AppBarTheme(
         backgroundColor: Colors.transparent,
         surfaceTintColor: Colors.transparent,
