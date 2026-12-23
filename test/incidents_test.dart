@@ -46,6 +46,7 @@ class FakeApi extends ApiClient {
   List<String> aiStatuses = []; // statut renvoyé à chaque lecture après la demande IA
   bool aiRequested = false;
   bool aiFails = false;
+  int transcriptionBusy = 0; // fois où le serveur répond « transcription encore en cours »
   Map<String, dynamic>? accepted;
   Map<String, dynamic>? patched;
   int created = 0;
@@ -81,6 +82,10 @@ class FakeApi extends ApiClient {
     if (path.endsWith('/transitions')) status = (body as Map)['to'] as String;
     if (path.endsWith('/ai-draft')) {
       if (aiFails) throw ApiException('Service IA indisponible', statusCode: 503);
+      if (transcriptionBusy > 0) {
+        transcriptionBusy--;
+        throw ApiException('La transcription de la note vocale est encore en cours : réessayez', statusCode: 400);
+      }
       aiRequested = true;
     }
     if (path.endsWith('/ai-draft/accept')) accepted = Map<String, dynamic>.from(body as Map);
@@ -220,6 +225,15 @@ void main() {
     final d = draft();
     await repo.analyze(d, pollEvery: fast);
     expect(api.calls.where((c) => c.endsWith('/transcribe')), isNotEmpty);
+  });
+
+  test('a slow transcription is waited for instead of analysing the photos alone', () async {
+    final api = FakeApi()
+      ..aiStatuses = ['done']
+      ..transcriptionBusy = 2;
+    final i = await IncidentsRepository(api).analyze(draft(), pollEvery: fast);
+    expect(api.calls.where((c) => c == 'POST /incidents/i1/ai-draft').length, 3);
+    expect(i.aiDraft.isReady, isTrue);
   });
 
   test('when the AI is down, analyze returns and the form stays manual', () async {

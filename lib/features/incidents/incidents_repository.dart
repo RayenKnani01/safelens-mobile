@@ -202,7 +202,7 @@ class IncidentsRepository {
   Future<Incident> analyze(
     IncidentDraft d, {
     void Function(SubmitStep step)? onStep,
-    Duration transcriptWait = const Duration(seconds: 45),
+    Duration transcriptWait = const Duration(seconds: 150),
     Duration aiWait = const Duration(seconds: 150),
     Duration pollEvery = const Duration(seconds: 2),
   }) async {
@@ -213,16 +213,25 @@ class IncidentsRepository {
     if (d.audioPath != null) {
       onStep?.call(SubmitStep.transcribing);
       await _retryFailedTranscripts(incident.id);
+      // La première note après le démarrage du service IA peut prendre plus d'une minute (chargement de Whisper).
       await _waitForTranscript(incident.id, transcriptWait, pollEvery);
     }
     onStep?.call(SubmitStep.analyzing);
-    try {
-      await api.post('/incidents/${incident.id}/ai-draft', null);
-      incident = await _waitForAi(incident.id, aiWait, pollEvery);
-    } on ApiException {
-      incident = await get(incident.id); // IA indisponible : le formulaire reste manuel
+    final end = DateTime.now().add(transcriptWait);
+    while (true) {
+      try {
+        await api.post('/incidents/${incident.id}/ai-draft', null);
+        return await _waitForAi(incident.id, aiWait, pollEvery);
+      } on ApiException catch (e) {
+        // Transcription encore en cours côté serveur : on patiente au lieu d'analyser sans la note.
+        if (e.statusCode == 400 && e.message.contains('transcription') && DateTime.now().isBefore(end)) {
+          onStep?.call(SubmitStep.transcribing);
+          await Future<void>.delayed(pollEvery * 2);
+          continue;
+        }
+        return get(incident.id); // IA indisponible : le formulaire reste manuel
+      }
     }
-    return incident;
   }
 
   /// « Réessayer » après une panne du service IA : relance la transcription des notes en échec.
