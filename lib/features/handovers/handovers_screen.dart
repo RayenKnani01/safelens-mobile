@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 
 import '../../core/api_client.dart';
 import '../../core/i18n.dart';
+import '../../core/motion.dart';
+import '../../core/success.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
 import '../incidents/widgets/voice_recorder.dart';
@@ -101,6 +104,9 @@ class _HandoversScreenState extends State<HandoversScreen> {
       builder: (_) => _RecordSheet(repository: widget.repository),
     );
     if (sent == true) {
+      if (mounted) {
+        await showSuccess(context, title: tr('Passation envoyée'), subtitle: tr('L’IA prépare le résumé pour l’équipe suivante.'));
+      }
       _load();
       Future.delayed(const Duration(seconds: 20), () => mounted ? _load() : null); // résumé prêt
     }
@@ -119,7 +125,6 @@ class _HandoversScreenState extends State<HandoversScreen> {
   Widget build(BuildContext context) {
     final items = _items;
     return Scaffold(
-      appBar: AppBar(title: Text(tr('Passation de poste'))),
       floatingActionButton: FloatingActionButton.extended(
         key: const Key('record-handover'),
         onPressed: _record,
@@ -128,16 +133,36 @@ class _HandoversScreenState extends State<HandoversScreen> {
       ),
       body: RefreshIndicator(
         onRefresh: _load,
-        child: items == null
-            ? (_error != null ? ListView(children: [Padding(padding: const EdgeInsets.all(24), child: Text(_error!))]) : const Center(child: CircularProgressIndicator()))
-            : items.isEmpty
-                ? ListView(children: [Padding(padding: const EdgeInsets.all(32), child: Center(child: Text(tr('Aucune passation pour l’instant.'))))])
-                : ListView.separated(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 100),
-                    itemCount: items.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 10),
-                    itemBuilder: (_, n) => _HandoverCard(h: items[n], onAck: () => _ack(items[n])),
-                  ),
+        color: SafeLensColors.orange,
+        edgeOffset: 160,
+        child: CustomScrollView(slivers: [
+          PhotoAppBar(
+            title: tr('Passation de poste'),
+            subtitle: tr('Ce que l’équipe précédente vous laisse'),
+            photo: Photos.platform,
+            dust: Dust.embers,
+          ),
+          if (items == null && _error != null)
+            SliverToBoxAdapter(
+                child: EmptyState(icon: Icons.wifi_off_rounded, text: _error!, photo: Photos.platform, action: tr('Réessayer'), onAction: _load))
+          else if (items == null)
+            const SliverToBoxAdapter(child: SkeletonList(count: 3, height: 120))
+          else if (items.isEmpty)
+            SliverToBoxAdapter(
+                child: EmptyState(icon: Icons.record_voice_over_rounded, text: tr('Aucune passation pour l’instant.'), photo: Photos.platform))
+          else
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 110),
+              sliver: SliverList.separated(
+                itemCount: items.length,
+                separatorBuilder: (_, __) => const SizedBox(height: 10),
+                itemBuilder: (_, n) => _HandoverCard(h: items[n], onAck: () => _ack(items[n]))
+                    .animate(delay: (60 * n.clamp(0, 6)).ms)
+                    .fadeIn(duration: 300.ms)
+                    .slideY(begin: 0.12, curve: Curves.easeOutCubic),
+              ),
+            ),
+        ]),
       ),
     );
   }

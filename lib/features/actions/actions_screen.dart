@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../core/motion.dart';
+import '../../core/success.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
 import 'corrective_action.dart';
@@ -49,11 +51,9 @@ class ActionsScreenState extends State<ActionsScreen> {
     }
   }
 
-  Future<void> _open(CorrectiveAction a) async {
-    final changed = await Navigator.push<bool>(
-      context,
-      MaterialPageRoute(builder: (_) => ActionDetailScreen(repository: widget.repository, action: a, picker: widget.picker)),
-    );
+  Future<void> _open(BuildContext from, CorrectiveAction a) async {
+    final changed = await openFrom<bool>(
+        from, (_) => ActionDetailScreen(repository: widget.repository, action: a, picker: widget.picker));
     if (changed == true) reload();
   }
 
@@ -69,7 +69,10 @@ class ActionsScreenState extends State<ActionsScreen> {
           child: SizedBox(
             height: 170,
             child: GradientHeader(
-              gradient: SafeLensGradients.ai,
+              photo: Photos.flare,
+              dust: Dust.embers,
+              overlay: SafeLensGradients.photoViolet,
+              alignment: const Alignment(0.3, -0.6),
               child: SafeArea(
                 bottom: false,
                 child: Padding(
@@ -86,18 +89,18 @@ class ActionsScreenState extends State<ActionsScreen> {
           ),
         ),
         if (_error != null)
-          SliverToBoxAdapter(child: _Empty(icon: Icons.wifi_off_rounded, text: _error!, onRetry: reload))
+          SliverToBoxAdapter(child: EmptyState(icon: Icons.wifi_off_rounded, text: _error!, photo: Photos.platform, action: tr('Réessayer'), onAction: reload))
         else if (items == null)
-          const SliverToBoxAdapter(child: Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator())))
+          const SliverToBoxAdapter(child: SkeletonList())
         else if (items.isEmpty)
-          SliverToBoxAdapter(child: _Empty(icon: Icons.task_alt_rounded, text: tr('Aucune action ne vous est confiée.')))
+          SliverToBoxAdapter(child: EmptyState(icon: Icons.task_alt_rounded, text: tr('Aucune action ne vous est confiée.')))
         else
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 120),
             sliver: SliverList.separated(
               itemCount: items.length,
               separatorBuilder: (_, __) => const SizedBox(height: 12),
-              itemBuilder: (_, n) => _ActionCard(action: items[n], onTap: () => _open(items[n]))
+              itemBuilder: (_, n) => _ActionCard(action: items[n], onTap: (from) => _open(from, items[n]))
                   .animate(delay: (50 * n.clamp(0, 8)).ms)
                   .fadeIn(duration: 300.ms)
                   .slideY(begin: 0.15),
@@ -112,14 +115,14 @@ class _ActionCard extends StatelessWidget {
   const _ActionCard({required this.action, required this.onTap});
 
   final CorrectiveAction action;
-  final VoidCallback onTap;
+  final void Function(BuildContext from) onTap;
 
   @override
   Widget build(BuildContext context) {
     final a = action;
     return AppCard(
       key: Key('action-${a.id}'),
-      onTap: onTap,
+      onTap: () => onTap(context),
       child: Row(children: [
         Container(width: 5, height: 58, decoration: BoxDecoration(color: a.color, borderRadius: BorderRadius.circular(4))),
         const SizedBox(width: 12),
@@ -159,25 +162,6 @@ class _Pill extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
         decoration: BoxDecoration(color: color.withValues(alpha: 0.13), borderRadius: BorderRadius.circular(999)),
         child: Text(text, style: TextStyle(color: SafeLensColors.readable(color, on: Color.alphaBlend(color.withValues(alpha: 0.13), Colors.white)), fontSize: 11.5, fontWeight: FontWeight.w700)),
-      );
-}
-
-class _Empty extends StatelessWidget {
-  const _Empty({required this.icon, required this.text, this.onRetry});
-
-  final IconData icon;
-  final String text;
-  final VoidCallback? onRetry;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.all(40),
-        child: Column(children: [
-          Icon(icon, size: 48, color: SafeLensColors.muted),
-          const SizedBox(height: 12),
-          Text(text, textAlign: TextAlign.center, style: const TextStyle(color: SafeLensColors.muted)),
-          if (onRetry != null) TextButton(onPressed: onRetry, child: Text(tr('Réessayer'))),
-        ]),
       );
 }
 
@@ -221,8 +205,8 @@ class _ActionDetailScreenState extends State<ActionDetailScreen> {
     try {
       await widget.repository.complete(widget.action.id, photo, _note.text.trim());
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Action envoyée pour vérification'))));
-      Navigator.pop(context, true);
+      await showSuccess(context, title: tr('Action réalisée'), subtitle: tr('Action envoyée pour vérification'));
+      if (mounted) Navigator.pop(context, true);
     } catch (e) {
       if (mounted) setState(() => _error = '$e');
     } finally {

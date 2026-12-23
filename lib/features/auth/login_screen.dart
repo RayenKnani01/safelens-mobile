@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import '../../core/i18n.dart';
 
+import '../../core/motion.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
 import 'auth_controller.dart';
@@ -52,8 +53,11 @@ class _LoginScreenState extends State<LoginScreen> {
       body: SingleChildScrollView(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           SizedBox(
-            height: 340,
+            height: 360,
             child: GradientHeader(
+              photo: Photos.platform,
+              dust: Dust.embers,
+              alignment: const Alignment(0.2, -0.2),
               radius: 40,
               child: SafeArea(
                 child: Padding(
@@ -81,7 +85,7 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
           ),
           Transform.translate(
-            offset: const Offset(0, -70),
+            offset: const Offset(0, -80),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: AppCard(
@@ -143,7 +147,7 @@ class _LoginScreenState extends State<LoginScreen> {
             ).animate().fadeIn(delay: 200.ms, duration: 500.ms).slideY(begin: 0.15, curve: Curves.easeOutCubic),
           ),
           Transform.translate(
-            offset: const Offset(0, -50),
+            offset: const Offset(0, -60),
             child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               const Icon(Icons.lock_rounded, size: 15, color: SafeLensColors.muted),
               const SizedBox(width: 6),

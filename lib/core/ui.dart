@@ -1,7 +1,10 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 
+import 'motion.dart';
 import 'theme.dart';
 
 /// Réduit légèrement l'élément pendant l'appui : retour tactile fluide.
@@ -66,7 +69,12 @@ class GradientButton extends StatelessWidget {
       enabled: enabled,
       label: label,
       child: Pressable(
-        onTap: enabled ? onPressed : null,
+        onTap: enabled
+            ? () {
+                HapticFeedback.lightImpact();
+                onPressed!();
+              }
+            : null,
         child: AnimatedOpacity(
           opacity: onPressed == null && !busy ? 0.5 : 1,
           duration: const Duration(milliseconds: 200),
@@ -146,20 +154,43 @@ class SoftIcon extends StatelessWidget {
       );
 }
 
-/// En-tête en dégradé avec bulles qui flottent lentement.
+/// En-tête d'écran : photo de site animée ([photo]), ou dégradé avec bulles.
 class GradientHeader extends StatefulWidget {
-  const GradientHeader({super.key, required this.child, this.radius = 36, this.gradient = SafeLensGradients.hero});
+  const GradientHeader({
+    super.key,
+    required this.child,
+    this.radius = 36,
+    this.gradient = SafeLensGradients.hero,
+    this.photo,
+    this.dust = Dust.sand,
+    this.overlay = SafeLensGradients.photo,
+    this.alignment = Alignment.center,
+  });
 
   final Widget child;
   final double radius;
   final Gradient gradient;
+  final String? photo;
+  final Dust dust;
+  final Gradient overlay;
+  final Alignment alignment;
 
   @override
   State<GradientHeader> createState() => _GradientHeaderState();
 }
 
 class _GradientHeaderState extends State<GradientHeader> with SingleTickerProviderStateMixin {
-  late final _c = AnimationController(vsync: this, duration: const Duration(seconds: 9))..repeat();
+  late final _c = AnimationController(vsync: this, duration: const Duration(seconds: 9));
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (widget.photo == null && Motion.ambient(context)) {
+      if (!_c.isAnimating) _c.repeat();
+    } else {
+      _c.stop();
+    }
+  }
 
   @override
   void dispose() {
@@ -169,19 +200,25 @@ class _GradientHeaderState extends State<GradientHeader> with SingleTickerProvid
 
   @override
   Widget build(BuildContext context) {
-    return ClipRRect(
+    // Icônes claires dans la barre d'état tant que l'en-tête est dessous ; sombres une fois qu'il a défilé.
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: ClipRRect(
       borderRadius: BorderRadius.vertical(bottom: Radius.circular(widget.radius)),
       child: DecoratedBox(
         decoration: BoxDecoration(gradient: widget.gradient),
         child: Stack(children: [
           Positioned.fill(
-            child: AnimatedBuilder(
-              animation: _c,
-              builder: (_, __) => CustomPaint(painter: _Bubbles(_c.value)),
-            ),
+            child: widget.photo != null
+                ? PhotoBackdrop(photo: widget.photo!, dust: widget.dust, overlay: widget.overlay, alignment: widget.alignment)
+                : AnimatedBuilder(
+                    animation: _c,
+                    builder: (_, __) => CustomPaint(painter: _Bubbles(_c.value)),
+                  ),
           ),
           widget.child,
         ]),
+      ),
       ),
     );
   }
@@ -223,4 +260,139 @@ class SectionTitle extends StatelessWidget {
             child: Text(action!, style: const TextStyle(color: SafeLensColors.orange, fontWeight: FontWeight.w700, fontSize: 13)),
           ),
       ]);
+}
+
+/// Barre d'écran repliable sur une photo de site : grand titre, puis barre simple au défilement.
+class PhotoAppBar extends StatelessWidget {
+  const PhotoAppBar({super.key, required this.title, this.subtitle, required this.photo, this.dust = Dust.sand, this.alignment = Alignment.center});
+
+  final String title;
+  final String? subtitle;
+  final String photo;
+  final Dust dust;
+  final Alignment alignment;
+
+  @override
+  Widget build(BuildContext context) => SliverAppBar(
+        pinned: true,
+        expandedHeight: 176,
+        backgroundColor: SafeLensColors.ink,
+        foregroundColor: Colors.white,
+        systemOverlayStyle: SystemUiOverlayStyle.light,
+        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(bottom: Radius.circular(28))),
+        flexibleSpace: LayoutBuilder(builder: (context, c) {
+          final top = MediaQuery.paddingOf(context).top;
+          final open = ((c.maxHeight - top - kToolbarHeight) / (176 - kToolbarHeight)).clamp(0.0, 1.0);
+          return ClipRRect(
+            borderRadius: const BorderRadius.vertical(bottom: Radius.circular(28)),
+            child: Stack(fit: StackFit.expand, children: [
+            PhotoBackdrop(photo: photo, dust: dust, overlay: SafeLensGradients.photoViolet, alignment: alignment, parallax: false),
+            PositionedDirectional(
+              start: 20 + 36 * (1 - open),
+              end: 20,
+              bottom: 14 + 6 * open,
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                Text(title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: Colors.white, fontSize: 18 + 8 * open, fontWeight: FontWeight.w800)),
+                if (subtitle != null && open > 0.35)
+                  Opacity(
+                    opacity: ((open - 0.35) / 0.65).clamp(0.0, 1.0),
+                    child: Text(subtitle!,
+                        maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xF2FFFFFF), fontSize: 14)),
+                  ),
+              ]),
+            ),
+          ]));
+        }),
+      );
+}
+
+/// Cartes fantômes pendant le chargement d'une liste.
+class SkeletonList extends StatelessWidget {
+  const SkeletonList({super.key, this.count = 4, this.height = 84});
+
+  final int count;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget bar(double w, [double h = 11]) =>
+        Container(width: w, height: h, decoration: BoxDecoration(color: SafeLensColors.line, borderRadius: BorderRadius.circular(6)));
+    final list = Column(children: [
+      for (var i = 0; i < count; i++)
+        Container(
+          height: height,
+          margin: const EdgeInsets.only(bottom: 12),
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(color: SafeLensColors.card, borderRadius: BorderRadius.circular(22), boxShadow: SafeLensShadows.card),
+          child: Row(children: [
+            Container(
+                width: height - 28,
+                height: height - 28,
+                decoration: BoxDecoration(color: SafeLensColors.line, borderRadius: BorderRadius.circular(16))),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                bar(i.isEven ? 170 : 140, 13),
+                const SizedBox(height: 10),
+                bar(i.isEven ? 100 : 120),
+              ]),
+            ),
+          ]),
+        ),
+    ]);
+    final padded = Padding(key: const Key('skeleton'), padding: const EdgeInsets.fromLTRB(16, 16, 16, 0), child: list);
+    if (!Motion.loops(context)) return padded;
+    return padded.animate(onPlay: (c) => c.repeat()).shimmer(duration: 1300.ms, color: Colors.white70);
+  }
+}
+
+/// Liste vide ou erreur : une photo ronde, une icône qui flotte et une phrase.
+class EmptyState extends StatelessWidget {
+  const EmptyState({super.key, required this.icon, required this.text, this.photo = Photos.dunes, this.action, this.onAction});
+
+  final IconData icon;
+  final String text;
+  final String photo;
+  final String? action;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final badge = Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle, boxShadow: SafeLensShadows.card),
+      child: Icon(icon, size: 26, color: SafeLensColors.readable(SafeLensColors.orange)),
+    );
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(32, 28, 32, 28),
+      child: Column(children: [
+        SizedBox(
+          width: 150,
+          height: 142,
+          child: Stack(alignment: Alignment.topCenter, children: [
+            ClipOval(
+              child: SizedBox(
+                width: 128,
+                height: 128,
+                child: PhotoBackdrop(photo: photo, parallax: false, overlay: const LinearGradient(colors: [Color(0x330E1636), Color(0x336D4AFF)])),
+              ),
+            ),
+            PositionedDirectional(
+              end: 4,
+              bottom: 0,
+              child: Motion.ambient(context)
+                  ? badge.animate(onPlay: (c) => c.repeat(reverse: true)).moveY(begin: 0, end: -6, duration: 1500.ms, curve: Curves.easeInOut)
+                  : badge,
+            ),
+          ]),
+        ).animate().scale(begin: const Offset(0.85, 0.85), duration: 450.ms, curve: Curves.easeOutBack).fadeIn(),
+        const SizedBox(height: 14),
+        Text(text, textAlign: TextAlign.center, style: const TextStyle(color: SafeLensColors.muted, height: 1.45)),
+        if (action != null) TextButton(onPressed: onAction, child: Text(action!)),
+      ]),
+    );
+  }
 }

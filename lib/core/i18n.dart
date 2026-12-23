@@ -337,4 +337,17 @@ const Map<String, (String, String)> _table = {
   'Qu’avez-vous constaté ?': ('ماذا لاحظت؟', 'What did you see?'),
   'Remarque générale (facultatif)': ('ملاحظة عامة (اختياري)', 'General remark (optional)'),
   'Envoyer l’inspection': ('إرسال التفتيش', 'Send inspection'),
+  // Refonte visuelle
+  'Note vocale transcrite': ('تفريغ الملاحظة الصوتية', 'Voice note transcribed'),
+  'Incident clôturé': ('أُغلق الحادث', 'Incident closed'),
+  'preuve photo à l’appui': ('مع صورة إثبات', 'with photo evidence'),
+  'Ce que l’équipe précédente vous laisse': ('ما تركه لكم الفريق السابق', 'What the previous shift leaves you'),
+  '{0} à faire': ('{0} للإنجاز', '{0} to do'),
+  'Passation envoyée': ('أُرسل التسليم', 'Handover sent'),
+  'L’IA prépare le résumé pour l’équipe suivante.': ('يُعدّ الذكاء الاصطناعي الملخص للفريق التالي.', 'The AI is preparing the summary for the next shift.'),
+  'Inspection envoyée': ('أُرسل التفتيش', 'Inspection sent'),
+  'Tout est conforme': ('كل شيء مطابق', 'All compliant'),
+  '{0} incident(s) ouvert(s)': ('فُتح {0} حادث', '{0} incident(s) opened'),
+  'Rapport envoyé': ('أُرسل التقرير', 'Report sent'),
+  'Enregistré sur le téléphone': ('حُفظ على الهاتف', 'Saved on the phone'),
 };

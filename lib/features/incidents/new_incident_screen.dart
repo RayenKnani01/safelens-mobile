@@ -3,11 +3,13 @@ import 'dart:io';
 import '../../core/i18n.dart';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../core/success.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
 import '../sites/site.dart';
@@ -17,6 +19,7 @@ import 'incidents_repository.dart';
 import 'outbox.dart';
 import '../detection/on_device_detector.dart';
 import '../detection/detection_view.dart';
+import '../detection/scan_effect.dart';
 import 'widgets/ai_panel.dart';
 import 'widgets/voice_recorder.dart';
 
@@ -476,8 +479,8 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
       final aiFields = ['title', 'description', 'type', 'severity', 'place', 'site'].where(_isAi).toList();
       final incident = await widget.repository.send(_draft, aiFields: aiFields, onStep: step, pollEvery: widget.pollEvery);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('{0} envoyé au superviseur', [incident.reference]))));
-      Navigator.pop(context, incident);
+      await showSuccess(context, title: tr('Rapport envoyé'), subtitle: tr('{0} envoyé au superviseur', [incident.reference]));
+      if (mounted) Navigator.pop(context, incident);
     } catch (e) {
       final outbox = widget.outbox;
       if (outbox != null && isNetworkError(e)) {
@@ -485,10 +488,13 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
         final aiFields = ['title', 'description', 'type', 'severity', 'place', 'site'].where(_isAi).toList();
         await outbox.add(_draft, aiFields: aiFields);
         if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(tr('Pas de réseau : rapport enregistré sur le téléphone, envoi automatique au retour de la connexion.')),
-        ));
-        Navigator.pop(context);
+        await showSuccess(
+          context,
+          offline: true,
+          title: tr('Enregistré sur le téléphone'),
+          subtitle: tr('Pas de réseau : rapport enregistré sur le téléphone, envoi automatique au retour de la connexion.'),
+        );
+        if (mounted) Navigator.pop(context);
         return;
       }
       if (mounted) setState(() => _error = '$e\nVos données sont conservées : appuyez à nouveau sur Envoyer.');
@@ -567,6 +573,8 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
               AiPanel(
                 key: const Key('ai-panel'),
                 hasMedia: _draft.hasMedia,
+                photo: _draft.photoPaths.firstOrNull,
+                deviceResult: _device[_draft.photoPaths.firstOrNull],
                 analyzing: _analyzing,
                 step: _aiStep,
                 error: _aiError,
@@ -579,11 +587,16 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
               _section(tr('Site'), Icons.map_rounded, SafeLensColors.teal),
               _ToComplete(
                 on: _mustComplete('site'),
-                child: _SiteField(
-                  site: _site,
-                  suggested: _siteSuggested,
-                  fromAi: _isAi('site'),
-                  onTap: _busy ? null : _pickSite,
+                child: AiReveal(
+                  on: _isAi('site'),
+                  value: _ai['site'],
+                  radius: 22,
+                  child: _SiteField(
+                    site: _site,
+                    suggested: _siteSuggested,
+                    fromAi: _isAi('site'),
+                    onTap: _busy ? null : _pickSite,
+                  ),
                 ),
               ),
               const SizedBox(height: 22),
@@ -591,8 +604,10 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
               AppCard(
                 padding: const EdgeInsets.fromLTRB(14, 16, 14, 16),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  _AiGlow(
+                  AiReveal(
+                    order: 1,
                     on: _isAi('title'),
+                    value: _ai['title'],
                     child: TextFormField(
                       key: const Key('title'),
                       controller: _title,
@@ -610,8 +625,10 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
                   const SizedBox(height: 6),
                   _ToComplete(
                     on: _mustComplete('type'),
-                    child: _AiGlow(
+                    child: AiReveal(
+                    order: 2,
                     on: _isAi('type'),
+                    value: _ai['type'],
                     child: DropdownButtonFormField<IncidentType>(
                       key: ValueKey('type-$_type'),
                       initialValue: _type,
@@ -646,20 +663,27 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
                   const SizedBox(height: 10),
                   _ToComplete(
                     on: _mustComplete('severity'),
-                    child: _SeverityPicker(
-                      key: const Key('severity'),
-                      value: _severity ?? Severity.medium,
-                      onChanged: (s) => setState(() {
-                        _severity = s;
-                        _touched.add('severity');
-                      }),
+                    child: AiReveal(
+                      order: 3,
+                      on: _isAi('severity'),
+                      value: _ai['severity'],
+                      child: _SeverityPicker(
+                        key: const Key('severity'),
+                        value: _severity ?? Severity.medium,
+                        onChanged: (s) => setState(() {
+                          _severity = s;
+                          _touched.add('severity');
+                        }),
+                      ),
                     ),
                   ),
                   const SizedBox(height: 18),
                   _ToComplete(
                     on: _mustComplete('place'),
-                    child: _AiGlow(
+                    child: AiReveal(
+                      order: 4,
                       on: _isAi('place'),
+                      value: _ai['place'],
                       child: TextFormField(
                         key: const Key('place'),
                         controller: _place,
@@ -676,8 +700,10 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
                   const SizedBox(height: 14),
                   _ToComplete(
                     on: _mustComplete('description'),
-                    child: _AiGlow(
+                    child: AiReveal(
+                    order: 5,
                     on: _isAi('description'),
+                    value: _ai['description'],
                     child: TextFormField(
                       key: const Key('description'),
                       controller: _description,
@@ -836,25 +862,6 @@ class _ToComplete extends StatelessWidget {
       );
 }
 
-/// Halo violet autour d'un champ rempli par l'IA.
-class _AiGlow extends StatelessWidget {
-  const _AiGlow({required this.on, required this.child});
-
-  final bool on;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => AnimatedContainer(
-        duration: const Duration(milliseconds: 450),
-        curve: Curves.easeOut,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
-          boxShadow: on ? [BoxShadow(color: SafeLensColors.violet.withValues(alpha: 0.22), blurRadius: 18, spreadRadius: -2)] : const [],
-        ),
-        child: child,
-      );
-}
-
 /// Choix de la gravité : quatre pastilles colorées.
 class _SeverityPicker extends StatelessWidget {
   const _SeverityPicker({super.key, required this.value, required this.onChanged});
@@ -867,7 +874,10 @@ class _SeverityPicker extends StatelessWidget {
         for (final s in Severity.values) ...[
           Expanded(
             child: Pressable(
-              onTap: () => onChanged(s),
+              onTap: () {
+                HapticFeedback.selectionClick();
+                onChanged(s);
+              },
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 250),
                 curve: Curves.easeOut,

@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'core/i18n.dart';
 import 'core/api_client.dart';
+import 'core/motion.dart';
 import 'core/theme.dart';
 import 'core/token_storage.dart';
 import 'features/auth/auth_controller.dart';
@@ -48,7 +50,7 @@ class SafeLensApp extends StatelessWidget {
         // Mode gants : textes 15 % plus grands (les zones tactiles grandissent avec le thème).
         builder: (context, child) => MediaQuery(
           data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(settings.gloves ? 1.15 : 1)),
-          child: child!,
+          child: AnnotatedRegion<SystemUiOverlayStyle>(value: SystemUiOverlayStyle.dark, child: child!),
         ),
         home: ListenableBuilder(
           key: ValueKey(settings.lang), // la langue change : tous les écrans se reconstruisent
@@ -100,14 +102,36 @@ class _SignedOutState extends State<_SignedOut> {
       );
 }
 
-class _Splash extends StatelessWidget {
+class _Splash extends StatefulWidget {
   const _Splash();
 
   @override
-  Widget build(BuildContext context) => const Scaffold(
+  State<_Splash> createState() => _SplashState();
+}
+
+class _SplashState extends State<_Splash> {
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Les photos des premiers écrans sont prêtes avant de les afficher.
+    for (final p in const [Photos.platform, Photos.pumpjack, Photos.tallPumpjack]) {
+      precacheImage(AssetImage(p), context, onError: (_, __) {});
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
         body: DecoratedBox(
-          decoration: BoxDecoration(gradient: SafeLensGradients.hero),
-          child: Center(child: Icon(Icons.verified_user_rounded, color: Colors.white, size: 72)),
+          decoration: const BoxDecoration(gradient: SafeLensGradients.hero),
+          child: Center(
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(begin: 0.7, end: 1),
+              duration: const Duration(milliseconds: 700),
+              curve: Curves.easeOutBack,
+              builder: (_, v, child) => Transform.scale(scale: v, child: child),
+              child: const Icon(Icons.verified_user_rounded, color: Colors.white, size: 72),
+            ),
+          ),
         ),
       );
 }
