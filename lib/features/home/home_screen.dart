@@ -96,7 +96,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       } catch (e) {
         if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
       }
-    } else if (n.kind == 'inspection_assigned' && n.targetId != null) {
+    } else if ((n.kind == 'inspection_assigned' || n.kind == 'inspection_reminder' || n.kind == 'inspection_overdue') && n.targetId != null) {
       final repo = InspectionsRepository(widget.repository.api);
       try {
         final i = await repo.get(n.targetId!);

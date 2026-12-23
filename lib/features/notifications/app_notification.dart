@@ -51,6 +51,8 @@ class AppNotification {
         'action_escalated' => Icons.priority_high_rounded,
         'inspection_assigned' => Icons.checklist_rounded,
         'inspection_done' => Icons.fact_check_rounded,
+        'inspection_reminder' => Icons.alarm_rounded,
+        'inspection_overdue' => Icons.running_with_errors_rounded,
         'handover_posted' => Icons.record_voice_over_rounded,
         'monthly_report' => Icons.insights_rounded,
         _ => Icons.notifications_none_rounded,
@@ -62,6 +64,8 @@ class AppNotification {
         'incident_approved' || 'incident_closed' || 'action_verified' => SafeLensColors.teal,
         'action_assigned' || 'inspection_assigned' || 'handover_posted' => SafeLensColors.violet,
         'inspection_done' => SafeLensColors.teal,
+        'inspection_overdue' => SafeLensColors.red,
+        'inspection_reminder' => SafeLensColors.amber,
         _ => SafeLensColors.orange,
       };
 }
