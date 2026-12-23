@@ -393,7 +393,7 @@ const Map<String, (String, String)> _table = {
   'Nom complet': ('الاسم الكامل', 'Full name'),
   'Saisissez votre nom complet': ('أدخل اسمك الكامل', 'Enter your full name'),
   'Votre fonction': ('وظيفتك', 'Your role'),
-  'Message pour l’administrateur (facultatif)': ('رسالة إلى المسؤول (اختياري)', 'Message for the administrator (optional)'),
+  'Message (facultatif)': ('رسالة (اختياري)', 'Message (optional)'),
   'Adresses acceptées : {0}': ('العناوين المقبولة: {0}', 'Accepted addresses: {0}'),
   'Recevoir le code': ('استلام الرمز', 'Get the code'),
   'Vérifiez votre adresse': ('تحقق من عنوانك', 'Check your address'),

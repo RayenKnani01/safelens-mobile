@@ -126,7 +126,7 @@ class _RegisterScreenState extends State<RegisterScreen> with FormRunner {
             controller: _note,
             maxLength: 300,
             maxLines: 2,
-            decoration: InputDecoration(labelText: tr('Message pour l’administrateur (facultatif)'), counterText: ''),
+            decoration: InputDecoration(labelText: tr('Message (facultatif)'), counterText: ''),
           ),
         ]),
       ),
