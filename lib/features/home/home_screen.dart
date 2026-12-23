@@ -7,6 +7,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import '../../core/motion.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
+import '../auth/account_screen.dart';
 import '../auth/auth_controller.dart';
 import '../auth/user.dart';
 import '../incidents/incident.dart';
@@ -766,7 +767,23 @@ class _Profile extends StatelessWidget {
             ]),
           ),
           const SizedBox(height: 12),
-          const SettingsCards(),
+          AppCard(
+            key: const Key('account'),
+            onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => AccountScreen(auth: auth))),
+            child: Row(children: [
+              const SoftIcon(Icons.manage_accounts_outlined, color: SafeLensColors.orange, background: SafeLensColors.softOrange),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(tr('Mon compte'), style: const TextStyle(fontWeight: FontWeight.w700)),
+                  Text(tr('Nom, mot de passe, appareils connectés'), style: const TextStyle(color: SafeLensColors.muted, fontSize: 13)),
+                ]),
+              ),
+              const Icon(Icons.chevron_right_rounded, color: SafeLensColors.muted),
+            ]),
+          ),
+          const SizedBox(height: 12),
+          SettingsCards(onLanguage: (l) => auth.account.setLanguage(l.name).catchError((_) {})),
           const SizedBox(height: 12),
           AppCard(
             onTap: () async {

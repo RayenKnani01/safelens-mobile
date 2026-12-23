@@ -14,9 +14,12 @@ import 'package:safelens_mobile/core/token_storage.dart';
 import 'package:safelens_mobile/core/ui.dart';
 import 'package:safelens_mobile/features/actions/actions_screen.dart';
 import 'package:safelens_mobile/features/actions/corrective_action.dart';
+import 'package:safelens_mobile/features/auth/account_screen.dart';
 import 'package:safelens_mobile/features/auth/auth_controller.dart';
+import 'package:safelens_mobile/features/auth/forgot_screen.dart';
 import 'package:safelens_mobile/features/auth/login_screen.dart';
 import 'package:safelens_mobile/features/auth/onboarding_screen.dart';
+import 'package:safelens_mobile/features/auth/register_screen.dart';
 import 'package:safelens_mobile/features/auth/user.dart';
 import 'package:safelens_mobile/features/detection/on_device_detector.dart';
 import 'package:safelens_mobile/features/handovers/handovers_screen.dart';
@@ -28,6 +31,7 @@ import 'package:safelens_mobile/features/inspections/inspections_screen.dart';
 import 'package:safelens_mobile/features/notifications/app_notification.dart';
 import 'package:safelens_mobile/features/notifications/notifications_screen.dart';
 
+import 'accounts_test.dart' show FakeApi, goodCode, meJson;
 import 'extensions_test.dart' show FakeHandovers, FakeInspections;
 import 'incidents_test.dart' show incidentJson;
 import 'outbox_actions_test.dart' show FakeActions, actionJson;
@@ -194,6 +198,44 @@ void main() {
       });
       await t.pumpAndSettle();
     }
+    // Comptes
+    Future<void> tick([int n = 14]) async {
+      for (var k = 0; k < n; k++) {
+        await t.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    AuthController signedIn() => AuthController(FakeApi())..user = User.fromJson(meJson);
+    await shoot(t, '14-code', LoginScreen(key: UniqueKey(), auth: AuthController(FakeApi())), before: () async {
+      await t.enterText(find.byKey(const Key('email')), 'sami@etap.com.tn');
+      await t.enterText(find.byKey(const Key('password')), 'Sami2026');
+      await t.tap(find.byKey(const Key('submit')));
+      await tick();
+      await t.enterText(find.byKey(const Key('code')), '1234');
+      await tick(3);
+    });
+    await shoot(t, '15-demande', RegisterScreen(key: UniqueKey(), account: signedIn().account));
+    await shoot(t, '16-oublie', ForgotScreen(key: UniqueKey(), account: signedIn().account, email: 'sami@etap.com.tn'), before: () async {
+      await t.tap(find.byKey(const Key('submit')));
+      await tick();
+    });
+    await shoot(t, '17-compte', AccountScreen(key: UniqueKey(), auth: signedIn()));
+    await shoot(t, '18-application', TotpScreen(key: UniqueKey(), auth: signedIn()), before: () async {
+      await t.enterText(find.byKey(const Key('current')), 'Sami2026');
+      await t.tap(find.byKey(const Key('submit')));
+      await tick();
+    });
+    await shoot(t, '19-secours', TotpScreen(key: UniqueKey(), auth: signedIn()), before: () async {
+      await t.enterText(find.byKey(const Key('current')), 'Sami2026');
+      await t.tap(find.byKey(const Key('submit')));
+      await tick();
+      await t.enterText(find.byKey(const Key('code')), goodCode);
+      await tick();
+    });
+    AppSettings.instance.setLang(AppLang.ar).ignore();
+    await shoot(t, '20-demande-ar', Directionality(textDirection: TextDirection.rtl, child: RegisterScreen(key: UniqueKey(), account: signedIn().account)));
+    AppSettings.instance.reset();
+    await t.pumpWidget(const SizedBox());
     debugDisableShadows = true;
   });
 }
