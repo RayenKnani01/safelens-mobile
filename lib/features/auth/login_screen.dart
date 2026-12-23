@@ -53,7 +53,8 @@ class _LoginScreenState extends State<LoginScreen> with FormRunner {
       final c = await widget.auth.login(_email.text.trim(), _password.text);
       if (c == null || !mounted) return;
       _code.clear();
-      (_challenge, _recovery) = (c, false);
+      _challenge = c;
+      _recovery = false;
     });
   }
 
@@ -120,14 +121,15 @@ class _LoginScreenState extends State<LoginScreen> with FormRunner {
           TextButton(
             key: const Key('recovery'),
             onPressed: () => setState(() {
-              (_recovery, error) = (!_recovery, null);
+              _recovery = !_recovery;
+              error = null;
               _code.clear();
             }),
             child: Text(tr(_recovery ? 'Utiliser l’application d’authentification' : 'Téléphone perdu ? Utiliser un code de secours')),
           )
         else
           ResendCode(onResend: () => widget.auth.account.resend(c.id)),
-        TextButton(onPressed: () => setState(() => (_challenge, error) = (null, null)), child: Text(tr('Retour à la connexion'))),
+        TextButton(onPressed: () => setState(() => _challenge = error = null), child: Text(tr('Retour à la connexion'))),
       ]);
 
   @override

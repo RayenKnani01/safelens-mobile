@@ -79,7 +79,7 @@ class _ForgotScreenState extends State<ForgotScreen> with FormRunner {
                 GradientButton(key: const Key('submit'), label: tr('Changer le mot de passe'), busy: busy, onPressed: _reset),
                 const SizedBox(height: 14),
                 ResendCode(onResend: () => widget.account.resend(c.id)),
-                TextButton(onPressed: () => setState(() => (_challenge, error) = (null, null)), child: Text(tr('Changer d’adresse'))),
+                TextButton(onPressed: () => setState(() => _challenge = error = null), child: Text(tr('Changer d’adresse'))),
               ],
             ),
     );

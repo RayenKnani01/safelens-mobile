@@ -53,7 +53,10 @@ class _AccountScreenState extends State<AccountScreen> {
   Future<void> _load() async {
     try {
       final s = await widget.auth.account.sessions();
-      if (mounted) setState(() => (_sessions, _error) = (s, null));
+      if (mounted) setState(() {
+          _sessions = s;
+          _error = null;
+        });
     } catch (e) {
       if (mounted) setState(() => _error = e.toString());
     }

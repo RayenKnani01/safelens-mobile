@@ -33,7 +33,10 @@ class _RegisterScreenState extends State<RegisterScreen> with FormRunner {
   void initState() {
     super.initState();
     widget.account.options().then((o) {
-      if (mounted) setState(() => (_open, _domains) = (o.signup, o.domains));
+      if (mounted) setState(() {
+          _open = o.signup;
+          _domains = o.domains;
+        });
     }).catchError((_) {});
   }
 
@@ -79,7 +82,7 @@ class _RegisterScreenState extends State<RegisterScreen> with FormRunner {
           GradientButton(label: tr(busy ? 'Vérification…' : 'Valider'), busy: busy, onPressed: () => _confirm(_code.text)),
           const SizedBox(height: 14),
           ResendCode(onResend: () => widget.account.resend(c.id)),
-          TextButton(onPressed: () => setState(() => (_challenge, error) = (null, null)), child: Text(tr('Corriger mes informations'))),
+          TextButton(onPressed: () => setState(() => _challenge = error = null), child: Text(tr('Corriger mes informations'))),
         ],
       );
     }
