@@ -116,7 +116,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   /// Le formulaire s'ouvre depuis l'élément touché : bouton « + » ou carte violette.
   Future<void> _newReport(BuildContext from, {double radius = 26}) async {
-    await openFrom<void>(from, (_) => NewIncidentScreen(repository: widget.repository, outbox: _outbox), radius: radius);
+    await openFrom<void>(from, (_) => NewIncidentScreen(repository: widget.repository, outbox: _outbox, mySites: widget.auth.user?.siteIds ?? const {}), radius: radius);
     _dashboard.currentState?.reload();
   }
 

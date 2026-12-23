@@ -87,6 +87,15 @@ class Site {
   }
 }
 
+/// Site à proposer à l'inspecteur : à moins de 30 km, un de ses sites d'abord ; sinon son seul site, s'il n'en a qu'un.
+/// [sites] est trié du plus proche au plus loin.
+Site? siteToSuggest(List<Site> sites, Set<String> mine) {
+  final near = sites.where((s) => (s.distanceKm ?? double.infinity) <= 30);
+  return near.where((s) => mine.contains(s.id)).firstOrNull ??
+      near.firstOrNull ??
+      (mine.length == 1 ? sites.where((s) => mine.contains(s.id)).firstOrNull : null);
+}
+
 class SitesRepository {
   SitesRepository(this.api);
 
