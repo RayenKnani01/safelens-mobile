@@ -2,12 +2,21 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:safelens_mobile/core/api_client.dart';
 import 'package:safelens_mobile/core/motion.dart';
 import 'package:safelens_mobile/core/success.dart';
 import 'package:safelens_mobile/core/theme.dart';
+import 'package:safelens_mobile/core/token_storage.dart';
 import 'package:safelens_mobile/core/ui.dart';
+import 'package:safelens_mobile/features/auth/auth_controller.dart';
 import 'package:safelens_mobile/features/auth/onboarding_screen.dart';
+import 'package:safelens_mobile/features/auth/user.dart';
 import 'package:safelens_mobile/features/detection/scan_effect.dart';
+import 'package:safelens_mobile/features/home/home_screen.dart';
+import 'package:safelens_mobile/features/incidents/incident.dart';
+import 'package:safelens_mobile/features/incidents/incidents_repository.dart';
+
+import 'incidents_test.dart' show incidentJson;
 
 Widget app(Widget home, {bool reduced = false}) => MaterialApp(
       theme: SafeLensTheme.light,
@@ -108,4 +117,36 @@ void main() {
     await t.pumpAndSettle();
     expect(done, isTrue);
   });
+
+  testWidgets('the three counters of the home screen share the full width', (t) async {
+    t.view
+      ..physicalSize = const Size(412, 892)
+      ..devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    final auth = AuthController(_Api())..user = User.fromJson({'id': 'u', 'fullName': 'Sami', 'email': 's@t.tn', 'role': 'inspector', 'siteId': null});
+    await t.pumpWidget(MaterialApp(
+        theme: SafeLensTheme.light, home: HomeScreen(auth: auth, repository: _Reports(), syncEvery: const Duration(days: 1))));
+    for (var i = 0; i < 20; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
+    double width(String label) => t.getSize(find.ancestor(of: find.text(label), matching: find.byType(AppCard)).first).width;
+    expect(width('Ce mois'), closeTo((412 - 32 - 20) / 3, 1));
+    expect(width('Clôturés'), closeTo(width('Ce mois'), 1));
+    expect(find.text('Fuite pompe'), findsOneWidget);
+    await t.pumpWidget(const SizedBox()); // arrête les minuteries de l'écran
+  });
+}
+
+class _Api extends ApiClient {
+  _Api() : super(tokens: TokenStorage());
+
+  @override
+  Future<Map<String, String>> authHeaders() async => {};
+}
+
+class _Reports extends IncidentsRepository {
+  _Reports() : super(_Api());
+
+  @override
+  Future<List<Incident>> mine() async => [Incident.fromJson(incidentJson())];
 }

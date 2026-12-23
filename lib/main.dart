@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'core/i18n.dart';
@@ -49,7 +50,7 @@ class SafeLensApp extends StatelessWidget {
         // Mode gants : textes 15 % plus grands (les zones tactiles grandissent avec le thème).
         builder: (context, child) => MediaQuery(
           data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(settings.gloves ? 1.15 : 1)),
-          child: child!,
+          child: AnnotatedRegion<SystemUiOverlayStyle>(value: SystemUiOverlayStyle.dark, child: child!),
         ),
         home: ListenableBuilder(
           key: ValueKey(settings.lang), // la langue change : tous les écrans se reconstruisent

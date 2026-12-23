@@ -42,8 +42,16 @@ final _out = Platform.environment['SCREENSHOTS'];
 AuthController _auth() => AuthController(ApiClient(tokens: TokenStorage()))
   ..user = User.fromJson({'id': 'u', 'fullName': 'Sami Ben Ali', 'email': 'inspecteur@safelens.tn', 'role': 'inspector', 'siteId': null});
 
+/// Sans jeton : le stockage sécurisé n'existe pas dans les tests.
+class _Api extends ApiClient {
+  _Api() : super(tokens: TokenStorage());
+
+  @override
+  Future<Map<String, String>> authHeaders() async => {};
+}
+
 class _Reports extends IncidentsRepository {
-  _Reports(this.empty) : super(ApiClient(tokens: TokenStorage()));
+  _Reports(this.empty) : super(_Api());
   final bool empty;
 
   @override
@@ -126,6 +134,7 @@ void main() {
       ..padding = const FakeViewPadding(top: 48 * 2.0, bottom: 20 * 2.0);
     addTearDown(t.view.reset);
     await t.runAsync(_fonts);
+    debugDisableShadows = false; // vraies ombres sur les captures
 
     await shoot(t, '01-accueil-1', OnboardingScreen(key: UniqueKey(), onDone: () {}));
     for (final n in [2, 3]) {
@@ -148,8 +157,10 @@ void main() {
         await t.pump(const Duration(milliseconds: 100));
       }
     });
-    await shoot(t, '06-actions', ActionsScreen(repository: FakeActions([CorrectiveAction.fromJson(actionJson(overdue: true)), CorrectiveAction.fromJson(actionJson(status: 'done'))])));
-    await shoot(t, '07-notifications', NotificationsScreen(repository: _Notifications(), onOpen: (_) async {}));
+    await shoot(t, '06-actions', Scaffold(
+        body: ActionsScreen(
+            repository: FakeActions([CorrectiveAction.fromJson(actionJson(overdue: true)), CorrectiveAction.fromJson(actionJson(status: 'done'))]))));
+    await shoot(t, '07-notifications', Scaffold(body: NotificationsScreen(repository: _Notifications(), onOpen: (_) async {})));
     await shoot(t, '08-inspections', InspectionsScreen(repository: FakeInspections()));
     await shoot(t, '09-passation', HandoversScreen(repository: FakeHandovers()));
     await shoot(t, '10-attente', Scaffold(body: ListView(children: const [SkeletonList()])), settle: false);
@@ -183,5 +194,6 @@ void main() {
       });
       await t.pumpAndSettle();
     }
+    debugDisableShadows = true;
   });
 }

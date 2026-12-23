@@ -31,10 +31,12 @@ class OnboardingPrefs {
 }
 
 class _Page {
-  const _Page(this.title, this.text, this.icon, this.color, this.photo, this.dust);
+  const _Page(this.title, this.text, this.badge, this.badgeText, this.icon, this.color, this.photo, this.dust);
 
   final String title;
   final String text;
+  final String badge;
+  final String badgeText;
   final IconData icon;
   final Color color;
   final String photo;
@@ -43,11 +45,11 @@ class _Page {
 
 List<_Page> get _pages => [
   _Page(tr('Inspectez.\nSignalez.\nProtégez.'), tr('Une photo, une note vocale : l’IA détecte les dangers et rédige le rapport pour vous.'),
-      Icons.auto_awesome, SafeLensColors.violet, Photos.tallPumpjack, Dust.sand),
+      tr('Rapport rédigé par l’IA'), tr('en quelques secondes'), Icons.auto_awesome, SafeLensColors.violet, Photos.tallPumpjack, Dust.sand),
   _Page(tr('Parlez dans\nvotre langue.'), tr('Arabe, français ou anglais : la note est transcrite et le rapport est rédigé automatiquement.'),
-      Icons.translate_rounded, SafeLensColors.pink, Photos.tallPlatform, Dust.embers),
+      tr('Note vocale transcrite'), 'العربية · Français · English', Icons.translate_rounded, SafeLensColors.pink, Photos.tallPlatform, Dust.embers),
   _Page(tr('Suivez chaque\naction.'), tr('Du signalement à la clôture, voyez où en est chaque incident, en temps réel.'),
-      Icons.verified_rounded, SafeLensColors.teal, Photos.tallFlare, Dust.embers),
+      tr('Incident clôturé'), tr('preuve photo à l’appui'), Icons.verified_rounded, SafeLensColors.teal, Photos.tallFlare, Dust.embers),
 ];
 
 /// Présentation de l'application, avant la première connexion.
@@ -120,7 +122,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   itemBuilder: (_, i) => Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 26),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.end, children: [
-                      _FloatingCard(icon: _pages[i].icon, color: _pages[i].color),
+                      _FloatingCard(_pages[i]),
                       const SizedBox(height: 22),
                       Text(_pages[i].title,
                           style: const TextStyle(
@@ -166,10 +168,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 }
 
 class _FloatingCard extends StatelessWidget {
-  const _FloatingCard({required this.icon, required this.color});
+  const _FloatingCard(this.page);
 
-  final IconData icon;
-  final Color color;
+  final _Page page;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -178,13 +179,13 @@ class _FloatingCard extends StatelessWidget {
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           Container(
             padding: const EdgeInsets.all(7),
-            decoration: BoxDecoration(gradient: SafeLensGradients.ai, borderRadius: BorderRadius.circular(12)),
-            child: Icon(icon, color: Colors.white, size: 18),
+            decoration: BoxDecoration(color: SafeLensColors.readable(page.color), borderRadius: BorderRadius.circular(12)),
+            child: Icon(page.icon, color: Colors.white, size: 18),
           ),
           const SizedBox(width: 10),
           Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(tr('Rapport rédigé par l’IA'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
-            Text(tr('en quelques secondes'), style: const TextStyle(color: SafeLensColors.muted, fontSize: 12)),
+            Text(page.badge, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+            Text(page.badgeText, style: const TextStyle(color: SafeLensColors.muted, fontSize: 12)),
           ]),
         ]),
       );

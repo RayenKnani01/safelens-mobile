@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'motion.dart';
 
@@ -139,6 +140,7 @@ class SafeLensTheme {
         backgroundColor: Colors.transparent,
         surfaceTintColor: Colors.transparent,
         foregroundColor: SafeLensColors.ink,
+        systemOverlayStyle: SystemUiOverlayStyle.dark, // fond clair : icônes d'état sombres
         elevation: 0,
         centerTitle: false,
         titleTextStyle: TextStyle(fontFamily: font, fontSize: 18, fontWeight: FontWeight.w700, color: SafeLensColors.ink),
@@ -191,6 +193,12 @@ class SafeLensTheme {
         side: BorderSide.none,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
         labelStyle: const TextStyle(fontFamily: font, fontWeight: FontWeight.w600, fontSize: 12.5, color: SafeLensColors.ink),
+      ),
+      floatingActionButtonTheme: const FloatingActionButtonThemeData(
+        backgroundColor: SafeLensColors.violet,
+        foregroundColor: Colors.white,
+        shape: StadiumBorder(),
+        extendedTextStyle: TextStyle(fontFamily: font, fontWeight: FontWeight.w700, fontSize: 15),
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,

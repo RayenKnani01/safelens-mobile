@@ -378,12 +378,12 @@ class _DashboardState extends State<_Dashboard> {
               right: 16,
               top: 168,
               child: Row(children: [
-                _Stat(value: thisMonth, label: tr('Ce mois'), icon: Icons.description_outlined, color: SafeLensColors.violet, soft: SafeLensColors.softViolet),
+                _Stat(order: 0, value: thisMonth, label: tr('Ce mois'), icon: Icons.description_outlined, color: SafeLensColors.violet, soft: SafeLensColors.softViolet),
                 const SizedBox(width: 10),
-                _Stat(value: toFix, label: tr('À corriger'), icon: Icons.assignment_return_outlined, color: SafeLensColors.amber, soft: SafeLensColors.softAmber),
+                _Stat(order: 1, value: toFix, label: tr('À corriger'), icon: Icons.assignment_return_outlined, color: SafeLensColors.amber, soft: SafeLensColors.softAmber),
                 const SizedBox(width: 10),
-                _Stat(value: closed, label: tr('Clôturés'), icon: Icons.task_alt_rounded, color: SafeLensColors.teal, soft: SafeLensColors.softTeal),
-              ].animate(interval: 80.ms).fadeIn(duration: 400.ms).slideY(begin: 0.4, curve: Curves.easeOutCubic)),
+                _Stat(order: 2, value: closed, label: tr('Clôturés'), icon: Icons.task_alt_rounded, color: SafeLensColors.teal, soft: SafeLensColors.softTeal),
+              ]),
             ),
           ]),
         ),
@@ -639,8 +639,9 @@ class _GlassButton extends StatelessWidget {
 }
 
 class _Stat extends StatelessWidget {
-  const _Stat({required this.value, required this.label, required this.icon, required this.color, required this.soft});
+  const _Stat({required this.order, required this.value, required this.label, required this.icon, required this.color, required this.soft});
 
+  final int order;
   final int? value;
   final String label;
   final IconData icon;
@@ -663,7 +664,8 @@ class _Stat extends StatelessWidget {
             ),
             Text(label, style: const TextStyle(color: SafeLensColors.muted, fontSize: 12, fontWeight: FontWeight.w500)),
           ]),
-        ),
+          // Expanded doit rester l'enfant direct du Row : c'est la carte qu'on anime.
+        ).animate(delay: (80 * order).ms).fadeIn(duration: 400.ms).slideY(begin: 0.4, curve: Curves.easeOutCubic),
       );
 }
 

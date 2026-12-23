@@ -200,7 +200,10 @@ class _GradientHeaderState extends State<GradientHeader> with SingleTickerProvid
 
   @override
   Widget build(BuildContext context) {
-    return ClipRRect(
+    // Icônes claires dans la barre d'état tant que l'en-tête est dessous ; sombres une fois qu'il a défilé.
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: ClipRRect(
       borderRadius: BorderRadius.vertical(bottom: Radius.circular(widget.radius)),
       child: DecoratedBox(
         decoration: BoxDecoration(gradient: widget.gradient),
@@ -215,6 +218,7 @@ class _GradientHeaderState extends State<GradientHeader> with SingleTickerProvid
           ),
           widget.child,
         ]),
+      ),
       ),
     );
   }
@@ -274,12 +278,14 @@ class PhotoAppBar extends StatelessWidget {
         expandedHeight: 176,
         backgroundColor: SafeLensColors.ink,
         foregroundColor: Colors.white,
+        systemOverlayStyle: SystemUiOverlayStyle.light,
         shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(bottom: Radius.circular(28))),
-        clipBehavior: Clip.antiAlias,
         flexibleSpace: LayoutBuilder(builder: (context, c) {
           final top = MediaQuery.paddingOf(context).top;
           final open = ((c.maxHeight - top - kToolbarHeight) / (176 - kToolbarHeight)).clamp(0.0, 1.0);
-          return Stack(fit: StackFit.expand, children: [
+          return ClipRRect(
+            borderRadius: const BorderRadius.vertical(bottom: Radius.circular(28)),
+            child: Stack(fit: StackFit.expand, children: [
             PhotoBackdrop(photo: photo, dust: dust, overlay: SafeLensGradients.photoViolet, alignment: alignment, parallax: false),
             PositionedDirectional(
               start: 20 + 36 * (1 - open),
@@ -298,7 +304,7 @@ class PhotoAppBar extends StatelessWidget {
                   ),
               ]),
             ),
-          ]);
+          ]));
         }),
       );
 }
