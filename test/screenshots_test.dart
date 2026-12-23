@@ -104,7 +104,10 @@ void main() {
       }
       if (photo != null) await precacheImage(ResizeImage(FileImage(File(photo)), width: 900), c);
     });
-    settle ? await t.pumpAndSettle() : await t.pump(const Duration(milliseconds: 600));
+    // Images animées ou non : on laisse passer deux secondes, sans attendre la fin des boucles.
+    for (var i = 0; i < (settle ? 20 : 6); i++) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
     if (before != null) await before();
     await t.runAsync(() async {
       final image = await (t.renderObject(find.byKey(key)) as RenderRepaintBoundary).toImage(pixelRatio: 1.5);
@@ -129,7 +132,9 @@ void main() {
       await shoot(t, '01-accueil-$n', OnboardingScreen(key: UniqueKey(), onDone: () {}), before: () async {
         for (var i = 1; i < n; i++) {
           await t.tap(find.byKey(const Key('onboarding-next')));
-          await t.pumpAndSettle();
+          for (var k = 0; k < 14; k++) {
+            await t.pump(const Duration(milliseconds: 100));
+          }
         }
       });
     }
@@ -139,7 +144,9 @@ void main() {
     await shoot(t, '05-profil', HomeScreen(key: UniqueKey(), auth: _auth(), repository: _Reports(true), syncEvery: const Duration(days: 1)),
         before: () async {
       await t.tap(find.text(tr('Profil')).last);
-      await t.pumpAndSettle();
+      for (var k = 0; k < 14; k++) {
+        await t.pump(const Duration(milliseconds: 100));
+      }
     });
     await shoot(t, '06-actions', ActionsScreen(repository: FakeActions([CorrectiveAction.fromJson(actionJson(overdue: true)), CorrectiveAction.fromJson(actionJson(status: 'done'))])));
     await shoot(t, '07-notifications', NotificationsScreen(repository: _Notifications(), onOpen: (_) async {}));
