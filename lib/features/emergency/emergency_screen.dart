@@ -17,7 +17,7 @@ import '../../core/ui.dart';
 import '../auth/user.dart';
 import '../notifications/app_notification.dart' show timeAgo;
 import 'emergency.dart';
-import 'sos_screen.dart' show CallGroup;
+import 'sos_screen.dart' show CallGroup, CallRow;
 
 /// Une alerte en direct : ma réponse d'abord, puis où aider, puis l'appel.
 class EmergencyScreen extends StatefulWidget {
@@ -219,34 +219,43 @@ class _EmergencyScreenState extends State<EmergencyScreen> with FormRunner {
             if (e.active && (e.assemblyPoint.isNotEmpty || e.phone.isNotEmpty)) ...[
               AppGroup(children: [
                 if (e.assemblyPoint.isNotEmpty) AppRow(icon: Icons.groups_rounded, color: const Color(0xFF34A853), title: e.assemblyPoint, subtitle: tr('Point de rassemblement')),
-                if (e.phone.isNotEmpty) AppRow(key: const Key('call-site'), icon: Icons.call_rounded, color: emergencyRed, title: tr('Poste d’urgence du site'), value: e.phone, onTap: () => Device.call(e.phone)),
+                if (e.phone.isNotEmpty) CallRow(key: const Key('call-site'), number: e.phone, label: tr('Poste d’urgence du site'), icon: Icons.call_rounded),
               ]),
               const SizedBox(height: 12),
             ],
+            if (!e.active) ...[_Result(emergency: e), const SizedBox(height: 12)],
             if (places.isNotEmpty) ...[
-              _Places(places: places, me: _me, showMap: widget.showMap, onDirections: _directions),
+              _Places(places: places, me: _me, showMap: widget.showMap, onDirections: e.active ? _directions : null),
               const SizedBox(height: 12),
             ],
-            if (!e.active) ...[_Result(emergency: e), const SizedBox(height: 12)],
             _RollCall(emergency: e, onTap: e.lead ? _mark : null),
-            if (e.lead) ...[
-              const SizedBox(height: 16),
-              if (e.counts[PersonStatus.waiting]! > 0) ...[
-                OutlinedButton.icon(
-                  key: const Key('remind'),
-                  onPressed: busy ? null : _remind,
-                  style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50)),
-                  icon: const AppIcon(Icons.notifications_rounded, size: 20),
-                  label: Text(tr('Rappeler les {0} sans réponse', [e.counts[PersonStatus.waiting]])),
-                ),
-                const SizedBox(height: 10),
-              ],
-              GradientButton(key: const Key('close-emergency'), label: e.drill ? tr('Terminer l’exercice') : tr('Terminer l’alerte'), icon: Icons.stop_rounded, onPressed: busy ? null : _close),
-            ],
             if (e.active && !e.drill) ...[const SizedBox(height: 24), CallGroup(sitePhone: e.phone)],
           ]),
         ),
       ]),
+      // Le responsable garde ses deux commandes sous le pouce, même avec une longue liste.
+      bottomNavigationBar: !e.lead
+          ? null
+          : DecoratedBox(
+              decoration: BoxDecoration(color: SafeLensColors.card, border: Border(top: BorderSide(color: SafeLensColors.line, width: 0.6))),
+              child: SafeArea(
+                minimum: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+                child: Row(children: [
+                  if (e.counts[PersonStatus.waiting]! > 0) ...[
+                    Expanded(
+                      child: OutlinedButton(
+                        key: const Key('remind'),
+                        onPressed: busy ? null : _remind,
+                        style: OutlinedButton.styleFrom(minimumSize: Size.fromHeight(isIos ? 50 : 56), padding: const EdgeInsets.symmetric(horizontal: 8)),
+                        child: Text(tr('Rappeler les {0} sans réponse', [e.counts[PersonStatus.waiting]]), textAlign: TextAlign.center, style: const TextStyle(fontSize: 15, height: 1.2, fontWeight: FontWeight.w600)),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                  ],
+                  Expanded(child: GradientButton(key: const Key('close-emergency'), label: tr('Terminer'), icon: Icons.stop_rounded, onPressed: busy ? null : _close)),
+                ]),
+              ),
+            ),
     );
   }
 }
@@ -268,7 +277,7 @@ class _Header extends StatelessWidget {
         const SizedBox(height: 6),
         Text(
           [
-            if (e.startedBy != null) e.sos ? tr('{0} a besoin d’aide', [e.startedBy]) : tr('Lancé par {0}', [e.startedBy]),
+            if (e.startedBy != null) e.sos ? tr(e.active ? '{0} a besoin d’aide' : '{0} a demandé de l’aide', [e.startedBy]) : tr('Lancé par {0}', [e.startedBy]),
             timeAgo(e.startedAt),
           ].join(' · '),
           style: text,
@@ -382,7 +391,7 @@ class _Places extends StatelessWidget {
   final List<_Place> places;
   final Fix? me;
   final bool showMap;
-  final ValueChanged<Fix> onDirections;
+  final ValueChanged<Fix>? onDirections;
 
   String _distance(Fix f) {
     final m = me?.metersTo(f);
@@ -426,7 +435,7 @@ class _Places extends StatelessWidget {
           color: emergencyRed,
           title: p.me ? tr('Votre position') : p.name,
           subtitle: p.me ? (p.fix.accuracy == null ? null : tr('à {0} m près', [p.fix.accuracy!.round()])) : (_distance(p.fix).isEmpty ? null : _distance(p.fix)),
-          trailing: p.me ? const SizedBox() : TextButton(onPressed: () => onDirections(p.fix), child: Text(tr('Y aller'))),
+          trailing: p.me || onDirections == null ? const SizedBox() : TextButton(onPressed: () => onDirections!(p.fix), child: Text(tr('Y aller'))),
         ),
     ]);
   }
@@ -493,13 +502,16 @@ class _RollCall extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 14),
-          Row(children: [
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             for (final s in PersonStatus.values)
               Expanded(
                 child: Column(children: [
                   Text('${e.counts[s]}', key: Key('count-${s.name}'), style: TextStyle(fontSize: 26, height: 1.1, fontWeight: FontWeight.w700, color: e.counts[s] == 0 ? SafeLensColors.hint : SafeLensColors.readable(s.color))),
                   const SizedBox(height: 2),
-                  Text(s.label, textAlign: TextAlign.center, maxLines: 2, style: TextStyle(color: SafeLensColors.muted, fontSize: 12.5, height: 1.2)),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 3),
+                    child: Text(s.label, textAlign: TextAlign.center, maxLines: 2, style: TextStyle(color: SafeLensColors.muted, fontSize: 12, height: 1.2)),
+                  ),
                 ]),
               ),
           ]),

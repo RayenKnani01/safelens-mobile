@@ -63,6 +63,7 @@ const Map<String, (String, String)> emergencyTexts = {
   'Faire évacuer': ('إخلاء', 'Evacuate'),
   // Appel
   '{0} a besoin d’aide': ('{0} يحتاج إلى مساعدة', '{0} needs help'),
+  '{0} a demandé de l’aide': ('طلب {0} المساعدة', '{0} asked for help'),
   'Lancé par {0}': ('أطلقه {0}', 'Started by {0}'),
   'Ceci est un exercice : répondez comme pour une vraie alerte.': ('هذا تمرين: أجب كما لو كان إنذارًا حقيقيًا.', 'This is a drill: answer as you would for a real alert.'),
   'Êtes-vous en sécurité ?': ('هل أنت في أمان؟', 'Are you safe?'),

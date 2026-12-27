@@ -278,13 +278,6 @@ class CallGroup extends StatelessWidget {
   /// Appeler est la première chose à faire : le SOS n'est pas parti.
   final bool first;
 
-  Future<void> _call(BuildContext context, String number) async {
-    HapticFeedback.mediumImpact();
-    if (!await Device.call(number) && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Composez le {0}', [number]))));
-    }
-  }
-
   @override
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Padding(
@@ -296,9 +289,31 @@ class CallGroup extends StatelessWidget {
             if (sitePhone.isNotEmpty) (number: sitePhone, label: tr('Poste d’urgence du site'), icon: Icons.apartment_rounded),
             for (final x in nationalNumbers) (number: x.number, label: tr(x.label), icon: x.icon),
           ])
-            AppRow(key: Key('call-${n.number}'), icon: n.icon, color: emergencyRed, title: n.label, value: n.number, onTap: () => _call(context, n.number)),
+            CallRow(key: Key('call-${n.number}'), number: n.number, label: n.label, icon: n.icon),
         ]),
       ]);
+}
+
+/// Un numéro ; si le téléphone ne peut pas appeler (tablette), il reste lisible.
+class CallRow extends StatelessWidget {
+  const CallRow({super.key, required this.number, required this.label, required this.icon});
+
+  final String number, label;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) => AppRow(
+        icon: icon,
+        color: emergencyRed,
+        title: label,
+        trailing: Text(number, textDirection: TextDirection.ltr, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: SafeLensColors.readable(emergencyRed))),
+        onTap: () async {
+          HapticFeedback.mediumImpact();
+          if (!await Device.call(number) && context.mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Composez le {0}', [number]))));
+          }
+        },
+      );
 }
 
 /// Bouton à maintenir deux secondes : un appui par erreur ne prévient personne.
