@@ -70,7 +70,7 @@ class _Filled extends _Reports {
   _Filled() : super(true);
 
   @override
-  Future<Incident> analyze(IncidentDraft d, {Duration pollEvery = Duration.zero, void Function(SubmitStep)? onStep}) async => Incident.fromJson({
+  Future<Incident> analyze(IncidentDraft d, {void Function(SubmitStep step)? onStep, Duration transcriptWait = Duration.zero, Duration aiWait = Duration.zero, Duration pollEvery = Duration.zero}) async => Incident.fromJson({
         ...incidentJson(status: 'draft'),
         'aiDraft': {
           'status': 'ready',

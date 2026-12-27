@@ -83,7 +83,7 @@ class AppIcon extends StatelessWidget {
     Icons.priority_high_rounded: CupertinoIcons.exclamationmark,
     Icons.report_outlined: CupertinoIcons.exclamationmark_octagon,
     Icons.report_gmailerrorred_outlined: CupertinoIcons.exclamationmark_octagon,
-    Icons.running_with_errors_rounded: CupertinoIcons.exclamationmark_arrow_circlepath,
+    Icons.running_with_errors_rounded: CupertinoIcons.clock_fill,
     Icons.info_outline: CupertinoIcons.info_circle,
     Icons.info_outline_rounded: CupertinoIcons.info_circle,
     Icons.wifi_off_rounded: CupertinoIcons.wifi_slash,
