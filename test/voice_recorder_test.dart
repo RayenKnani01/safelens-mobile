@@ -55,12 +55,17 @@ void main() {
         MaterialApp(home: Scaffold(body: VoiceRecorder(onChanged: notes.add, recorder: mic, folder: dir))),
       );
 
+  // runAsync : l'arrêt du flux de niveaux se termine hors de l'horloge simulée.
+  Future<void> tap(WidgetTester t) async {
+    await t.tap(find.byKey(const Key('record')));
+    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 400));
+  }
+
   Future<void> record(WidgetTester t) async {
-    await t.tap(find.byKey(const Key('record')));
-    await t.pump(const Duration(milliseconds: 400));
-    if (find.textContaining('Enregistrement…').evaluate().isEmpty) return;
-    await t.tap(find.byKey(const Key('record')));
-    await t.pump(const Duration(milliseconds: 400));
+    await tap(t);
+    if (find.textContaining('Enregistrement…').evaluate().isNotEmpty) await tap(t);
   }
 
   test('iPhone : un débit que l’encodeur d’Apple accepte ; Android ne change pas', () {
