@@ -147,7 +147,7 @@ void main() {
     await t.pump(const Duration(seconds: 1));
     expect(find.byKey(const Key('look-picker')), findsOneWidget);
     expect(find.byKey(const Key('phone-alerts-row')), findsOneWidget);
-    expect(find.byType(CupertinoSwitch), findsOneWidget);
+    expect(find.byKey(const Key('gloves-mode')), findsOneWidget);
     await t.pumpWidget(const SizedBox());
     debugDefaultTargetPlatformOverride = null;
   });
