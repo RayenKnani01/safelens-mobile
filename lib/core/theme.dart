@@ -146,7 +146,7 @@ class SafeLensShadows {
 
 class SafeLensTheme {
   /// Android : Plus Jakarta Sans. iPhone : la police du système (San Francisco).
-  static String? get font => isIos ? null : 'PlusJakartaSans';
+  static String? get font => isIos ? 'CupertinoSystemText' : 'PlusJakartaSans';
 
   static ThemeData get light => forField(gloves: false);
 

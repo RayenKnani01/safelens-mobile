@@ -87,7 +87,10 @@ class _Filled extends _Reports {
       });
 }
 
-AuthController _auth() => AuthController(ApiClient(tokens: TokenStorage()))
+/// Adresse déjà choisie, sinon l'iPhone ouvre d'abord l'écran « Serveur ».
+T _at<T extends ApiClient>(T api) => api..dio.options.baseUrl = 'http://192.168.1.20:3000';
+
+AuthController _auth() => AuthController(_at(ApiClient(tokens: TokenStorage())))
   ..user = User.fromJson({'id': 'u', 'fullName': 'Sami Ben Ali', 'email': 'inspecteur@safelens.tn', 'role': 'inspector', 'siteId': null});
 
 /// Sans jeton : le stockage sécurisé n'existe pas dans les tests.
@@ -171,7 +174,7 @@ void main() {
 
   Future<void> shoot(WidgetTester t, String name, Widget screen, {Future<void> Function()? before, bool settle = true}) async {
     const key = Key('shot');
-    await t.pumpWidget(RepaintBoundary(key: key, child: MaterialApp(debugShowCheckedModeBanner: false, theme: SafeLensTheme.light, themeAnimationDuration: Duration.zero, home: screen)));
+    await t.pumpWidget(RepaintBoundary(key: key, child: MaterialApp(key: UniqueKey(), debugShowCheckedModeBanner: false, theme: SafeLensTheme.light, themeAnimationDuration: Duration.zero, home: screen)));
     await t.runAsync(() async {
       final c = t.element(find.byType(MaterialApp));
       for (final p in Photos.all) {
@@ -265,8 +268,8 @@ void main() {
       }
     }
 
-    AuthController signedIn() => AuthController(FakeApi())..user = User.fromJson(meJson);
-    await shoot(t, '14-code', LoginScreen(key: UniqueKey(), auth: AuthController(FakeApi())), before: () async {
+    AuthController signedIn() => AuthController(_at(FakeApi()))..user = User.fromJson(meJson);
+    await shoot(t, '14-code', LoginScreen(key: UniqueKey(), auth: AuthController(_at(FakeApi()))), before: () async {
       await t.enterText(find.byKey(const Key('email')), 'sami@etap.com.tn');
       await t.enterText(find.byKey(const Key('password')), 'Sami2026');
       await t.tap(find.byKey(const Key('submit')));
