@@ -206,6 +206,8 @@ void main() {
       ..padding = const FakeViewPadding(top: 48 * 2.0, bottom: 20 * 2.0);
     addTearDown(t.view.reset);
     await t.runAsync(_fonts);
+    // Le micro n'existe pas dans les tests.
+    t.binding.defaultBinaryMessenger.setMockMethodCallHandler(const MethodChannel('com.llfbandit.record/messages'), (_) async => null);
     debugDisableShadows = false; // vraies ombres sur les captures
 
     await shoot(t, '01-accueil-1', OnboardingScreen(key: UniqueKey(), onDone: () {}));
