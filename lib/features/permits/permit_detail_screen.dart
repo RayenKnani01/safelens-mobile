@@ -124,8 +124,8 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
   Future<void> _start(Permit p) async {
     final next = await Navigator.push<Permit>(
         context,
-        MaterialPageRoute(
-            builder: (_) => PermitChecksScreen(
+        appRoute<Permit>(
+            (_) => PermitChecksScreen(
                 title: tr('Commencer le travail'),
                 intro: tr('Vérifiez chaque point sur place, avec l’équipe.'),
                 items: p.checks,
@@ -137,8 +137,8 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
   Future<void> _handBack(Permit p) async {
     final next = await Navigator.push<Permit>(
         context,
-        MaterialPageRoute(
-            builder: (_) => PermitChecksScreen(
+        appRoute<Permit>(
+            (_) => PermitChecksScreen(
                 title: tr('Rendre la zone'),
                 intro: tr('Le superviseur viendra vérifier.'),
                 items: p.closing,
@@ -633,7 +633,7 @@ class _Photos extends StatelessWidget {
                       height: 92,
                       child: h.hasData
                           ? Image.network(repository.api.absolute(p.url),
-                              headers: h.data, fit: BoxFit.cover, errorBuilder: (_, __, ___) => ColoredBox(color: SafeLensColors.line, child: AppIcon(Icons.broken_image_outlined)))
+                              headers: h.data, fit: BoxFit.cover, errorBuilder: (_, __, ___) => ColoredBox(color: SafeLensColors.line, child: const AppIcon(Icons.broken_image_outlined)))
                           : ColoredBox(color: SafeLensColors.line),
                     ),
                   ),

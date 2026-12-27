@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../../core/adaptive.dart';
 import '../../core/icons.dart';
 
 import '../../core/api_client.dart';

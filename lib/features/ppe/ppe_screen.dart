@@ -83,8 +83,8 @@ class _PpeScreenState extends State<PpeScreen> {
   Future<void> _ask([PpeIssue? replaces]) async {
     final asked = await Navigator.push<bool>(
       context,
-      MaterialPageRoute(
-        builder: (_) => PpeRequestScreen(
+      appRoute<bool>(
+        (_) => PpeRequestScreen(
           repository: widget.repository,
           sites: SitesRepository(widget.repository.api),
           mySites: widget.user?.siteIds ?? const {},

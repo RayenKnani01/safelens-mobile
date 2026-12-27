@@ -254,7 +254,7 @@ class _SitePickerScreenState extends State<SitePickerScreen> with TickerProvider
             child: _error != null
                 ? Center(child: TextButton.icon(onPressed: _load, icon: const AppIcon(Icons.refresh_rounded), label: Text(tr('Réessayer'))))
                 : _sites == null
-                    ? const Center(child: CircularProgressIndicator(color: SafeLensColors.orange))
+                    ? const Center(child: Spinner(size: 32))
                     : sites.isEmpty
                         ? Center(child: Text(tr('Aucun site trouvé'), style: TextStyle(color: SafeLensColors.muted)))
                         : ListView.separated(

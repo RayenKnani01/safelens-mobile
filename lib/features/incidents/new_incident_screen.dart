@@ -26,7 +26,7 @@ import 'widgets/fill_panel.dart';
 import 'widgets/voice_recorder.dart';
 
 /// Nouveau signalement. Dès qu'une photo ou une note vocale est ajoutée, l'IA analyse en arrière-plan
-/// et complète les champs encore vides (marqués « IA ») ; l'inspecteur garde la main sur tout.
+/// et complète les champs encore vides ; l'inspecteur garde la main sur tout.
 class NewIncidentScreen extends StatefulWidget {
   const NewIncidentScreen({
     super.key,

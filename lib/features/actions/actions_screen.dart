@@ -4,7 +4,6 @@ import '../../core/i18n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:image_picker/image_picker.dart';
-import '../../core/adaptive.dart';
 import '../../core/icons.dart';
 
 import '../../core/motion.dart';

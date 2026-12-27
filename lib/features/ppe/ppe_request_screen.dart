@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:uuid/uuid.dart';
+import '../../core/adaptive.dart';
 import '../../core/icons.dart';
 
 import '../../core/forms.dart';
@@ -69,7 +70,7 @@ class _PpeRequestScreenState extends State<PpeRequestScreen> with FormRunner {
   Future<void> _pickSite() async {
     final s = await Navigator.push<Site>(
       context,
-      MaterialPageRoute(builder: (_) => SitePickerScreen(repository: widget.sites, selectedId: _site?.id, mine: widget.mySites, showMap: widget.showMap)),
+      appRoute<Site>((_) => SitePickerScreen(repository: widget.sites, selectedId: _site?.id, mine: widget.mySites, showMap: widget.showMap)),
     );
     if (s != null && mounted) setState(() => _site = s);
   }

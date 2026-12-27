@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import '../../core/adaptive.dart';
 import '../../core/icons.dart';
 import '../../core/i18n.dart';
 

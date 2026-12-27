@@ -367,7 +367,7 @@ class AppGroup extends StatelessWidget {
             color: SafeLensColors.card,
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               for (final (i, c) in children.indexed) ...[
-                if (i > 0) Padding(padding: EdgeInsetsDirectional.only(start: inset), child: ColoredBox(color: SafeLensColors.line, child: SizedBox(height: 0.6))),
+                if (i > 0) Padding(padding: EdgeInsetsDirectional.only(start: inset), child: ColoredBox(color: SafeLensColors.line, child: const SizedBox(height: 0.6))),
                 c,
               ],
             ]),
