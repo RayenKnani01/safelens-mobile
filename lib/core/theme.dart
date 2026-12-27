@@ -1,50 +1,83 @@
+import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'motion.dart';
 
-/// Palette SafeLens (maquette Figma « SafeLens — Mobile redesign »).
+/// iPhone : police, barres, listes et icônes d'Apple. Android garde le dessin SafeLens.
+bool get isIos => defaultTargetPlatform == TargetPlatform.iOS;
+
+/// Palette SafeLens. Les couleurs de la marque sont fixes ; textes et surfaces suivent le mode clair ou sombre.
 class SafeLensColors {
+  /// Mode sombre actif. Fixé par l'application avant de construire les écrans (voir main.dart).
+  static bool dark = false;
+
   // Marque
   static const orange = Color(0xFFFF6A2B);
   static const pink = Color(0xFFFF3D7F);
-  static const violet = Color(0xFF6D4AFF);
+  static const brandViolet = Color(0xFF6D4AFF);
   static const teal = Color(0xFF12C8A2);
   static const amber = Color(0xFFFFB020);
   static const red = Color(0xFFFF4D5E);
   static const sky = Color(0xFF2BA8FF);
 
+  /// Fond nuit derrière les photos : le même dans les deux modes.
+  static const night = Color(0xFF0E1636);
+
+  /// Fond d'un bouton principal de l'iPhone : texte blanc lisible dans les deux modes.
+  static const action = Color(0xFFD6440C);
+
+  static Color _pick(Color light, Color darkAndroid, Color lightIos, Color darkIos) =>
+      isIos ? (dark ? darkIos : lightIos) : (dark ? darkAndroid : light);
+
+  /// Violet en texte ou en icône : éclairci en mode sombre.
+  static Color get violet => dark ? const Color(0xFF9C86FF) : brandViolet;
+
+  /// Orange en texte : lien, onglet choisi.
+  static Color get accent => dark ? const Color(0xFFFF8A50) : (isIos ? action : orange);
+
   // Texte et surfaces
-  static const ink = Color(0xFF0E1636);
-  static const muted = Color(0xFF5B6488);
-  static const background = Color(0xFFF4F6FF);
-  static const card = Colors.white;
-  static const line = Color(0xFFE6E9F5);
+  static Color get ink => _pick(night, const Color(0xFFF1F3FB), const Color(0xFF111114), const Color(0xFFF5F5F7));
+  static Color get muted => _pick(const Color(0xFF5B6488), const Color(0xFFA7AFCB), const Color(0xFF63636A), const Color(0xFFA3A3AB));
+  static Color get background => _pick(const Color(0xFFF4F6FF), const Color(0xFF0B1020), const Color(0xFFF2F2F7), const Color(0xFF000000));
+  static Color get card => _pick(Colors.white, const Color(0xFF171D31), Colors.white, const Color(0xFF1C1C1E));
+
+  /// Panneau posé au-dessus de l'écran, et champs dans une carte.
+  static Color get raised => _pick(Colors.white, const Color(0xFF1F2740), const Color(0xFFF2F2F7), const Color(0xFF2C2C2E));
+  static Color get line => _pick(const Color(0xFFE6E9F5), const Color(0xFF2B3350), const Color(0xFFDCDCE1), const Color(0xFF38383A));
+  static Color get hint => _pick(const Color(0xFF9AA1BE), const Color(0xFF7780A0), const Color(0xFF8E8E93), const Color(0xFF7C7C82));
 
   // Fonds doux
-  static const softViolet = Color(0xFFEEEAFF);
-  static const softOrange = Color(0xFFFFF0E8);
-  static const softTeal = Color(0xFFE2FAF4);
-  static const softRed = Color(0xFFFFE8EB);
-  static const softAmber = Color(0xFFFFF5DC);
-  static const softSky = Color(0xFFE4F4FF);
+  static Color _soft(Color c, Color light) => dark ? Color.alphaBlend(c.withValues(alpha: 0.2), card) : light;
+  static Color get softViolet => _soft(brandViolet, const Color(0xFFEEEAFF));
+  static Color get softOrange => _soft(orange, const Color(0xFFFFF0E8));
+  static Color get softTeal => _soft(teal, const Color(0xFFE2FAF4));
+  static Color get softRed => _soft(red, const Color(0xFFFFE8EB));
+  static Color get softAmber => _soft(amber, const Color(0xFFFFF5DC));
+  static Color get softSky => _soft(sky, const Color(0xFFE4F4FF));
+
+  /// Texte posé sur [softAmber].
+  static Color get onAmber => dark ? const Color(0xFFFFCF7A) : const Color(0xFF9A6200);
 
   // Anciens noms, gardés pour le code existant
-  static const navy = ink;
   static const critical = red;
   static const warning = amber;
   static const success = teal;
 
-  /// Version assez foncée de [c] pour du texte lisible sur fond clair (contraste WCAG AA ≥ 4,5:1).
-  static Color readable(Color c, {Color on = Colors.white}) {
+  /// Version de [c] lisible en texte sur [on] (la carte par défaut) : contraste WCAG AA ≥ 4,5:1.
+  /// Foncée sur un fond clair, éclaircie sur un fond sombre.
+  static Color readable(Color c, {Color? on}) {
+    final back = on ?? card;
     double ratio(Color x) {
-      final a = x.computeLuminance(), b = on.computeLuminance();
+      final a = x.computeLuminance(), b = back.computeLuminance();
       return (a > b ? a + 0.05 : b + 0.05) / (a > b ? b + 0.05 : a + 0.05);
     }
 
+    final step = back.computeLuminance() > 0.18 ? -0.03 : 0.03;
     var hsl = HSLColor.fromColor(c);
-    while (ratio(hsl.toColor()) < 4.5 && hsl.lightness > 0.05) {
-      hsl = hsl.withLightness(hsl.lightness - 0.03);
+    while (ratio(hsl.toColor()) < 4.5 && hsl.lightness > 0.05 && hsl.lightness < 0.95) {
+      hsl = hsl.withLightness((hsl.lightness + step).clamp(0.0, 1.0));
     }
     return hsl.toColor();
   }
@@ -58,7 +91,7 @@ class SafeLensGradients {
   static const hero = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [SafeLensColors.orange, SafeLensColors.pink, SafeLensColors.violet],
+    colors: [SafeLensColors.orange, SafeLensColors.pink, SafeLensColors.brandViolet],
     stops: [0, 0.55, 1],
   );
 
@@ -85,126 +118,181 @@ class SafeLensGradients {
     stops: [0, 0.3, 0.62, 1],
   );
 
-  /// Tout ce qui vient de l'IA.
-  static const ai = LinearGradient(
+  /// Carte « Nouveau signalement ».
+  static const violet = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [SafeLensColors.violet, Color(0xFF8F55FF), SafeLensColors.pink],
+    colors: [SafeLensColors.brandViolet, Color(0xFF8F55FF), SafeLensColors.pink],
   );
 }
 
-class SafeLensShadows {
-  static List<BoxShadow> card = [
-    BoxShadow(color: SafeLensColors.ink.withValues(alpha: 0.07), blurRadius: 24, offset: const Offset(0, 8)),
-  ];
+/// Arrondis : plus serrés sur iPhone, comme les listes d'iOS.
+class SafeLensRadius {
+  static double get card => isIos ? 14 : 22;
+  static double get field => isIos ? 11 : 16;
+  static double get button => isIos ? 14 : 18;
+}
 
-  static List<BoxShadow> glow(Color c) => [
-        BoxShadow(color: c.withValues(alpha: 0.38), blurRadius: 28, spreadRadius: -4, offset: const Offset(0, 12)),
-      ];
+/// Ombres. Aucune sur iPhone (les cartes se détachent par la couleur) ni en mode sombre, où elles ne se voient pas.
+class SafeLensShadows {
+  static List<BoxShadow> get card => isIos || SafeLensColors.dark
+      ? const []
+      : [BoxShadow(color: SafeLensColors.night.withValues(alpha: 0.07), blurRadius: 24, offset: const Offset(0, 8))];
+
+  static List<BoxShadow> glow(Color c) => isIos || SafeLensColors.dark
+      ? const []
+      : [BoxShadow(color: c.withValues(alpha: 0.38), blurRadius: 28, spreadRadius: -4, offset: const Offset(0, 12))];
 }
 
 class SafeLensTheme {
-  static const font = 'PlusJakartaSans';
+  /// Android : Plus Jakarta Sans. iPhone : la police du système (San Francisco).
+  static String? get font => isIos ? null : 'PlusJakartaSans';
 
   static ThemeData get light => forField(gloves: false);
 
-  /// Thème de l'application. [gloves] : mode terrain (gants) avec zones tactiles d'au moins 64 dp,
-  /// champs plus hauts et bouton principal plus foncé (contraste AA du texte blanc).
+  /// Icônes de la barre d'état : sombres sur fond clair, claires sur fond sombre.
+  static SystemUiOverlayStyle get statusBar => SafeLensColors.dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark;
+
+  /// Thème de l'application, dans le mode de [SafeLensColors.dark]. [gloves] : mode terrain (gants) avec zones
+  /// tactiles d'au moins 64 dp, champs plus hauts et bouton principal plus foncé (contraste AA du texte blanc).
   static ThemeData forField({required bool gloves}) {
+    final dark = SafeLensColors.dark, ios = isIos;
+    final ink = SafeLensColors.ink, muted = SafeLensColors.muted, line = SafeLensColors.line, card = SafeLensColors.card;
     final base = ThemeData(
       useMaterial3: true,
+      brightness: dark ? Brightness.dark : Brightness.light,
       fontFamily: font,
       colorScheme: ColorScheme.fromSeed(
-        seedColor: SafeLensColors.violet,
-        primary: SafeLensColors.orange,
+        seedColor: SafeLensColors.brandViolet,
+        brightness: dark ? Brightness.dark : Brightness.light,
+        primary: ios ? SafeLensColors.accent : SafeLensColors.orange,
         secondary: SafeLensColors.violet,
-        surface: SafeLensColors.card,
+        surface: card,
+        onSurface: ink,
         error: SafeLensColors.red,
+      ),
+      cupertinoOverrideTheme: CupertinoThemeData(
+        brightness: dark ? Brightness.dark : Brightness.light,
+        primaryColor: SafeLensColors.accent,
+        scaffoldBackgroundColor: SafeLensColors.background,
       ),
       scaffoldBackgroundColor: SafeLensColors.background,
       visualDensity: gloves ? const VisualDensity(horizontal: 2, vertical: 2) : VisualDensity.standard,
       materialTapTargetSize: MaterialTapTargetSize.padded,
+      splashFactory: ios ? NoSplash.splashFactory : null,
     );
-    final buttonColor = gloves ? SafeLensColors.readable(SafeLensColors.orange) : SafeLensColors.orange;
-    final text = base.textTheme.apply(bodyColor: SafeLensColors.ink, displayColor: SafeLensColors.ink);
+    final buttonColor = ios ? SafeLensColors.action : gloves ? SafeLensColors.readable(SafeLensColors.orange, on: Colors.white) : SafeLensColors.orange;
+    final text = base.textTheme.apply(bodyColor: ink, displayColor: ink);
+    final fill = ios ? SafeLensColors.raised : card;
+    // iPhone : champ gris sans contour ; ailleurs, contour fin.
     OutlineInputBorder border(Color c, [double w = 1.5]) =>
-        OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: c, width: w));
+        OutlineInputBorder(borderRadius: BorderRadius.circular(SafeLensRadius.field), borderSide: BorderSide(color: c, width: w));
+    final idle = border(ios ? Colors.transparent : line);
     return base.copyWith(
       textTheme: text,
+      dividerColor: line,
       pageTransitionsTheme: const PageTransitionsTheme(builders: {
         TargetPlatform.android: SafeLensPageTransitions(),
         TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
         TargetPlatform.windows: SafeLensPageTransitions(),
       }),
-      appBarTheme: const AppBarTheme(
+      appBarTheme: AppBarTheme(
         backgroundColor: Colors.transparent,
         surfaceTintColor: Colors.transparent,
-        foregroundColor: SafeLensColors.ink,
-        systemOverlayStyle: SystemUiOverlayStyle.dark, // fond clair : icônes d'état sombres
+        foregroundColor: ink,
+        iconTheme: ios ? IconThemeData(color: SafeLensColors.accent) : null,
+        systemOverlayStyle: statusBar,
         elevation: 0,
-        centerTitle: false,
-        titleTextStyle: TextStyle(fontFamily: font, fontSize: 18, fontWeight: FontWeight.w700, color: SafeLensColors.ink),
+        centerTitle: ios,
+        titleTextStyle: TextStyle(fontFamily: font, fontSize: ios ? 17 : 18, fontWeight: ios ? FontWeight.w600 : FontWeight.w700, color: ink),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           backgroundColor: buttonColor,
-          minimumSize: Size.fromHeight(gloves ? 64 : 56),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-          textStyle: const TextStyle(fontFamily: font, fontSize: 16, fontWeight: FontWeight.w700),
+          foregroundColor: Colors.white,
+          minimumSize: Size.fromHeight(gloves ? 64 : ios ? 50 : 56),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(SafeLensRadius.button)),
+          textStyle: TextStyle(fontFamily: font, fontSize: ios ? 17 : 16, fontWeight: ios ? FontWeight.w600 : FontWeight.w700),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: SafeLensColors.violet,
+          foregroundColor: ios ? SafeLensColors.accent : SafeLensColors.violet,
           minimumSize: Size(gloves ? 64 : 48, gloves ? 56 : 44),
-          textStyle: const TextStyle(fontFamily: font, fontWeight: FontWeight.w700),
+          textStyle: TextStyle(fontFamily: font, fontSize: ios ? 16 : null, fontWeight: ios ? FontWeight.w500 : FontWeight.w700),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: ios ? SafeLensColors.accent : null,
+          side: BorderSide(color: line),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(SafeLensRadius.button)),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: Colors.white,
+        fillColor: fill,
         contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: gloves ? 22 : 16),
-        labelStyle: const TextStyle(color: SafeLensColors.muted, fontWeight: FontWeight.w500),
-        floatingLabelStyle: const TextStyle(color: SafeLensColors.violet, fontWeight: FontWeight.w600),
-        hintStyle: const TextStyle(color: Color(0xFF9AA1BE)),
-        prefixIconColor: SafeLensColors.muted,
-        border: border(SafeLensColors.line),
-        enabledBorder: border(SafeLensColors.line),
-        focusedBorder: border(SafeLensColors.orange, 2),
+        labelStyle: TextStyle(color: muted, fontWeight: FontWeight.w500),
+        floatingLabelStyle: TextStyle(color: ios ? SafeLensColors.accent : SafeLensColors.violet, fontWeight: FontWeight.w600),
+        hintStyle: TextStyle(color: SafeLensColors.hint),
+        prefixIconColor: muted,
+        suffixIconColor: muted,
+        border: idle,
+        enabledBorder: idle,
+        focusedBorder: border(ios ? SafeLensColors.accent : SafeLensColors.orange, ios ? 1.5 : 2),
         errorBorder: border(SafeLensColors.red),
         focusedErrorBorder: border(SafeLensColors.red, 2),
       ),
       segmentedButtonTheme: SegmentedButtonThemeData(
         style: ButtonStyle(
-          backgroundColor: WidgetStateProperty.resolveWith(
-              (s) => s.contains(WidgetState.selected) ? SafeLensColors.softViolet : Colors.white),
-          foregroundColor: WidgetStateProperty.resolveWith(
-              (s) => s.contains(WidgetState.selected) ? SafeLensColors.violet : SafeLensColors.muted),
-          side: const WidgetStatePropertyAll(BorderSide(color: SafeLensColors.line, width: 1.2)),
-          textStyle: const WidgetStatePropertyAll(TextStyle(fontFamily: font, fontWeight: FontWeight.w600, fontSize: 13)),
+          backgroundColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? SafeLensColors.softViolet : card),
+          foregroundColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? SafeLensColors.violet : muted),
+          side: WidgetStatePropertyAll(BorderSide(color: line, width: 1.2)),
+          textStyle: WidgetStatePropertyAll(TextStyle(fontFamily: font, fontWeight: FontWeight.w600, fontSize: 13)),
           shape: WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
         ),
       ),
+      switchTheme: ios
+          ? SwitchThemeData(trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? CupertinoColors.systemGreen : null))
+          : null,
       iconButtonTheme: IconButtonThemeData(
-        style: IconButton.styleFrom(minimumSize: Size.square(gloves ? 56 : 48)),
+        style: IconButton.styleFrom(minimumSize: Size.square(gloves ? 56 : ios ? 44 : 48), foregroundColor: ios ? SafeLensColors.accent : null),
       ),
       chipTheme: base.chipTheme.copyWith(
-        backgroundColor: Colors.white,
+        backgroundColor: card,
+        selectedColor: SafeLensColors.softOrange,
         side: BorderSide.none,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
-        labelStyle: const TextStyle(fontFamily: font, fontWeight: FontWeight.w600, fontSize: 12.5, color: SafeLensColors.ink),
+        labelStyle: TextStyle(fontFamily: font, fontWeight: FontWeight.w600, fontSize: 12.5, color: ink),
       ),
-      floatingActionButtonTheme: const FloatingActionButtonThemeData(
-        backgroundColor: SafeLensColors.violet,
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
+        backgroundColor: ios ? SafeLensColors.action : SafeLensColors.brandViolet,
         foregroundColor: Colors.white,
-        shape: StadiumBorder(),
-        extendedTextStyle: TextStyle(fontFamily: font, fontWeight: FontWeight.w700, fontSize: 15),
+        elevation: ios ? 2 : null,
+        shape: const StadiumBorder(),
+        extendedTextStyle: TextStyle(fontFamily: font, fontWeight: ios ? FontWeight.w600 : FontWeight.w700, fontSize: ios ? 16 : 15),
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: SafeLensColors.ink,
-        contentTextStyle: const TextStyle(fontFamily: font, color: Colors.white, fontWeight: FontWeight.w500),
+        backgroundColor: dark ? const Color(0xFF3A3A3F) : (ios ? const Color(0xF2222226) : SafeLensColors.night),
+        contentTextStyle: TextStyle(fontFamily: font, color: Colors.white, fontWeight: FontWeight.w500),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: SafeLensColors.background,
+        surfaceTintColor: Colors.transparent,
+        showDragHandle: ios,
+        dragHandleColor: SafeLensColors.hint,
+        dragHandleSize: const Size(36, 5),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(ios ? 20 : 28))),
+      ),
+      dialogTheme: DialogThemeData(backgroundColor: card, surfaceTintColor: Colors.transparent),
+      popupMenuTheme: PopupMenuThemeData(
+        color: card,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        textStyle: TextStyle(fontFamily: font, color: ink, fontSize: 16),
       ),
     );
   }

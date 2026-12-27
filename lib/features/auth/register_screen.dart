@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../core/adaptive.dart';
+import '../../core/icons.dart';
 
 import '../../core/i18n.dart';
 import '../../core/success.dart';
@@ -102,7 +104,7 @@ class _RegisterScreenState extends State<RegisterScreen> with FormRunner {
             textCapitalization: TextCapitalization.words,
             autofillHints: const [AutofillHints.name],
             textInputAction: TextInputAction.next,
-            decoration: InputDecoration(labelText: tr('Nom complet'), prefixIcon: const Icon(Icons.person_outline_rounded)),
+            decoration: InputDecoration(labelText: tr('Nom complet'), prefixIcon: const AppIcon(Icons.person_outline_rounded)),
             validator: (v) => (v ?? '').trim().length < 2 ? tr('Saisissez votre nom complet') : null,
           ),
           const SizedBox(height: 14),
@@ -113,13 +115,12 @@ class _RegisterScreenState extends State<RegisterScreen> with FormRunner {
           const SizedBox(height: 14),
           PasswordField(key: const Key('password'), controller: _password, isNew: true),
           const SizedBox(height: 14),
-          DropdownButtonFormField<Role>(
+          AppSelect<Role>(
             key: const Key('role'),
-            initialValue: _role,
-            isExpanded: true, // libellés longs en arabe : coupés plutôt que débordants
-            decoration: InputDecoration(labelText: tr('Votre fonction'), prefixIcon: const Icon(Icons.badge_outlined)),
-            items: [for (final r in [Role.inspector, Role.supervisor, Role.hseManager, Role.viewer]) DropdownMenuItem(value: r, child: Text(r.label))],
-            onChanged: (r) => setState(() => _role = r ?? _role),
+            label: tr('Votre fonction'),
+            value: _role,
+            options: [for (final r in [Role.inspector, Role.supervisor, Role.hseManager, Role.viewer]) (value: r, label: r.label, icon: null)],
+            onChanged: (r) => setState(() => _role = r),
           ),
           const SizedBox(height: 14),
           TextFormField(

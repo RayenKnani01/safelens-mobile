@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:uuid/uuid.dart';
+import '../../core/adaptive.dart';
+import '../../core/icons.dart';
 
 import '../../core/forms.dart';
 import '../../core/i18n.dart';
@@ -75,18 +77,15 @@ class _PermitFormScreenState extends State<PermitFormScreen> with FormRunner {
   Future<void> _pickSite() async {
     final s = await Navigator.push<Site>(
       context,
-      MaterialPageRoute(builder: (_) => SitePickerScreen(repository: widget.sites, selectedId: _site?.id, mine: widget.mySites, showMap: widget.showMap)),
+      appRoute((_) => SitePickerScreen(repository: widget.sites, selectedId: _site?.id, mine: widget.mySites, showMap: widget.showMap)),
     );
     if (s != null && mounted) setState(() => _site = s);
   }
 
   Future<void> _pickStart() async {
     final now = DateTime.now();
-    final day = await showDatePicker(context: context, initialDate: _start ?? now, firstDate: now, lastDate: now.add(const Duration(days: 60)));
-    if (day == null || !mounted) return;
-    final time = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(_start ?? now));
-    if (time == null || !mounted) return;
-    setState(() => _start = DateTime(day.year, day.month, day.day, time.hour, time.minute));
+    final d = await pickDateTime(context, initial: _start ?? now, first: now, last: now.add(const Duration(days: 60)));
+    if (d != null && mounted) setState(() => _start = d);
   }
 
   void _addWorker() {
@@ -154,7 +153,7 @@ class _PermitFormScreenState extends State<PermitFormScreen> with FormRunner {
           : SafeArea(
               minimum: const EdgeInsets.fromLTRB(16, 8, 16, 14),
               child: Column(mainAxisSize: MainAxisSize.min, children: [
-                if (_missing != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(_missing!, textAlign: TextAlign.center, style: const TextStyle(color: SafeLensColors.muted, fontSize: 13))),
+                if (_missing != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(_missing!, textAlign: TextAlign.center, style: TextStyle(color: SafeLensColors.muted, fontSize: 13))),
                 GradientButton(key: const Key('send-permit'), label: tr('Envoyer la demande'), icon: Icons.send_rounded, busy: busy, onPressed: _missing == null ? _send : null),
               ]),
             ),
@@ -180,7 +179,7 @@ class _PermitFormScreenState extends State<PermitFormScreen> with FormRunner {
           SoftIcon(_site?.kind.icon ?? Icons.map_rounded, color: _site?.kind.color ?? SafeLensColors.violet, background: (_site?.kind.color ?? SafeLensColors.violet).withValues(alpha: 0.12), size: 22),
           const SizedBox(width: 12),
           Expanded(child: Text(_site?.name ?? tr('Choisir le site'), style: const TextStyle(fontWeight: FontWeight.w700))),
-          const Icon(Icons.chevron_right_rounded, color: SafeLensColors.muted),
+          AppIcon(Icons.chevron_right_rounded, color: SafeLensColors.muted),
         ]),
       ),
       const SizedBox(height: 12),
@@ -193,26 +192,25 @@ class _PermitFormScreenState extends State<PermitFormScreen> with FormRunner {
         onTap: _pickStart,
         padding: const EdgeInsets.all(14),
         child: Row(children: [
-          const SoftIcon(Icons.schedule_rounded, color: SafeLensColors.violet, background: SafeLensColors.softViolet, size: 22),
+          SoftIcon(Icons.schedule_rounded, color: SafeLensColors.violet, background: SafeLensColors.softViolet, size: 22),
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(_start == null ? tr('Dès maintenant') : '${dayText(start)}, ${hourText(start)}', style: const TextStyle(fontWeight: FontWeight.w700)),
-              Text(tr('Fin prévue à {0}', [end.day == start.day ? hourText(end) : '${hourText(end)} (${dayText(end)})']), style: const TextStyle(color: SafeLensColors.muted, fontSize: 12.5)),
+              Text(tr('Fin prévue à {0}', [end.day == start.day ? hourText(end) : '${hourText(end)} (${dayText(end)})']), style: TextStyle(color: SafeLensColors.muted, fontSize: 12.5)),
             ]),
           ),
-          const Icon(Icons.edit_calendar_rounded, color: SafeLensColors.muted),
+          AppIcon(Icons.edit_calendar_rounded, color: SafeLensColors.muted),
         ]),
       ),
       const SizedBox(height: 10),
-      SegmentedButton<int>(
-        segments: [for (final h in {2, 4, 8, _maxHours}) ButtonSegment(value: h, label: Text(tr('{0} h', [h])))],
-        selected: {_hours},
-        showSelectedIcon: false,
-        onSelectionChanged: (s) => setState(() => _hours = s.first),
+      AppSegmented<int>(
+        segments: {for (final h in {2, 4, 8, _maxHours}) h: tr('{0} h', [h])},
+        value: _hours,
+        onChanged: (h) => setState(() => _hours = h),
       ),
       _Title(tr('Avec qui ?')),
-      Text(tr('Vous êtes le responsable des travaux. Ajoutez les personnes qui entrent dans la zone.'), style: const TextStyle(color: SafeLensColors.muted, height: 1.4)),
+      Text(tr('Vous êtes le responsable des travaux. Ajoutez les personnes qui entrent dans la zone.'), style: TextStyle(color: SafeLensColors.muted, height: 1.4)),
       const SizedBox(height: 10),
       if (_workers.isNotEmpty)
         Padding(
@@ -235,7 +233,7 @@ class _PermitFormScreenState extends State<PermitFormScreen> with FormRunner {
           ),
         ),
         const SizedBox(width: 8),
-        IconButton.filledTonal(key: const Key('add-worker'), tooltip: tr('Ajouter'), onPressed: _worker.text.trim().isEmpty ? null : _addWorker, icon: const Icon(Icons.person_add_alt_1_rounded)),
+        IconButton.filledTonal(key: const Key('add-worker'), tooltip: tr('Ajouter'), onPressed: _worker.text.trim().isEmpty ? null : _addWorker, icon: const AppIcon(Icons.person_add_alt_1_rounded)),
       ]),
       const SizedBox(height: 12),
       _field('company', _company, '${tr('Entreprise extérieure')} (${tr('facultatif')})', max: 120),
@@ -276,9 +274,9 @@ class _Tag extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(color: SafeLensColors.softViolet, borderRadius: BorderRadius.circular(999)),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(icon, size: 15, color: SafeLensColors.violet),
+          AppIcon(icon, size: 15, color: SafeLensColors.violet),
           const SizedBox(width: 6),
-          Flexible(child: Text(text, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: SafeLensColors.ink))),
+          Flexible(child: Text(text, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: SafeLensColors.ink))),
         ]),
       );
 }
@@ -311,13 +309,13 @@ class _TypeRow extends StatelessWidget {
                       const SizedBox(width: 12),
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text(permitTypeLabel(rule.type), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-                          Text(rule.hint, style: const TextStyle(color: SafeLensColors.muted, fontSize: 13, height: 1.35)),
+                          Text(permitTypeLabel(rule.type), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+                          Text(rule.hint, style: TextStyle(color: SafeLensColors.muted, fontSize: 13, height: 1.35)),
                         ]),
                       ),
                       selected
-                          ? Text(tr('Changer'), style: const TextStyle(color: SafeLensColors.violet, fontWeight: FontWeight.w700, fontSize: 13))
-                          : const Icon(Icons.chevron_right_rounded, color: SafeLensColors.muted),
+                          ? Text(tr('Changer'), style: TextStyle(color: SafeLensColors.violet, fontWeight: FontWeight.w700, fontSize: 13))
+                          : AppIcon(Icons.chevron_right_rounded, color: SafeLensColors.muted),
                     ]),
                   ),
                 ),

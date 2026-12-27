@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import '../../core/adaptive.dart';
+import '../../core/icons.dart';
 
 import '../../core/i18n.dart';
 import '../../core/motion.dart';
@@ -131,8 +133,8 @@ class _PpeScreenState extends State<PpeScreen> {
     return Scaffold(
       floatingActionButton: _manage
           ? null
-          : FloatingActionButton.extended(key: const Key('ask-ppe'), onPressed: _ask, icon: const Icon(Icons.add_rounded), label: Text(tr('Demander un EPI'))),
-      body: RefreshIndicator(
+          : FloatingActionButton.extended(key: const Key('ask-ppe'), onPressed: _ask, icon: const AppIcon(Icons.add_rounded), label: Text(tr('Demander un EPI'))),
+      body: RefreshIndicator.adaptive(
         onRefresh: _load,
         color: SafeLensColors.orange,
         edgeOffset: 160,
@@ -151,14 +153,10 @@ class _PpeScreenState extends State<PpeScreen> {
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
               sliver: SliverToBoxAdapter(
-                child: SegmentedButton<bool>(
-                  segments: [
-                    ButtonSegment(value: false, label: Text(tr('Mes EPI'))),
-                    ButtonSegment(value: true, label: Text(todo > 0 ? tr('À traiter ({0})', [todo]) : tr('À traiter'))),
-                  ],
-                  selected: {_manage},
-                  showSelectedIcon: false,
-                  onSelectionChanged: (s) => setState(() => _manage = s.first),
+                child: AppSegmented<bool>(
+                  segments: {false: tr('Mes EPI'), true: todo > 0 ? tr('À traiter ({0})', [todo]) : tr('À traiter')},
+                  value: _manage,
+                  onChanged: (m) => setState(() => _manage = m),
                 ),
               ),
             ),
@@ -240,9 +238,9 @@ class _Line extends StatelessWidget {
         const SizedBox(width: 12),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5, height: 1.25)),
+            Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15.5, height: 1.25)),
             const SizedBox(height: 3),
-            Text(subtitle, style: const TextStyle(color: SafeLensColors.muted, fontSize: 12.5, height: 1.35)),
+            Text(subtitle, style: TextStyle(color: SafeLensColors.muted, fontSize: 12.5, height: 1.35)),
             if (trailing != null) ...[
               const SizedBox(height: 4),
               Text(trailing!, style: TextStyle(color: SafeLensColors.readable(color), fontWeight: FontWeight.w700, fontSize: 13)),

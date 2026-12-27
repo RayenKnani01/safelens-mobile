@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import '../../core/adaptive.dart';
+import '../../core/icons.dart';
 import '../../core/i18n.dart';
 
 import '../../core/motion.dart';
@@ -44,8 +46,8 @@ class _Page {
 }
 
 List<_Page> get _pages => [
-  _Page(tr('Inspectez.\nSignalez.\nProtégez.'), tr('Une photo, une note vocale : l’IA détecte les dangers et rédige le rapport pour vous.'),
-      tr('Rapport rédigé par l’IA'), tr('en quelques secondes'), Icons.auto_awesome, SafeLensColors.violet, Photos.tallPumpjack, Dust.sand),
+  _Page(tr('Inspectez.\nSignalez.\nProtégez.'), tr('Une photo, une note vocale : votre rapport est presque prêt.'),
+      tr('Rapport prêt'), tr('en quelques secondes'), Icons.task_alt_rounded, SafeLensColors.violet, Photos.tallPumpjack, Dust.sand),
   _Page(tr('Parlez dans\nvotre langue.'), tr('Arabe, français ou anglais : la note est transcrite et le rapport est rédigé automatiquement.'),
       tr('Note vocale transcrite'), 'العربية · Français · English', Icons.translate_rounded, SafeLensColors.pink, Photos.tallPlatform, Dust.embers),
   _Page(tr('Suivez chaque\naction.'), tr('Du signalement à la clôture, voyez où en est chaque incident, en temps réel.'),
@@ -87,7 +89,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
-        backgroundColor: SafeLensColors.ink,
+        backgroundColor: SafeLensColors.night,
         body: Stack(fit: StackFit.expand, children: [
           AnimatedSwitcher(
             duration: const Duration(milliseconds: 700),
@@ -106,7 +108,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 child: Row(children: [
                   Expanded(
                     child: Text(tr('SAFELENS · ETAP'),
-                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13, letterSpacing: 1)),
+                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13, letterSpacing: 1)),
                   ),
                   TextButton(
                     onPressed: widget.onDone,
@@ -126,7 +128,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       const SizedBox(height: 22),
                       Text(_pages[i].title,
                           style: const TextStyle(
-                              color: Colors.white, fontSize: 36, height: 1.15, fontWeight: FontWeight.w800, letterSpacing: -0.8)),
+                              color: Colors.white, fontSize: 36, height: 1.15, fontWeight: FontWeight.w700, letterSpacing: -0.8)),
                       const SizedBox(height: 12),
                       Text(_pages[i].text, style: const TextStyle(fontSize: 16, height: 1.45, color: Color(0xE6FFFFFF))),
                       const SizedBox(height: 28),
@@ -175,17 +177,17 @@ class _FloatingCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.fromLTRB(10, 10, 16, 10),
-        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), boxShadow: SafeLensShadows.card),
+        decoration: BoxDecoration(color: SafeLensColors.card, borderRadius: BorderRadius.circular(18), boxShadow: SafeLensShadows.card),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           Container(
             padding: const EdgeInsets.all(7),
             decoration: BoxDecoration(color: SafeLensColors.readable(page.color), borderRadius: BorderRadius.circular(12)),
-            child: Icon(page.icon, color: Colors.white, size: 18),
+            child: AppIcon(page.icon, color: Colors.white, size: 18),
           ),
           const SizedBox(width: 10),
           Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(page.badge, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
-            Text(page.badgeText, style: const TextStyle(color: SafeLensColors.muted, fontSize: 12)),
+            Text(page.badgeText, style: TextStyle(color: SafeLensColors.muted, fontSize: 12)),
           ]),
         ]),
       );

@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
+import '../../core/adaptive.dart';
+import '../../core/icons.dart';
 
 import '../../core/i18n.dart';
 import '../../core/motion.dart';
@@ -190,17 +192,17 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
     final main = _main(p);
     final clash = p.conflicts.where((c) => c.incompatible).toList();
     return Scaffold(
-      body: RefreshIndicator(
+      body: RefreshIndicator.adaptive(
         onRefresh: _load,
         color: SafeLensColors.orange,
         edgeOffset: 160,
         child: CustomScrollView(slivers: [
-          PhotoAppBar(title: p.title, subtitle: '${p.reference} · ${permitTypeLabel(p.type)}', photo: Photos.platform, dust: Dust.none),
+          PhotoAppBar(title: p.title, subtitle: '${p.reference} · ${permitTypeLabel(p.type)}', iosTitle: permitTypeLabel(p.type), iosSubtitle: p.title, photo: Photos.platform, dust: Dust.none),
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
             sliver: SliverList.list(children: [
               _StatusCard(permit: p, now: now),
-              if (_error != null) Padding(padding: const EdgeInsets.only(top: 10), child: Text(_error!, style: const TextStyle(color: SafeLensColors.muted))),
+              if (_error != null) Padding(padding: const EdgeInsets.only(top: 10), child: Text(_error!, style: TextStyle(color: SafeLensColors.muted))),
               if (clash.isNotEmpty) ...[const SizedBox(height: 12), _Conflicts(clash)],
               if (p.incidents.isNotEmpty) ...[
                 const SizedBox(height: 12),
@@ -244,7 +246,7 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
       bottomNavigationBar: main == null && !p.can('suspend')
           ? null
           : DecoratedBox(
-              decoration: BoxDecoration(color: Colors.white, boxShadow: [BoxShadow(color: SafeLensColors.ink.withValues(alpha: 0.08), blurRadius: 24, offset: const Offset(0, -4))]),
+              decoration: BoxDecoration(color: SafeLensColors.card, boxShadow: [BoxShadow(color: SafeLensColors.night.withValues(alpha: 0.08), blurRadius: 24, offset: const Offset(0, -4))]),
               child: SafeArea(
                 minimum: const EdgeInsets.fromLTRB(16, 12, 16, 14),
                 child: Row(children: [
@@ -286,9 +288,9 @@ class _QuietButton extends StatelessWidget {
         style: OutlinedButton.styleFrom(
           minimumSize: const Size.fromHeight(56),
           foregroundColor: SafeLensColors.readable(SafeLensColors.red),
-          side: const BorderSide(color: SafeLensColors.line, width: 1.5),
+          side: BorderSide(color: SafeLensColors.line, width: 1.5),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-          textStyle: const TextStyle(fontFamily: SafeLensTheme.font, fontSize: 16, fontWeight: FontWeight.w700),
+          textStyle: TextStyle(fontFamily: SafeLensTheme.font, fontSize: 16, fontWeight: FontWeight.w700),
         ),
         child: Text(label),
       );
@@ -301,7 +303,7 @@ class PermitChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bg = Color.alphaBlend(status.color.withValues(alpha: 0.14), Colors.white);
+    final bg = Color.alphaBlend(status.color.withValues(alpha: 0.14), SafeLensColors.card);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
@@ -383,14 +385,14 @@ class _StatusCard extends StatelessWidget {
         Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: 8, runSpacing: 6, children: [
           PermitChip(p.status),
           if (p.running)
-            Text(p.timeLeft(now), style: TextStyle(fontWeight: FontWeight.w800, color: p.overdue ? SafeLensColors.readable(SafeLensColors.red) : SafeLensColors.ink)),
+            Text(p.timeLeft(now), style: TextStyle(fontWeight: FontWeight.w700, color: p.overdue ? SafeLensColors.readable(SafeLensColors.red) : SafeLensColors.ink)),
         ]),
         if (p.running) ...[const SizedBox(height: 12), PermitTimeBar(permit: p, now: now, height: 8)],
         const SizedBox(height: 14),
         _Steps(permit: p),
         const SizedBox(height: 14),
         if (reason.isNotEmpty) ...[
-          Text(reason, style: TextStyle(fontWeight: FontWeight.w800, height: 1.35, color: SafeLensColors.readable(SafeLensColors.red))),
+          Text(reason, style: TextStyle(fontWeight: FontWeight.w700, height: 1.35, color: SafeLensColors.readable(SafeLensColors.red))),
           const SizedBox(height: 6),
         ],
         Text(_next, style: const TextStyle(fontWeight: FontWeight.w600, height: 1.4)),
@@ -433,10 +435,10 @@ class _Steps extends StatelessWidget {
                   height: 18,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: i < done ? SafeLensColors.teal : Colors.white,
+                    color: i < done ? SafeLensColors.teal : SafeLensColors.card,
                     border: Border.all(color: i < done ? SafeLensColors.teal : i == done && live ? p.status.color : SafeLensColors.line, width: i == done && live ? 5 : 2),
                   ),
-                  child: i < done ? const Icon(Icons.check_rounded, size: 13, color: Colors.white) : null,
+                  child: i < done ? const AppIcon(Icons.check_rounded, size: 13, color: Colors.white) : null,
                 ),
                 Expanded(child: Container(height: 3, color: i == names.length - 1 ? Colors.transparent : i < done && (live || i < done - 1) ? SafeLensColors.teal : SafeLensColors.line)),
               ]),
@@ -446,7 +448,7 @@ class _Steps extends StatelessWidget {
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Text(name,
-                      style: TextStyle(fontSize: 11, fontWeight: i == done && live ? FontWeight.w800 : FontWeight.w500, color: i == done && live ? SafeLensColors.ink : SafeLensColors.muted)),
+                      style: TextStyle(fontSize: 11, fontWeight: i == done && live ? FontWeight.w700 : FontWeight.w500, color: i == done && live ? SafeLensColors.ink : SafeLensColors.muted)),
                 ),
               ),
             ]),
@@ -476,11 +478,11 @@ class _Fact extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 6),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Icon(icon, size: 20, color: SafeLensColors.violet),
+          AppIcon(icon, size: 20, color: SafeLensColors.violet),
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(label, style: const TextStyle(color: SafeLensColors.muted, fontSize: 12.5)),
+              Text(label, style: TextStyle(color: SafeLensColors.muted, fontSize: 12.5)),
               Text(value, style: const TextStyle(fontWeight: FontWeight.w600, height: 1.35)),
             ]),
           ),
@@ -503,12 +505,12 @@ class _CheckRow extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Icon(icon, size: 20, color: color),
+        AppIcon(icon, size: 20, color: color),
         const SizedBox(width: 10),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(c.text, style: const TextStyle(height: 1.35)),
-            if (c.value == 'na') Text('${tr('Sans objet')} : ${c.comment}', style: const TextStyle(color: SafeLensColors.muted, fontSize: 12.5)),
+            if (c.value == 'na') Text('${tr('Sans objet')} : ${c.comment}', style: TextStyle(color: SafeLensColors.muted, fontSize: 12.5)),
           ]),
         ),
       ]),
@@ -530,7 +532,7 @@ class _GasCard extends StatelessWidget {
         SectionTitle(tr('Gaz'), action: onMeasure == null ? null : tr('Nouvelle mesure'), onAction: onMeasure),
         const SizedBox(height: 10),
         if (last == null)
-          Text(tr('Pas encore mesuré.'), style: const TextStyle(color: SafeLensColors.muted))
+          Text(tr('Pas encore mesuré.'), style: TextStyle(color: SafeLensColors.muted))
         else ...[
           Row(children: [
             for (final (i, g) in Gas.values.indexed) ...[
@@ -541,7 +543,7 @@ class _GasCard extends StatelessWidget {
           const SizedBox(height: 10),
           Text('${last.ok ? tr('Conforme') : tr('Hors limites')} · ${hourText(last.at)}${last.by == null ? '' : ' · ${last.by}'}',
               style: TextStyle(fontWeight: FontWeight.w700, color: SafeLensColors.readable(last.ok ? SafeLensColors.teal : SafeLensColors.red))),
-          if (permit.gasTests.length > 1) Text(tr('{0} mesures en tout', [permit.gasTests.length]), style: const TextStyle(color: SafeLensColors.muted, fontSize: 12.5)),
+          if (permit.gasTests.length > 1) Text(tr('{0} mesures en tout', [permit.gasTests.length]), style: TextStyle(color: SafeLensColors.muted, fontSize: 12.5)),
         ],
       ]),
     );
@@ -567,8 +569,8 @@ class _GasTile extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
         decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(14)),
         child: Column(children: [
-          FittedBox(child: Text(number(value), style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: SafeLensColors.readable(ok ? SafeLensColors.teal : SafeLensColors.red, on: bg)))),
-          Text(_short[gas]!, style: const TextStyle(fontSize: 11, color: SafeLensColors.muted, fontWeight: FontWeight.w600)),
+          FittedBox(child: Text(number(value), style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: SafeLensColors.readable(ok ? SafeLensColors.teal : SafeLensColors.red, on: bg)))),
+          Text(_short[gas]!, style: TextStyle(fontSize: 11, color: SafeLensColors.muted, fontWeight: FontWeight.w600)),
         ]),
       ),
     );
@@ -597,11 +599,11 @@ class _Notice extends StatelessWidget {
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(color: SafeLensColors.softAmber, borderRadius: BorderRadius.circular(18), border: Border.all(color: SafeLensColors.amber.withValues(alpha: 0.6))),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Icon(Icons.warning_amber_rounded, color: SafeLensColors.readable(SafeLensColors.amber, on: SafeLensColors.softAmber)),
+          AppIcon(Icons.warning_amber_rounded, color: SafeLensColors.readable(SafeLensColors.amber, on: SafeLensColors.softAmber)),
           const SizedBox(width: 10),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(title, style: const TextStyle(fontWeight: FontWeight.w800, height: 1.3)),
+              Text(title, style: const TextStyle(fontWeight: FontWeight.w700, height: 1.3)),
               for (final l in lines) Padding(padding: const EdgeInsets.only(top: 4), child: Text(l, style: const TextStyle(fontSize: 13.5, height: 1.35))),
             ]),
           ),
@@ -631,12 +633,12 @@ class _Photos extends StatelessWidget {
                       height: 92,
                       child: h.hasData
                           ? Image.network(repository.api.absolute(p.url),
-                              headers: h.data, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const ColoredBox(color: SafeLensColors.line, child: Icon(Icons.broken_image_outlined)))
-                          : const ColoredBox(color: SafeLensColors.line),
+                              headers: h.data, fit: BoxFit.cover, errorBuilder: (_, __, ___) => ColoredBox(color: SafeLensColors.line, child: AppIcon(Icons.broken_image_outlined)))
+                          : ColoredBox(color: SafeLensColors.line),
                     ),
                   ),
                   const SizedBox(height: 4),
-                  Text(p.before ? tr('Avant') : tr('Après'), style: const TextStyle(fontSize: 12, color: SafeLensColors.muted, fontWeight: FontWeight.w600)),
+                  Text(p.before ? tr('Avant') : tr('Après'), style: TextStyle(fontSize: 12, color: SafeLensColors.muted, fontWeight: FontWeight.w600)),
                 ]),
             ]),
           ),
@@ -646,7 +648,7 @@ class _Photos extends StatelessWidget {
             child: TextButton.icon(
               key: const Key('add-photo'),
               onPressed: busy ? null : onAdd,
-              icon: busy ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.add_a_photo_rounded),
+              icon: busy ? const Spinner(size: 18) : const AppIcon(Icons.add_a_photo_rounded),
               label: Text(tr('Prendre une photo')),
             ),
           ),
@@ -669,7 +671,7 @@ class _EventRow extends StatelessWidget {
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(permitEventLabel(e.event), style: const TextStyle(fontWeight: FontWeight.w700)),
-            Text('${dayText(e.at)} ${hourText(e.at)} · ${e.by ?? tr('SafeLens, automatique')}', style: const TextStyle(color: SafeLensColors.muted, fontSize: 12.5)),
+            Text('${dayText(e.at)} ${hourText(e.at)} · ${e.by ?? tr('SafeLens, automatique')}', style: TextStyle(color: SafeLensColors.muted, fontSize: 12.5)),
             if (e.comment.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 3), child: Text(e.comment, style: const TextStyle(height: 1.35))),
           ]),
         ),

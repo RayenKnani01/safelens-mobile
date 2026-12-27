@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import '../../core/adaptive.dart';
+import '../../core/icons.dart';
 
 import '../../core/i18n.dart';
 import '../../core/motion.dart';
@@ -41,7 +43,7 @@ class AuthScaffold extends StatelessWidget {
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     if (Navigator.canPop(context)) const BackButton(color: Colors.white) else const SizedBox(height: 48),
                     const SizedBox(height: 14),
-                    Text(title, style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w800, letterSpacing: -0.6)),
+                    Text(title, style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w700, letterSpacing: -0.6)),
                     if (subtitle != null) ...[
                       const SizedBox(height: 6),
                       Text(subtitle!, style: const TextStyle(color: Color(0xF2FFFFFF), fontSize: 15, height: 1.4)),
@@ -95,7 +97,7 @@ class CodeField extends StatelessWidget {
         autofillHints: recovery ? null : const [AutofillHints.oneTimeCode],
         maxLength: recovery ? 12 : 6,
         inputFormatters: recovery ? null : [_latinDigits, FilteringTextInputFormatter.digitsOnly],
-        style: TextStyle(fontSize: recovery ? 20 : 26, fontWeight: FontWeight.w800, letterSpacing: recovery ? 2 : 10),
+        style: TextStyle(fontSize: recovery ? 20 : 26, fontWeight: FontWeight.w700, letterSpacing: recovery ? 2 : 10),
         decoration: InputDecoration(labelText: label ?? tr(recovery ? 'Code de secours' : 'Code à 6 chiffres'), counterText: ''),
         onChanged: (v) {
           if (!recovery && v.length == 6) onComplete?.call(v);
@@ -154,7 +156,7 @@ class _ResendCodeState extends State<ResendCode> {
         if (_message != null) Padding(padding: const EdgeInsets.only(bottom: 4), child: Text(_message!, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w600))),
         if (_wait > 0)
           Text(tr('Rien reçu ? Regardez les indésirables, ou renvoyez le code dans {0} s.', [_wait]),
-              textAlign: TextAlign.center, style: const TextStyle(color: SafeLensColors.muted, fontSize: 13, height: 1.4))
+              textAlign: TextAlign.center, style: TextStyle(color: SafeLensColors.muted, fontSize: 13, height: 1.4))
         else
           TextButton(key: const Key('resend'), onPressed: _resend, child: Text(tr('Renvoyer le code'))),
       ]);
@@ -189,10 +191,10 @@ class _PasswordFieldState extends State<PasswordField> {
           helperText: widget.isNew ? tr('8 caractères au moins, avec une lettre et un chiffre') : null,
           helperMaxLines: 2,
           errorMaxLines: 2,
-          prefixIcon: const Icon(Icons.lock_outline_rounded),
+          prefixIcon: const AppIcon(Icons.lock_outline_rounded),
           suffixIcon: IconButton(
             tooltip: _obscure ? tr('Afficher') : tr('Masquer'),
-            icon: Icon(_obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+            icon: AppIcon(_obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined),
             onPressed: () => setState(() => _obscure = !_obscure),
           ),
         ),
@@ -220,7 +222,7 @@ class EmailField extends StatelessWidget {
           labelText: label ?? tr('E-mail professionnel'),
           helperText: helper,
           helperMaxLines: 2,
-          prefixIcon: const Icon(Icons.mail_outline_rounded),
+          prefixIcon: const AppIcon(Icons.mail_outline_rounded),
         ),
         validator: emailError,
       );

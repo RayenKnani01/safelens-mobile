@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'icons.dart';
 
 import 'forms.dart';
 import 'i18n.dart';
@@ -23,14 +24,14 @@ class SheetBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
+        padding: EdgeInsets.fromLTRB(20, isIos ? 0 : 20, 20, 20),
         child: SafeArea(
           top: false,
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text(title, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+            Text(title, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
             if (hint != null) ...[
               const SizedBox(height: 6),
-              Text(hint!, style: const TextStyle(color: SafeLensColors.muted, height: 1.4)),
+              Text(hint!, style: TextStyle(color: SafeLensColors.muted, height: 1.4)),
             ],
             const SizedBox(height: 16),
             ...children,
@@ -39,7 +40,7 @@ class SheetBody extends StatelessWidget {
       );
 }
 
-final redBorder = OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: SafeLensColors.red, width: 2));
+OutlineInputBorder get redBorder => OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: SafeLensColors.red, width: 2));
 const stopGradient = LinearGradient(colors: [Color(0xFFD92D45), Color(0xFFB4162F)]);
 
 /// Une décision avec un texte : signer, refuser, arrêter, reprendre, annuler.
@@ -158,12 +159,12 @@ class ChoiceTile extends StatelessWidget {
             constraints: const BoxConstraints(minHeight: 52),
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
             decoration: BoxDecoration(
-              color: selected ? color.withValues(alpha: 0.14) : Colors.white,
+              color: selected ? color.withValues(alpha: SafeLensColors.dark ? 0.24 : 0.14) : SafeLensColors.card,
               borderRadius: BorderRadius.circular(16),
               border: Border.all(color: selected ? color : SafeLensColors.line, width: selected ? 2 : 1.4),
             ),
             child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Icon(icon, color: selected ? color : SafeLensColors.muted, size: 22),
+              AppIcon(icon, color: selected ? color : SafeLensColors.muted, size: 22),
               const SizedBox(width: 8),
               Flexible(child: Text(label, style: const TextStyle(fontWeight: FontWeight.w700))),
             ]),

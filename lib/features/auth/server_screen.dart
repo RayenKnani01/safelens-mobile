@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../core/adaptive.dart';
+import '../../core/icons.dart';
 
 import '../../core/api_client.dart';
 import '../../core/i18n.dart';
@@ -63,7 +65,7 @@ class _ServerScreenState extends State<ServerScreen> with FormRunner {
           onPressed: busy ? null : _search,
         ),
         const SizedBox(height: 22),
-        Text(tr('Ou saisissez l’adresse affichée au démarrage du serveur :'), style: const TextStyle(color: SafeLensColors.muted, height: 1.4)),
+        Text(tr('Ou saisissez l’adresse affichée au démarrage du serveur :'), style: TextStyle(color: SafeLensColors.muted, height: 1.4)),
         const SizedBox(height: 12),
         TextField(
           key: const Key('address'),
@@ -73,7 +75,7 @@ class _ServerScreenState extends State<ServerScreen> with FormRunner {
           autocorrect: false,
           enableSuggestions: false,
           onSubmitted: (_) => _save(),
-          decoration: InputDecoration(labelText: tr('Adresse du serveur'), hintText: '192.168.1.20', prefixIcon: const Icon(Icons.dns_outlined)),
+          decoration: InputDecoration(labelText: tr('Adresse du serveur'), hintText: '192.168.1.20', prefixIcon: const AppIcon(Icons.dns_outlined)),
         ),
         FormError(error),
         const SizedBox(height: 16),

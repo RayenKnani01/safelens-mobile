@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import '../../core/i18n.dart';
@@ -66,10 +67,18 @@ class NotificationsScreenState extends State<NotificationsScreen> {
   Widget build(BuildContext context) {
     final items = _items;
     final unread = items?.where((n) => !n.read).length ?? 0;
-    return RefreshIndicator(
+    final summary = unread == 0 ? tr('Tout est lu') : tr('{0} non lue{1}', [unread, unread > 1 ? 's' : '']);
+    return RefreshIndicator.adaptive(
       onRefresh: reload,
       color: SafeLensColors.orange,
       child: CustomScrollView(slivers: [
+        if (isIos)
+          LargeTitle(
+            title: tr('Notifications'),
+            subtitle: summary,
+            trailing: unread > 0 ? CupertinoButton(padding: EdgeInsets.zero, onPressed: _readAll, child: Text(tr('Tout lire'))) : null,
+          )
+        else
         SliverToBoxAdapter(
           child: SizedBox(
             height: 160,
@@ -83,9 +92,9 @@ class NotificationsScreenState extends State<NotificationsScreen> {
                   child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(tr('Notifications'), style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w800)),
+                        Text(tr('Notifications'), style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w700)),
                         const SizedBox(height: 4),
-                        Text(unread == 0 ? tr('Tout est lu') : tr('{0} non lue{1}', [unread, unread > 1 ? 's' : '']),
+                        Text(summary,
                             style: TextStyle(color: Colors.white.withValues(alpha: 0.9))),
                       ]),
                     ),
@@ -105,7 +114,7 @@ class NotificationsScreenState extends State<NotificationsScreen> {
             child: Padding(
               padding: const EdgeInsets.all(32),
               child: Column(children: [
-                Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: SafeLensColors.muted)),
+                Text(_error!, textAlign: TextAlign.center, style: TextStyle(color: SafeLensColors.muted)),
                 TextButton(onPressed: reload, child: Text(tr('Réessayer'))),
               ]),
             ),
@@ -133,13 +142,13 @@ class NotificationsScreenState extends State<NotificationsScreen> {
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(n.title, style: TextStyle(fontWeight: n.read ? FontWeight.w500 : FontWeight.w800)),
+                        Text(n.title, style: TextStyle(fontWeight: n.read ? FontWeight.w500 : FontWeight.w700)),
                         if (n.body.isNotEmpty) ...[
                           const SizedBox(height: 2),
-                          Text(n.body, style: const TextStyle(color: SafeLensColors.muted, fontSize: 13)),
+                          Text(n.body, style: TextStyle(color: SafeLensColors.muted, fontSize: 13)),
                         ],
                         const SizedBox(height: 4),
-                        Text(timeAgo(n.createdAt), style: const TextStyle(color: SafeLensColors.muted, fontSize: 11.5)),
+                        Text(timeAgo(n.createdAt), style: TextStyle(color: SafeLensColors.muted, fontSize: 11.5)),
                       ]),
                     ),
                     if (!n.read)

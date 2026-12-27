@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart' show LatLng;
+import '../../core/adaptive.dart';
+import '../../core/icons.dart';
 import '../../core/i18n.dart';
 
 import '../../core/theme.dart';
@@ -112,7 +114,7 @@ class _SitePickerScreenState extends State<SitePickerScreen> with TickerProvider
               _Glass(
                 child: IconButton(
                   tooltip: tr('Retour'),
-                  icon: const Icon(Icons.arrow_back_rounded),
+                  icon: const AppIcon(Icons.arrow_back_rounded),
                   onPressed: () => Navigator.pop(context),
                 ),
               ),
@@ -124,10 +126,10 @@ class _SitePickerScreenState extends State<SitePickerScreen> with TickerProvider
                     controller: _search,
                     decoration: InputDecoration(
                       hintText: tr('Chercher un site, un code, une région…'),
-                      prefixIcon: const Icon(Icons.search_rounded),
+                      prefixIcon: const AppIcon(Icons.search_rounded),
                       suffixIcon: _query.isEmpty
                           ? null
-                          : IconButton(icon: const Icon(Icons.close_rounded), onPressed: _search.clear, tooltip: tr('Effacer')),
+                          : IconButton(icon: const AppIcon(Icons.close_rounded), onPressed: _search.clear, tooltip: tr('Effacer')),
                       filled: false,
                       border: InputBorder.none,
                       enabledBorder: InputBorder.none,
@@ -148,7 +150,7 @@ class _SitePickerScreenState extends State<SitePickerScreen> with TickerProvider
             child: _Glass(
               child: IconButton(
                 tooltip: tr('Ma position'),
-                icon: const Icon(Icons.my_location_rounded, color: SafeLensColors.sky),
+                icon: const AppIcon(Icons.my_location_rounded, color: SafeLensColors.sky),
                 onPressed: () => _flyTo(LatLng(widget.lat!, widget.lng!), 9),
               ),
             ),
@@ -216,9 +218,9 @@ class _SitePickerScreenState extends State<SitePickerScreen> with TickerProvider
   Widget _panel({required Widget child, Key? key}) => Container(
         key: key,
         decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
-          boxShadow: [BoxShadow(color: SafeLensColors.ink.withValues(alpha: 0.14), blurRadius: 30, offset: const Offset(0, -6))],
+          color: SafeLensColors.background,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(isIos ? 20 : 30)),
+          boxShadow: [BoxShadow(color: SafeLensColors.night.withValues(alpha: 0.14), blurRadius: 30, offset: const Offset(0, -6))],
         ),
         child: SafeArea(top: false, child: child),
       );
@@ -243,18 +245,18 @@ class _SitePickerScreenState extends State<SitePickerScreen> with TickerProvider
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
             child: Row(children: [
-              Expanded(child: Text(tr('Sites pétroliers'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800))),
+              Expanded(child: Text(tr('Sites pétroliers'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700))),
               Text(widget.mine.isNotEmpty ? tr('vos sites d’abord') : _hasMe ? tr('du plus proche') : tr('{0} sites', [sites.length]),
-                  style: const TextStyle(color: SafeLensColors.muted, fontWeight: FontWeight.w600, fontSize: 12.5)),
+                  style: TextStyle(color: SafeLensColors.muted, fontWeight: FontWeight.w600, fontSize: 12.5)),
             ]),
           ),
           Expanded(
             child: _error != null
-                ? Center(child: TextButton.icon(onPressed: _load, icon: const Icon(Icons.refresh_rounded), label: Text(tr('Réessayer'))))
+                ? Center(child: TextButton.icon(onPressed: _load, icon: const AppIcon(Icons.refresh_rounded), label: Text(tr('Réessayer'))))
                 : _sites == null
                     ? const Center(child: CircularProgressIndicator(color: SafeLensColors.orange))
                     : sites.isEmpty
-                        ? Center(child: Text(tr('Aucun site trouvé'), style: const TextStyle(color: SafeLensColors.muted)))
+                        ? Center(child: Text(tr('Aucun site trouvé'), style: TextStyle(color: SafeLensColors.muted)))
                         : ListView.separated(
                             padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
                             itemCount: sites.length,
@@ -286,17 +288,17 @@ class _SitePickerScreenState extends State<SitePickerScreen> with TickerProvider
                   borderRadius: BorderRadius.circular(18),
                   boxShadow: SafeLensShadows.glow(s.kind.color),
                 ),
-                child: Icon(s.kind.icon, color: Colors.white, size: 26),
+                child: AppIcon(s.kind.icon, color: Colors.white, size: 26),
               ),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(s.name, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                  Text(s.name, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
                   Text([s.kind.label, if (s.code != null) s.code!, if (s.operator != null) s.operator!].join(' · '),
-                      style: const TextStyle(color: SafeLensColors.muted, fontSize: 13)),
+                      style: TextStyle(color: SafeLensColors.muted, fontSize: 13)),
                 ]),
               ),
-              IconButton(tooltip: tr('Fermer'), onPressed: () => setState(() => _selected = null), icon: const Icon(Icons.close_rounded)),
+              IconButton(tooltip: tr('Fermer'), onPressed: () => setState(() => _selected = null), icon: const AppIcon(Icons.close_rounded)),
             ]),
             const SizedBox(height: 14),
             Wrap(spacing: 8, runSpacing: 8, children: [
@@ -323,7 +325,7 @@ class _Glass extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), boxShadow: SafeLensShadows.card),
+        decoration: BoxDecoration(color: SafeLensColors.card, borderRadius: BorderRadius.circular(isIos ? 14 : 18), boxShadow: isIos ? const [BoxShadow(color: Color(0x33000000), blurRadius: 12, offset: Offset(0, 3))] : SafeLensShadows.card),
         child: child,
       );
 }
@@ -352,7 +354,7 @@ class _Pin extends StatelessWidget {
             border: Border.all(color: Colors.white, width: 3),
             boxShadow: SafeLensShadows.glow(c),
           ),
-          child: Icon(site.kind.icon, color: Colors.white, size: 20),
+          child: AppIcon(site.kind.icon, color: Colors.white, size: 20),
         ),
         CustomPaint(size: const Size(12, 8), painter: _Tip(c)),
       ]),
@@ -427,13 +429,13 @@ class _SiteTile extends StatelessWidget {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(site.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
                 Text([site.kind.label, if (site.location != null) site.location!].join(' · '),
-                    maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: SafeLensColors.muted, fontSize: 12.5)),
+                    maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: SafeLensColors.muted, fontSize: 12.5)),
               ]),
             ),
             const SizedBox(width: 8),
             Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
               if (site.distanceLabel != null)
-                Text(site.distanceLabel!, style: const TextStyle(color: SafeLensColors.violet, fontWeight: FontWeight.w700, fontSize: 12.5)),
+                Text(site.distanceLabel!, style: TextStyle(color: SafeLensColors.violet, fontWeight: FontWeight.w700, fontSize: 12.5)),
               if (mine)
                 Text(tr('Mon site'), style: TextStyle(color: SafeLensColors.readable(SafeLensColors.teal), fontWeight: FontWeight.w700, fontSize: 11.5)),
             ]),
@@ -453,7 +455,7 @@ class _Info extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(10, 6, 12, 6),
         decoration: BoxDecoration(color: SafeLensColors.background, borderRadius: BorderRadius.circular(999)),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(icon, size: 15, color: SafeLensColors.muted),
+          AppIcon(icon, size: 15, color: SafeLensColors.muted),
           const SizedBox(width: 6),
           Flexible(child: Text(text, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600))),
         ]),

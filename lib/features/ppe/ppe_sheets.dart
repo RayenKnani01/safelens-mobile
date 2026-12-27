@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/icons.dart';
 
 import '../../core/forms.dart';
 import '../../core/i18n.dart';
@@ -99,9 +100,9 @@ class PpeStepper extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Row(children: [
         Expanded(child: Text(tr('Quantité'), style: const TextStyle(fontWeight: FontWeight.w700))),
-        IconButton.filledTonal(key: const Key('less'), tooltip: tr('Moins'), onPressed: value > 1 ? () => onChanged(value - 1) : null, icon: const Icon(Icons.remove_rounded)),
-        SizedBox(width: 48, child: Text('$value', key: const Key('quantity'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800))),
-        IconButton.filledTonal(key: const Key('more'), tooltip: tr('Plus'), onPressed: value < max ? () => onChanged(value + 1) : null, icon: const Icon(Icons.add_rounded)),
+        IconButton.filledTonal(key: const Key('less'), tooltip: tr('Moins'), onPressed: value > 1 ? () => onChanged(value - 1) : null, icon: const AppIcon(Icons.remove_rounded)),
+        SizedBox(width: 48, child: Text('$value', key: const Key('quantity'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700))),
+        IconButton.filledTonal(key: const Key('more'), tooltip: tr('Plus'), onPressed: value < max ? () => onChanged(value + 1) : null, icon: const AppIcon(Icons.add_rounded)),
       ]);
 }
 

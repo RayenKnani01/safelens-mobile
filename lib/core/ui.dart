@@ -1,9 +1,13 @@
 import 'dart:math' as math;
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'icons.dart';
 
+import 'adaptive.dart';
+import 'i18n.dart';
 import 'motion.dart';
 import 'theme.dart';
 
@@ -42,7 +46,7 @@ class _PressableState extends State<Pressable> {
       );
 }
 
-/// Bouton principal en dégradé, avec halo coloré.
+/// Bouton principal : dégradé et halo, ou couleur pleine sur iPhone.
 class GradientButton extends StatelessWidget {
   const GradientButton({
     super.key,
@@ -79,10 +83,11 @@ class GradientButton extends StatelessWidget {
           opacity: onPressed == null && !busy ? 0.5 : 1,
           duration: const Duration(milliseconds: 200),
           child: Container(
-            height: 56,
+            height: isIos ? 50 : 56,
             decoration: BoxDecoration(
-              gradient: gradient,
-              borderRadius: BorderRadius.circular(18),
+              gradient: isIos ? null : gradient,
+              color: isIos ? (glow == SafeLensColors.red ? const Color(0xFFD92D45) : SafeLensColors.action) : null,
+              borderRadius: BorderRadius.circular(SafeLensRadius.button),
               boxShadow: enabled ? SafeLensShadows.glow(glow) : null,
             ),
             alignment: Alignment.center,
@@ -91,13 +96,12 @@ class GradientButton extends StatelessWidget {
               duration: const Duration(milliseconds: 220),
               child: busy
                   ? Row(key: ValueKey(label), mainAxisSize: MainAxisSize.min, children: [
-                      const SizedBox(
-                          width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white)),
+                      const Spinner(color: Colors.white),
                       const SizedBox(width: 12),
                       Flexible(child: _label(label)),
                     ])
                   : Row(key: const ValueKey('idle'), mainAxisSize: MainAxisSize.min, children: [
-                      if (icon != null) ...[Icon(icon, color: Colors.white, size: 20), const SizedBox(width: 10)],
+                      if (icon != null) ...[AppIcon(icon, color: Colors.white, size: 20), const SizedBox(width: 10)],
                       Flexible(child: _label(label)),
                     ]),
             ),
@@ -109,10 +113,10 @@ class GradientButton extends StatelessWidget {
 
   Widget _label(String t) => Text(t,
       overflow: TextOverflow.ellipsis,
-      style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700));
+      style: TextStyle(color: Colors.white, fontSize: isIos ? 17 : 16, fontWeight: isIos ? FontWeight.w600 : FontWeight.w700));
 }
 
-/// Carte blanche arrondie avec ombre douce.
+/// Carte arrondie : ombre douce, ou surface plate sur iPhone.
 class AppCard extends StatelessWidget {
   const AppCard({super.key, required this.child, this.padding = const EdgeInsets.all(16), this.onTap, this.radius = 22});
 
@@ -127,7 +131,7 @@ class AppCard extends StatelessWidget {
       padding: padding,
       decoration: BoxDecoration(
         color: SafeLensColors.card,
-        borderRadius: BorderRadius.circular(radius),
+        borderRadius: BorderRadius.circular(isIos ? math.min(radius, SafeLensRadius.card) : radius),
         boxShadow: SafeLensShadows.card,
       ),
       child: child,
@@ -150,7 +154,7 @@ class SoftIcon extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         padding: EdgeInsets.all(padding),
         decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(size * 0.7)),
-        child: Icon(icon, color: color, size: size),
+        child: AppIcon(icon, color: color, size: size),
       );
 }
 
@@ -253,30 +257,34 @@ class SectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Row(children: [
-        Expanded(child: Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700))),
+        Expanded(child: Text(title, style: TextStyle(fontSize: isIos ? 20 : 18, fontWeight: FontWeight.w700))),
         if (action != null)
           GestureDetector(
             onTap: onAction,
-            child: Text(action!, style: const TextStyle(color: SafeLensColors.orange, fontWeight: FontWeight.w700, fontSize: 13)),
+            child: Text(action!, style: TextStyle(color: onAction == null ? SafeLensColors.muted : SafeLensColors.accent, fontWeight: isIos ? FontWeight.w500 : FontWeight.w700, fontSize: isIos ? 15 : 13)),
           ),
       ]);
 }
 
 /// Barre d'écran repliable sur une photo de site : grand titre, puis barre simple au défilement.
 class PhotoAppBar extends StatelessWidget {
-  const PhotoAppBar({super.key, required this.title, this.subtitle, required this.photo, this.dust = Dust.sand, this.alignment = Alignment.center});
+  const PhotoAppBar({super.key, required this.title, this.subtitle, required this.photo, this.dust = Dust.sand, this.alignment = Alignment.center, this.iosTitle, this.iosSubtitle});
 
   final String title;
   final String? subtitle;
+
+  /// Sur iPhone, un grand titre tient en deux ou trois mots : version courte, et le reste dessous.
+  final String? iosTitle;
+  final String? iosSubtitle;
   final String photo;
   final Dust dust;
   final Alignment alignment;
 
   @override
-  Widget build(BuildContext context) => SliverAppBar(
+  Widget build(BuildContext context) => isIos ? LargeTitle(title: iosTitle ?? title, subtitle: iosSubtitle ?? subtitle) : SliverAppBar(
         pinned: true,
         expandedHeight: 176,
-        backgroundColor: SafeLensColors.ink,
+        backgroundColor: SafeLensColors.night,
         foregroundColor: Colors.white,
         systemOverlayStyle: SystemUiOverlayStyle.light,
         shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(bottom: Radius.circular(28))),
@@ -295,7 +303,7 @@ class PhotoAppBar extends StatelessWidget {
                 Text(title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: Colors.white, fontSize: 18 + 8 * open, fontWeight: FontWeight.w800)),
+                    style: TextStyle(color: Colors.white, fontSize: 18 + 8 * open, fontWeight: FontWeight.w700)),
                 if (subtitle != null && open > 0.35)
                   Opacity(
                     opacity: ((open - 0.35) / 0.65).clamp(0.0, 1.0),
@@ -307,6 +315,135 @@ class PhotoAppBar extends StatelessWidget {
           ]));
         }),
       );
+}
+
+/// Barre à grand titre d'iOS : le titre rétrécit au défilement, sur un fond flouté.
+class LargeTitle extends StatelessWidget {
+  const LargeTitle({super.key, required this.title, this.subtitle, this.trailing});
+
+  final String title;
+  final String? subtitle;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) => CupertinoSliverNavigationBar(
+        largeTitle: Text(title),
+        transitionBetweenRoutes: false,
+        stretch: true,
+        backgroundColor: SafeLensColors.background.withValues(alpha: 0.8),
+        border: null,
+        trailing: trailing,
+        bottomMode: NavigationBarBottomMode.automatic,
+        bottom: subtitle == null
+            ? null
+            : PreferredSize(
+                preferredSize: const Size.fromHeight(28),
+                child: Align(
+                  alignment: AlignmentDirectional.topStart,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Text(subtitle!, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: SafeLensColors.muted, fontSize: 15)),
+                  ),
+                ),
+              ),
+      );
+}
+
+/// Liste groupée d'iOS : une seule carte, les lignes séparées par un trait.
+class AppGroup extends StatelessWidget {
+  const AppGroup({super.key, required this.children, this.inset = 58, this.footer});
+
+  final List<Widget> children;
+
+  /// Début du trait : aligné sur le texte, après l'icône.
+  final double inset;
+  final String? footer;
+
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(SafeLensRadius.card),
+          child: Material(
+            color: SafeLensColors.card,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              for (final (i, c) in children.indexed) ...[
+                if (i > 0) Padding(padding: EdgeInsetsDirectional.only(start: inset), child: ColoredBox(color: SafeLensColors.line, child: SizedBox(height: 0.6))),
+                c,
+              ],
+            ]),
+          ),
+        ),
+        if (footer != null)
+          Padding(padding: const EdgeInsets.fromLTRB(16, 7, 16, 0), child: Text(footer!, style: TextStyle(color: SafeLensColors.muted, fontSize: 13, height: 1.35))),
+      ]);
+}
+
+/// Ligne de réglage ou de menu : icône sur carré de couleur, texte, valeur ou commande à droite.
+class AppRow extends StatelessWidget {
+  const AppRow({super.key, this.icon, this.color = SafeLensColors.sky, required this.title, this.subtitle, this.value, this.trailing, this.onTap, this.danger = false, this.badge = 0});
+
+  final IconData? icon;
+  final Color color;
+  final String title;
+  final String? subtitle;
+  final String? value;
+  final Widget? trailing;
+  final VoidCallback? onTap;
+  final bool danger;
+
+  /// Nombre de choses qui attendent.
+  final int badge;
+
+  @override
+  Widget build(BuildContext context) {
+    final tone = danger ? SafeLensColors.readable(SafeLensColors.red) : SafeLensColors.ink;
+    return InkWell(
+      onTap: onTap,
+      highlightColor: SafeLensColors.line,
+      splashColor: Colors.transparent,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 50),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+          child: Row(children: [
+            if (icon != null) ...[
+              Container(
+                width: 30,
+                height: 30,
+                decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(8)),
+                child: AppIcon(icon, color: Colors.white, size: 18),
+              ),
+              const SizedBox(width: 14),
+            ],
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(title, style: TextStyle(fontSize: 16.5, color: tone)),
+                if (subtitle != null) Text(subtitle!, style: TextStyle(fontSize: 13, color: SafeLensColors.muted, height: 1.3)),
+              ]),
+            ),
+            if (value != null)
+              Flexible(
+                child: Padding(
+                  padding: const EdgeInsetsDirectional.only(start: 10),
+                  child: Text(value!, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.end, style: TextStyle(fontSize: 16, color: SafeLensColors.muted)),
+                ),
+              ),
+            if (badge > 0)
+              Container(
+                constraints: const BoxConstraints(minWidth: 22),
+                margin: const EdgeInsetsDirectional.only(start: 8),
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                decoration: BoxDecoration(color: SafeLensColors.action, borderRadius: BorderRadius.circular(999)),
+                child: Text('$badge', textAlign: TextAlign.center, semanticsLabel: tr('{0} à faire', [badge]), style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600)),
+              ),
+            if (trailing != null) trailing!,
+            if (onTap != null && trailing == null && !danger)
+              Padding(padding: const EdgeInsetsDirectional.only(start: 8), child: AppIcon(Icons.chevron_right_rounded, size: 17, color: SafeLensColors.hint)),
+          ]),
+        ),
+      ),
+    );
+  }
 }
 
 /// Cartes fantômes pendant le chargement d'une liste.
@@ -345,7 +482,7 @@ class SkeletonList extends StatelessWidget {
     ]);
     final padded = Padding(key: const Key('skeleton'), padding: const EdgeInsets.fromLTRB(16, 16, 16, 0), child: list);
     if (!Motion.loops(context)) return padded;
-    return padded.animate(onPlay: (c) => c.repeat()).shimmer(duration: 1300.ms, color: Colors.white70);
+    return padded.animate(onPlay: (c) => c.repeat()).shimmer(duration: 1300.ms, color: SafeLensColors.dark ? Colors.white12 : Colors.white70);
   }
 }
 
@@ -361,10 +498,21 @@ class EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (isIos) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(36, 56, 36, 28),
+        child: Column(children: [
+          AppIcon(icon, size: 46, color: SafeLensColors.hint),
+          const SizedBox(height: 14),
+          Text(text, textAlign: TextAlign.center, style: TextStyle(color: SafeLensColors.muted, fontSize: 16, height: 1.4)),
+          if (action != null) CupertinoButton(onPressed: onAction, child: Text(action!)),
+        ]),
+      );
+    }
     final badge = Container(
       padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle, boxShadow: SafeLensShadows.card),
-      child: Icon(icon, size: 26, color: SafeLensColors.readable(SafeLensColors.orange)),
+      decoration: BoxDecoration(color: SafeLensColors.card, shape: BoxShape.circle, boxShadow: SafeLensShadows.card),
+      child: AppIcon(icon, size: 26, color: SafeLensColors.readable(SafeLensColors.orange)),
     );
     return Padding(
       padding: const EdgeInsets.fromLTRB(32, 28, 32, 28),
@@ -390,7 +538,7 @@ class EmptyState extends StatelessWidget {
           ]),
         ).animate().scale(begin: const Offset(0.85, 0.85), duration: 450.ms, curve: Curves.easeOutBack).fadeIn(),
         const SizedBox(height: 14),
-        Text(text, textAlign: TextAlign.center, style: const TextStyle(color: SafeLensColors.muted, height: 1.45)),
+        Text(text, textAlign: TextAlign.center, style: TextStyle(color: SafeLensColors.muted, height: 1.45)),
         if (action != null) TextButton(onPressed: onAction, child: Text(action!)),
       ]),
     );

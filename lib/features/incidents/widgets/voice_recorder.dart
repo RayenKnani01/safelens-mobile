@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
+import '../../../core/icons.dart';
 
 import '../../../core/theme.dart';
 
@@ -169,8 +170,8 @@ class _VoiceRecorderState extends State<VoiceRecorder> {
       duration: const Duration(milliseconds: 300),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
+        color: SafeLensColors.card,
+        borderRadius: BorderRadius.circular(isIos ? SafeLensRadius.card : 24),
         border: Border.all(color: _recording ? SafeLensColors.pink : Colors.transparent, width: 1.5),
         boxShadow: _recording ? SafeLensShadows.glow(SafeLensColors.pink) : SafeLensShadows.card,
       ),
@@ -186,16 +187,16 @@ class _VoiceRecorderState extends State<VoiceRecorder> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(
                 _recording ? tr('Enregistrement… {0}', [_time]) : hasNote ? tr('Note vocale · {0}', [_time]) : tr('Appuyez pour parler'),
-                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
               ),
               const SizedBox(height: 2),
               Text(
                 _recording
                     ? tr('Décrivez ce que vous voyez, puis appuyez sur stop.')
                     : hasNote
-                        ? tr('Elle est transcrite automatiquement.')
+                        ? tr('Elle complète le rapport.')
                         : tr('Décrivez le danger avec vos mots.'),
-                style: const TextStyle(color: SafeLensColors.muted, fontSize: 12.5),
+                style: TextStyle(color: SafeLensColors.muted, fontSize: 12.5),
               ),
             ]),
           ),
@@ -203,7 +204,7 @@ class _VoiceRecorderState extends State<VoiceRecorder> {
             IconButton(
               tooltip: tr('Supprimer la note'),
               onPressed: _delete,
-              icon: const Icon(Icons.delete_outline_rounded, color: SafeLensColors.red),
+              icon: const AppIcon(Icons.delete_outline_rounded, color: SafeLensColors.red),
             ),
         ]),
         AnimatedSize(
@@ -298,7 +299,7 @@ class _RecordButtonState extends State<_RecordButton> with SingleTickerProviderS
               child: AnimatedSwitcher(
                 duration: const Duration(milliseconds: 200),
                 transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
-                child: Icon(
+                child: AppIcon(
                   widget.recording ? Icons.stop_rounded : (widget.enabled ? Icons.mic_rounded : Icons.check_rounded),
                   key: ValueKey('${widget.recording}${widget.enabled}'),
                   color: Colors.white,
@@ -335,7 +336,7 @@ class _Waveform extends StatelessWidget {
                     height: 4 + 40 * levels[i],
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(4),
-                      gradient: const LinearGradient(
+                      gradient: LinearGradient(
                         begin: Alignment.bottomCenter,
                         end: Alignment.topCenter,
                         colors: [SafeLensColors.orange, SafeLensColors.pink, SafeLensColors.violet],

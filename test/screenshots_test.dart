@@ -1,10 +1,12 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:safelens_mobile/core/api_client.dart';
 import 'package:safelens_mobile/core/i18n.dart';
 import 'package:safelens_mobile/core/motion.dart';
@@ -23,15 +25,15 @@ import 'package:safelens_mobile/features/auth/onboarding_screen.dart';
 import 'package:safelens_mobile/features/auth/register_screen.dart';
 import 'package:safelens_mobile/features/auth/server_screen.dart';
 import 'package:safelens_mobile/features/auth/user.dart';
-import 'package:safelens_mobile/features/detection/on_device_detector.dart';
 import 'package:safelens_mobile/features/handovers/handovers_screen.dart';
 import 'package:safelens_mobile/features/home/home_screen.dart';
 import 'package:safelens_mobile/features/incidents/incident.dart';
 import 'package:safelens_mobile/features/incidents/incidents_repository.dart';
-import 'package:safelens_mobile/features/incidents/widgets/ai_panel.dart';
+import 'package:safelens_mobile/features/incidents/new_incident_screen.dart';
 import 'package:safelens_mobile/features/inspections/inspections_screen.dart';
 import 'package:safelens_mobile/features/notifications/app_notification.dart';
 import 'package:safelens_mobile/features/notifications/notifications_screen.dart';
+import 'package:safelens_mobile/features/notifications/phone_alerts.dart';
 import 'package:safelens_mobile/features/permits/permit.dart';
 import 'package:safelens_mobile/features/permits/permit_detail_screen.dart';
 import 'package:safelens_mobile/features/permits/permit_form_screen.dart';
@@ -52,8 +54,38 @@ import 'ppe_test.dart' show PpeApi, bossApi, myPpe, userOf;
 ///
 ///     $env:SCREENSHOTS="C:\...\captures"; flutter test test/screenshots_test.dart
 ///
-/// Sans cette variable, les captures sont ignorées.
+/// SCREENSHOT_MODE : android-light (par défaut), android-dark, ios-light ou ios-dark.
+/// Sans la première variable, les captures sont ignorées.
 final _out = Platform.environment['SCREENSHOTS'];
+final _mode = Platform.environment['SCREENSHOT_MODE'] ?? 'android-light';
+
+class _PhoneApi extends _Api {
+  @override
+  Future<Map<String, dynamic>> get(String path, {Map<String, dynamic>? query}) async =>
+      {'available': true, 'enabled': true, 'topic': 'safelens-3f1c9a7be204d58c6a1e0f42b7d9c853', 'server': 'https://ntfy.sh'};
+}
+
+/// Rapport en cours : l'analyse a rempli les champs, il manque le lieu.
+class _Filled extends _Reports {
+  _Filled() : super(true);
+
+  @override
+  Future<Incident> analyze(IncidentDraft d, {Duration pollEvery = Duration.zero, void Function(SubmitStep)? onStep}) async => Incident.fromJson({
+        ...incidentJson(status: 'draft'),
+        'aiDraft': {
+          'status': 'ready',
+          'proposal': {
+            'title': 'Fuite d’huile sous la pompe 3',
+            'description': 'De l’huile s’écoule sous la pompe numéro 3 ; le sol est glissant.',
+            'type': 'leak',
+            'actions': ['Baliser la zone', 'Poser un absorbant'],
+            'questions': ['La pompe est-elle à l’arrêt ?'],
+          },
+          'suggestedSeverity': 'high',
+          'missingFields': ['place'],
+        },
+      });
+}
 
 AuthController _auth() => AuthController(ApiClient(tokens: TokenStorage()))
   ..user = User.fromJson({'id': 'u', 'fullName': 'Sami Ben Ali', 'email': 'inspecteur@safelens.tn', 'role': 'inspector', 'siteId': null});
@@ -106,6 +138,15 @@ class _Notifications extends NotificationsRepository {
       );
 }
 
+class _Picker extends ImagePicker {
+  _Picker(this.path);
+  final String? path;
+
+  @override
+  Future<XFile?> pickImage({required ImageSource source, double? maxWidth, double? maxHeight, int? imageQuality, CameraDevice preferredCameraDevice = CameraDevice.rear, bool requestFullMetadata = true}) async =>
+      path == null ? null : XFile(path!);
+}
+
 Future<void> _fonts() async {
   final sans = FontLoader('PlusJakartaSans');
   for (final w in ['Regular', 'Medium', 'SemiBold', 'Bold', 'ExtraBold']) {
@@ -113,6 +154,16 @@ Future<void> _fonts() async {
   }
   await sans.load();
   await (FontLoader('MaterialIcons')..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'))).load();
+  await (FontLoader('packages/cupertino_icons/CupertinoIcons')..addFont(rootBundle.load('packages/cupertino_icons/assets/CupertinoIcons.ttf'))).load();
+  // San Francisco n'existe que sur les appareils Apple : une police proche du PC la remplace sur les captures.
+  final near = [for (final n in ['segoeui', 'seguisb', 'segoeuib']) File('C:/Windows/Fonts/$n.ttf')].where((f) => f.existsSync()).toList();
+  for (final family in ['CupertinoSystemText', 'CupertinoSystemDisplay', '.SF Pro Text', '.SF Pro Display', '.AppleSystemUIFont', '.SF UI Text', '.SF UI Display']) {
+    final l = FontLoader(family);
+    for (final f in near) {
+      l.addFont(f.readAsBytes().then((b) => ByteData.sublistView(b)));
+    }
+    if (near.isNotEmpty) await l.load();
+  }
 }
 
 void main() {
@@ -120,7 +171,7 @@ void main() {
 
   Future<void> shoot(WidgetTester t, String name, Widget screen, {Future<void> Function()? before, bool settle = true}) async {
     const key = Key('shot');
-    await t.pumpWidget(RepaintBoundary(key: key, child: MaterialApp(debugShowCheckedModeBanner: false, theme: SafeLensTheme.light, home: screen)));
+    await t.pumpWidget(RepaintBoundary(key: key, child: MaterialApp(debugShowCheckedModeBanner: false, theme: SafeLensTheme.light, themeAnimationDuration: Duration.zero, home: screen)));
     await t.runAsync(() async {
       final c = t.element(find.byType(MaterialApp));
       for (final p in Photos.all) {
@@ -144,6 +195,8 @@ void main() {
 
   testWidgets('captures des écrans', skip: _out == null, (t) async {
     AppSettings.instance.reset();
+    SafeLensColors.dark = _mode.endsWith('dark');
+    if (_mode.startsWith('ios')) debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
     t.view
       ..physicalSize = const Size(412 * 2.0, 892 * 2.0)
       ..devicePixelRatio = 2
@@ -181,26 +234,20 @@ void main() {
     await shoot(t, '08-inspections', InspectionsScreen(repository: FakeInspections()));
     await shoot(t, '09-passation', HandoversScreen(repository: FakeHandovers()));
     await shoot(t, '10-attente', Scaffold(body: ListView(children: const [SkeletonList()])), settle: false);
-    await shoot(
-      t,
-      '11-analyse',
-      Scaffold(
-        appBar: AppBar(title: const Text('Nouveau signalement')),
-        body: ListView(padding: const EdgeInsets.all(16), children: [
-          AiPanel(
-            hasMedia: true,
-            analyzing: true,
-            photo: photo,
-            step: SubmitStep.analyzing,
-            error: null,
-            draft: null,
-            answers: const {},
-            deviceResult: const DeviceResult(1000, 750, [Detection('no_helmet', 0.86, 0.36, 0.1, 0.2, 0.25)]),
-          ),
-        ]),
-      ),
-      settle: false,
-    );
+    NewIncidentScreen form(IncidentsRepository r) =>
+        NewIncidentScreen(key: UniqueKey(), repository: r, locate: false, pollEvery: Duration.zero, detector: () async => null, picker: _Picker(photo));
+    await shoot(t, '11-signalement', form(_Reports(true)));
+    if (photo != null) {
+      await shoot(t, '11-signalement-rempli', form(_Filled()), before: () async {
+        await t.tap(find.byKey(const Key('add-photo')));
+        await t.pump(const Duration(milliseconds: 500));
+        await t.tap(find.text('Choisir dans la galerie'));
+        for (var k = 0; k < 20; k++) {
+          await t.pump(const Duration(milliseconds: 100));
+        }
+      });
+    }
+    await shoot(t, '33-alertes', PhoneAlertsScreen(api: _PhoneApi()));
     for (final offline in [false, true]) {
       await shoot(t, offline ? '13-hors-ligne' : '12-envoye', Builder(key: UniqueKey(), builder: (c) {
         return Scaffold(body: Center(child: TextButton(onPressed: () => showSuccess(c, title: offline ? 'Enregistré sur le téléphone' : 'Rapport envoyé', subtitle: 'INC-2026-0131 envoyé au superviseur', offline: offline), child: const Text('go'))));
@@ -298,5 +345,7 @@ void main() {
     AppSettings.instance.reset();
     await t.pumpWidget(const SizedBox());
     debugDisableShadows = true;
+    SafeLensColors.dark = false;
+    debugDefaultTargetPlatformOverride = null;
   });
 }

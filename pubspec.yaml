@@ -22,6 +22,7 @@ dependencies:
   path_provider: ^2.1.6
   flutter_animate: ^4.5.2
   flutter_map: ^8.2.1
+  cupertino_icons: ^1.0.8
   latlong2: ^0.9.1
 
 dev_dependencies:

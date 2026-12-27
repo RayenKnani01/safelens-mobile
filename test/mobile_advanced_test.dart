@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:safelens_mobile/core/i18n.dart';
 import 'package:safelens_mobile/core/theme.dart';
-import 'package:safelens_mobile/features/detection/detection_view.dart';
+import 'package:safelens_mobile/features/detection/suggestions.dart';
 import 'package:safelens_mobile/features/detection/yolo_postprocess.dart';
 import 'package:safelens_mobile/features/incidents/incident.dart';
 import 'package:safelens_mobile/features/settings/settings_cards.dart';
