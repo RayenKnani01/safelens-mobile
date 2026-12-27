@@ -260,6 +260,7 @@ void main() {
       await t.enterText(find.byKey(const Key('gas-lel')), '12');
       await tick(4);
     });
+    await t.pumpWidget(const SizedBox()); // ferme le panneau du bas
     final stopped = permitJson(status: 'suspended', can: ['resume', 'gasTest'], checked: 'ok', gasTests: [gasJson(), gasJson(lel: 12, ok: false)], events: [
       {'event': 'suspended', 'at': DateTime.now().toUtc().toIso8601String(), 'by': null, 'comment': 'Mesure de gaz hors limites : $bad'},
     ]);
@@ -271,6 +272,7 @@ void main() {
       await t.tap(find.byKey(const Key('na-marking')));
       await tick(4);
     });
+    await t.pumpWidget(const SizedBox());
     AppSettings.instance.setLang(AppLang.ar).ignore();
     await shoot(t, '27-permis-ar', Directionality(textDirection: TextDirection.rtl, child: permitScreen(stopped)));
     await shoot(t, '20-demande-ar', Directionality(textDirection: TextDirection.rtl, child: RegisterScreen(key: UniqueKey(), account: signedIn().account)));
