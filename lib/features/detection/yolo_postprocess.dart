@@ -32,6 +32,11 @@ class Letterbox {
   final double scale, padX, padY;
 }
 
+/// Confiance minimale de chaque classe. Une fuite prend toutes les formes, donc le modèle en est moins sûr :
+/// son seuil est plus bas. Il a été choisi sur des photos de validation (ai/eval/class_threshold.py), pas au jugé.
+const sureFrom = 0.35;
+const classConfidence = {'spill': 0.15};
+
 /// Décode la sortie YOLO11 [1, 4 + classes, n] (cx, cy, w, h en pixels du carré d'entrée, puis un score par classe),
 /// filtre par confiance et applique la suppression des non-maxima par classe.
 List<Detection> decodeYolo(
@@ -39,7 +44,8 @@ List<Detection> decodeYolo(
   int anchors,
   List<String> labels,
   Letterbox lb, {
-  double minConfidence = 0.35,
+  double minConfidence = sureFrom,
+  Map<String, double> perClass = classConfidence,
   double iouThreshold = 0.5,
   int maxResults = 30,
 }) {
@@ -54,7 +60,7 @@ List<Detection> decodeYolo(
         cls = c;
       }
     }
-    if (cls < 0 || best < minConfidence) continue;
+    if (cls < 0 || best < (perClass[labels[cls]] ?? minConfidence)) continue;
     final cx = out[a], cy = out[anchors + a], w = out[2 * anchors + a], h = out[3 * anchors + a];
     // Retour aux coordonnées de l'image d'origine, normalisées.
     final x0 = ((cx - w / 2) - lb.padX) / lb.scale / lb.srcW;

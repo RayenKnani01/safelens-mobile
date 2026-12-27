@@ -1,6 +1,7 @@
 import '../../core/i18n.dart';
 import '../incidents/incident.dart';
 import 'on_device_detector.dart';
+import 'yolo_postprocess.dart' show sureFrom;
 
 /// Libellés des objets détectés.
 String detectionLabel(String label) => switch (label) {
@@ -17,6 +18,15 @@ String detectionLabel(String label) => switch (label) {
 
 /// Un objet détecté est-il un danger (pas un équipement porté) ?
 bool isHazard(String label) => const {'no_helmet', 'no_vest', 'fire', 'smoke', 'spill'}.contains(label);
+
+/// Ce que montrent les photos. Une fuite incertaine compte si rien d'autre n'explique la photo ;
+/// à côté d'un danger certain (agent sans casque, feu), elle ne doit pas décider du type du rapport.
+Set<String> labelsSeen(Iterable<Detection> detections) {
+  final seen = {for (final d in detections) d.label};
+  final sureLeak = detections.any((d) => d.label == 'spill' && d.confidence >= sureFrom);
+  if (!sureLeak && seen.any((l) => l != 'spill' && isHazard(l))) seen.remove('spill');
+  return seen;
+}
 
 /// Champs pré-remplis hors ligne à partir de ce que le téléphone a vu (le serveur les affinera ensuite).
 ({IncidentType type, Severity severity, String title})? guessFromDetections(Set<String> seen) {
