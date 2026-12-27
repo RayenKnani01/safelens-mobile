@@ -244,7 +244,8 @@ void main() {
     await t.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 3));
     await t.tap(find.text('En sécurité : je l’ai vu ou joint'));
     await t.pump(const Duration(seconds: 1));
-    expect(api.posts.last, ('/emergencies/e1/people/k', {'status': 'safe'}));
+    expect(api.posts.last.$1, '/emergencies/e1/people/k');
+    expect(api.posts.last.$2, {'status': 'safe'});
     await t.pump(const Duration(seconds: 1));
     await t.tap(find.byKey(const Key('remind')));
     await t.pump(const Duration(milliseconds: 300));
