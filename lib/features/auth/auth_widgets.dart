@@ -9,34 +9,12 @@ import '../../core/motion.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
 
+export '../../core/forms.dart';
+
 /// Même règle que le serveur.
 bool passwordOk(String p) => p.length >= 8 && RegExp(r'\p{L}', unicode: true).hasMatch(p) && RegExp(r'\p{N}', unicode: true).hasMatch(p);
 
 String? emailError(String? v) => (v == null || !RegExp(r'^\S+@\S+\.\S+$').hasMatch(v.trim())) ? tr('Saisissez un e-mail valide') : null;
-
-/// Attente et erreur d'un formulaire.
-mixin FormRunner<T extends StatefulWidget> on State<T> {
-  bool busy = false;
-  String? error;
-
-  Future<bool> run(Future<void> Function() action) async {
-    if (busy) return false;
-    FocusManager.instance.primaryFocus?.unfocus();
-    setState(() {
-      busy = true;
-      error = null;
-    });
-    try {
-      await action();
-      return true;
-    } catch (e) {
-      if (mounted) setState(() => error = e.toString());
-      return false;
-    } finally {
-      if (mounted) setState(() => busy = false);
-    }
-  }
-}
 
 /// Écran de compte : photo et titre en haut, carte blanche dessous.
 class AuthScaffold extends StatelessWidget {
@@ -245,36 +223,5 @@ class EmailField extends StatelessWidget {
           prefixIcon: const Icon(Icons.mail_outline_rounded),
         ),
         validator: emailError,
-      );
-}
-
-/// Message d'erreur qui apparaît en secouant ; aucune place prise sinon.
-class FormError extends StatelessWidget {
-  const FormError(this.message, {super.key});
-
-  final String? message;
-
-  @override
-  Widget build(BuildContext context) => AnimatedSize(
-        duration: const Duration(milliseconds: 250),
-        child: message == null
-            ? const SizedBox(width: double.infinity)
-            : Padding(
-                padding: const EdgeInsets.only(top: 16),
-                child: Semantics(
-                  liveRegion: true,
-                  child: Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(color: SafeLensColors.softRed, borderRadius: BorderRadius.circular(14)),
-                    child: Row(children: [
-                      const Icon(Icons.error_outline_rounded, color: SafeLensColors.red, size: 20),
-                      const SizedBox(width: 10),
-                      Expanded(
-                          child: Text(message!,
-                              style: TextStyle(color: SafeLensColors.readable(SafeLensColors.red, on: SafeLensColors.softRed), fontWeight: FontWeight.w600))),
-                    ]),
-                  ),
-                ).animate(key: ValueKey(message)).shake(hz: 3, offset: const Offset(6, 0)),
-              ),
       );
 }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import 'i18n_permits.dart';
+import 'i18n_ppe.dart';
 
 /// Langues de l'interface. Le français est la langue source (les clés de [tr] sont les textes français).
 enum AppLang { fr, ar, en }
@@ -91,6 +92,9 @@ final _serverPatterns = [
   (RegExp(r'^Une mesure de gaz de moins de (\d+) minutes'), 'Une mesure de gaz de moins de {0} minutes est obligatoire avant de commencer.'),
   (RegExp(r'^Trop tôt : ce permis commence à (.+)\.$'), 'Trop tôt : ce permis commence à {0}.'),
   (RegExp(r'^Travaux incompatibles .* \((.+)\)\. '), 'Travaux incompatibles en même temps sur ce site ({0}). Écrivez comment ils sont coordonnés.'),
+  (RegExp(r'^Stock insuffisant : (.+), il en reste (\d+)\.$'), 'Stock insuffisant : {0}, il en reste {1}.'),
+  (RegExp(r'^N° (.+) doit être contrôlé avant d’être remis$'), 'N° {0} doit être contrôlé avant d’être remis'),
+  (RegExp(r'^N° (.+) est déjà chez quelqu’un$'), 'N° {0} est déjà chez quelqu’un'),
   (RegExp(r'^Mesure de gaz hors limites : (.+)$'), 'Mesure de gaz hors limites : {0}'),
   (RegExp(r'^oxygène trop bas \(([\d,]+) %, minimum ([\d,]+) %\)$'), 'oxygène trop bas ({0} %, minimum {1} %)'),
   (RegExp(r'^oxygène trop haut \(([\d,]+) %, maximum ([\d,]+) %\)$'), 'oxygène trop haut ({0} %, maximum {1} %)'),
@@ -102,6 +106,7 @@ final _serverPatterns = [
 /// Textes français → (arabe, anglais).
 const Map<String, (String, String)> _table = {
   ...permitTexts,
+  ...ppeTexts,
   'OK': ('سليم', 'OK'),
   'Départ de feu repéré': ('رُصد بداية حريق', 'Fire spotted'),
   'Fumée repérée': ('رُصد دخان', 'Smoke spotted'),

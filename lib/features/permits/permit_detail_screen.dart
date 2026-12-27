@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../core/i18n.dart';
 import '../../core/motion.dart';
+import '../../core/sheets.dart';
 import '../../core/success.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
@@ -269,7 +270,7 @@ class _StopButton extends StatelessWidget {
         label: tr('Arrêter'),
         icon: Icons.back_hand_rounded,
         onPressed: onTap,
-        gradient: const LinearGradient(colors: [Color(0xFFD92D45), Color(0xFFB4162F)]),
+        gradient: stopGradient,
         glow: SafeLensColors.red,
       );
 }

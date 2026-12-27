@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../core/forms.dart';
 import '../../core/i18n.dart';
 import '../../core/motion.dart';
 import '../../core/success.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
-import '../auth/auth_widgets.dart';
 import '../sites/site.dart';
 import '../sites/site_picker_screen.dart';
 import 'permit.dart';
