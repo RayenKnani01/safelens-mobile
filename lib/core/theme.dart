@@ -45,6 +45,8 @@ class SafeLensColors {
 
   /// Panneau posé au-dessus de l'écran, et champs dans une carte.
   static Color get raised => _pick(Colors.white, const Color(0xFF1F2740), const Color(0xFFF2F2F7), const Color(0xFF2C2C2E));
+  /// Champ de saisie de l'iPhone : gris translucide, visible sur une carte comme sur le fond de l'écran.
+  static Color get field => dark ? const Color(0x3D767680) : const Color(0x1F767680);
   static Color get line => _pick(const Color(0xFFE6E9F5), const Color(0xFF2B3350), const Color(0xFFDCDCE1), const Color(0xFF38383A));
   static Color get hint => _pick(const Color(0xFF9AA1BE), const Color(0xFF7780A0), const Color(0xFF8E8E93), const Color(0xFF7C7C82));
 
@@ -144,6 +146,37 @@ class SafeLensShadows {
       : [BoxShadow(color: c.withValues(alpha: 0.38), blurRadius: 28, spreadRadius: -4, offset: const Offset(0, 12))];
 }
 
+/// Champ de l'iPhone : le titre reste dans le champ, au-dessus du texte, au lieu de couper le bord.
+class InsetFieldBorder extends OutlineInputBorder {
+  const InsetFieldBorder({super.borderSide, super.borderRadius});
+
+  @override
+  bool get isOutline => false;
+
+  @override
+  InsetFieldBorder copyWith({BorderSide? borderSide, BorderRadius? borderRadius, double? gapPadding}) =>
+      InsetFieldBorder(borderSide: borderSide ?? this.borderSide, borderRadius: borderRadius ?? this.borderRadius);
+
+  @override
+  ShapeBorder? lerpFrom(ShapeBorder? a, double t) => a is InsetFieldBorder ? _mix(a, this, t) : super.lerpFrom(a, t);
+
+  @override
+  ShapeBorder? lerpTo(ShapeBorder? b, double t) => b is InsetFieldBorder ? _mix(this, b, t) : super.lerpTo(b, t);
+
+  static InsetFieldBorder _mix(InsetFieldBorder a, InsetFieldBorder b, double t) =>
+      InsetFieldBorder(borderSide: BorderSide.lerp(a.borderSide, b.borderSide, t), borderRadius: BorderRadius.lerp(a.borderRadius, b.borderRadius, t)!);
+
+  @override
+  void paint(Canvas canvas, Rect rect, {double? gapStart, double gapExtent = 0, double gapPercentage = 0, TextDirection? textDirection}) =>
+      super.paint(canvas, rect, textDirection: textDirection);
+}
+
+/// Contour d'un champ selon le téléphone.
+InputBorder fieldBorder(Color c, double width) {
+  final side = BorderSide(color: c, width: width), radius = BorderRadius.circular(SafeLensRadius.field);
+  return isIos ? InsetFieldBorder(borderSide: side, borderRadius: radius) : OutlineInputBorder(borderSide: side, borderRadius: radius);
+}
+
 class SafeLensTheme {
   /// Android : Plus Jakarta Sans. iPhone : la police du système (San Francisco).
   static String? get font => isIos ? 'CupertinoSystemText' : 'PlusJakartaSans';
@@ -183,10 +216,9 @@ class SafeLensTheme {
     );
     final buttonColor = ios ? SafeLensColors.action : gloves ? SafeLensColors.readable(SafeLensColors.orange, on: Colors.white) : SafeLensColors.orange;
     final text = base.textTheme.apply(bodyColor: ink, displayColor: ink);
-    final fill = ios ? SafeLensColors.raised : card;
+    final fill = ios ? SafeLensColors.field : card;
     // iPhone : champ gris sans contour ; ailleurs, contour fin.
-    OutlineInputBorder border(Color c, [double w = 1.5]) =>
-        OutlineInputBorder(borderRadius: BorderRadius.circular(SafeLensRadius.field), borderSide: BorderSide(color: c, width: w));
+    InputBorder border(Color c, [double w = 1.5]) => fieldBorder(c, w);
     final idle = border(ios ? Colors.transparent : line);
     return base.copyWith(
       textTheme: text,
@@ -232,7 +264,7 @@ class SafeLensTheme {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: fill,
-        contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: gloves ? 22 : 16),
+        contentPadding: ios ? EdgeInsets.fromLTRB(16, gloves ? 14 : 9, 16, gloves ? 14 : 9) : EdgeInsets.symmetric(horizontal: 16, vertical: gloves ? 22 : 16),
         labelStyle: TextStyle(color: muted, fontWeight: FontWeight.w500),
         floatingLabelStyle: TextStyle(color: ios ? SafeLensColors.accent : SafeLensColors.violet, fontWeight: FontWeight.w600),
         hintStyle: TextStyle(color: SafeLensColors.hint),

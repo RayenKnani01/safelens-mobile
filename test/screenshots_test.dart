@@ -245,7 +245,9 @@ void main() {
     if (photo != null) {
       await shoot(t, '11-signalement-rempli', form(_Filled()), before: () async {
         await t.tap(find.byKey(const Key('add-photo')));
-        await t.pump(const Duration(milliseconds: 500));
+        for (var k = 0; k < 8; k++) {
+          await t.pump(const Duration(milliseconds: 100));
+        }
         await t.tap(find.text('Choisir dans la galerie'));
         for (var k = 0; k < 20; k++) {
           await t.pump(const Duration(milliseconds: 100));

@@ -40,7 +40,7 @@ class SheetBody extends StatelessWidget {
       );
 }
 
-OutlineInputBorder get redBorder => OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: SafeLensColors.red, width: 2));
+InputBorder get redBorder => fieldBorder(SafeLensColors.red, 2);
 const stopGradient = LinearGradient(colors: [Color(0xFFD92D45), Color(0xFFB4162F)]);
 
 /// Une décision avec un texte : signer, refuser, arrêter, reprendre, annuler.

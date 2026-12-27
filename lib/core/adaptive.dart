@@ -164,6 +164,7 @@ class AppSelect<T extends Object> extends StatelessWidget {
         label: label,
         value: current?.label ?? hint,
         excludeSemantics: true,
+        onTap: () => _wheel(context),
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: () => _wheel(context),

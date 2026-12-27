@@ -416,13 +416,15 @@ class AppRow extends StatelessWidget {
               const SizedBox(width: 14),
             ],
             Expanded(
+              flex: value == null ? 1 : 2,
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(title, style: TextStyle(fontSize: 16.5, color: tone)),
                 if (subtitle != null) Text(subtitle!, style: TextStyle(fontSize: 13, color: SafeLensColors.muted, height: 1.3)),
               ]),
             ),
             if (value != null)
-              Flexible(
+              Expanded(
+                flex: 3,
                 child: Padding(
                   padding: const EdgeInsetsDirectional.only(start: 10),
                   child: Text(value!, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.end, style: TextStyle(fontSize: 16, color: SafeLensColors.muted)),

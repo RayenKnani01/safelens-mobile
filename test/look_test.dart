@@ -96,6 +96,11 @@ void main() {
           ('texte discret sur carte', SafeLensColors.muted, c),
           ('texte discret sur fond', SafeLensColors.muted, b),
           ('texte dans un champ', SafeLensColors.ink, SafeLensColors.raised),
+          if (platform == TargetPlatform.iOS)
+            for (final on in [c, b]) ...[
+              ('champ', SafeLensColors.ink, Color.alphaBlend(SafeLensColors.field, on)),
+              ('titre du champ', SafeLensColors.muted, Color.alphaBlend(SafeLensColors.field, on)),
+            ],
           ('texte ambre', SafeLensColors.onAmber, SafeLensColors.softAmber),
           ('violet', SafeLensColors.violet, c),
           for (final s in Severity.values) ('gravité ${s.name}', SafeLensColors.readable(s.color, on: s.softColor), s.softColor),
