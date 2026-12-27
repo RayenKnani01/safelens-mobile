@@ -50,8 +50,8 @@ class ApiClient {
         handler.next(response);
       },
       onError: (error, handler) async {
-        // Un refus du serveur prouve qu'il est joignable ; un téléchargement arrêté ne dit rien.
-        if (error.type != DioExceptionType.cancel) online.value = error.response != null;
+        // Un refus du serveur prouve qu'il est joignable ; un arrêt demandé ou une réponse lente ne disent rien.
+        if (error.type != DioExceptionType.cancel && error.type != DioExceptionType.receiveTimeout) online.value = error.response != null;
         if (error.response?.statusCode == 401 && error.requestOptions.extra['quiet'] != true) onUnauthorized?.call();
         handler.next(error);
       },
