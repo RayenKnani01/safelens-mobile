@@ -9,9 +9,12 @@ const String apiBaseUrl = String.fromEnvironment('API_URL', defaultValue: 'http:
 
 /// Erreur lisible par l'utilisateur.
 class ApiException implements Exception {
-  ApiException(this.message, {this.statusCode});
+  ApiException(this.message, {this.statusCode, this.code});
   final String message;
   final int? statusCode;
+
+  /// Raison lisible par l'application : locked, bad_code, pending, mail_off…
+  final String? code;
 
   @override
   String toString() => message;
@@ -28,11 +31,11 @@ class ApiClient {
     this.dio.interceptors.add(InterceptorsWrapper(
       onRequest: (options, handler) async {
         final token = await tokens.read();
-        if (token != null) options.headers['Authorization'] = 'Bearer $token';
+        if (token != null) options.headers.putIfAbsent('Authorization', () => 'Bearer $token');
         handler.next(options);
       },
       onError: (error, handler) async {
-        if (error.response?.statusCode == 401) onUnauthorized?.call();
+        if (error.response?.statusCode == 401 && error.requestOptions.extra['quiet'] != true) onUnauthorized?.call();
         handler.next(error);
       },
     ));
@@ -76,6 +79,13 @@ class ApiClient {
         ));
   }
 
+  /// Ferme une session sur le serveur ; hors ligne, elle expirera seule.
+  Future<void> closeSession(String token) async {
+    try {
+      await dio.post<dynamic>('/auth/logout', options: Options(headers: {'Authorization': 'Bearer $token'}, extra: {'quiet': true}));
+    } catch (_) {}
+  }
+
   /// URL absolue d'un chemin d'API (pour afficher les photos).
   String absolute(String path) => '${dio.options.baseUrl}$path';
 
@@ -104,10 +114,10 @@ class ApiClient {
     var message = tr('Erreur {0}', [res.statusCode]);
     // NestJS : { statusCode, message, error } — message peut être une liste (validation)
     if (data is Map && data['message'] is String) {
-      message = data['message'] as String;
+      message = trServer(data['message'] as String);
     } else if (data is Map && data['message'] is List) {
-      message = (data['message'] as List).join(', ');
+      message = (data['message'] as List).map((m) => trServer('$m')).join(', ');
     }
-    return ApiException(message, statusCode: res.statusCode);
+    return ApiException(message, statusCode: res.statusCode, code: data is Map ? data['code'] as String? : null);
   }
 }

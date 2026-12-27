@@ -12,4 +12,11 @@ class TokenStorage {
   Future<void> write(String token) => _storage.write(key: _key, value: token);
 
   Future<void> clear() => _storage.delete(key: _key);
+
+  static String _deviceKey(String email) => 'safelens.device.${email.trim().toLowerCase()}';
+
+  /// Preuve que ce téléphone a déjà reçu un code pour cette adresse. Gardée après la déconnexion.
+  Future<String?> readDevice(String email) => _storage.read(key: _deviceKey(email));
+
+  Future<void> writeDevice(String email, String token) => _storage.write(key: _deviceKey(email), value: token);
 }

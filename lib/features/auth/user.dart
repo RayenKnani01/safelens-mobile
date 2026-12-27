@@ -10,6 +10,8 @@ Role roleFromApi(String value) => switch (value) {
       _ => Role.viewer,
     };
 
+String roleToApi(Role r) => r == Role.hseManager ? 'hse_manager' : r.name;
+
 extension RoleLabel on Role {
   String get label => switch (this) {
         Role.inspector => tr('Inspecteur'),
@@ -24,7 +26,7 @@ extension RoleLabel on Role {
 const mobileRoles = {Role.inspector, Role.supervisor, Role.hseManager};
 
 class User {
-  const User({required this.id, required this.fullName, required this.email, required this.role, this.siteId, this.siteIds = const {}});
+  const User({required this.id, required this.fullName, required this.email, required this.role, this.siteId, this.siteIds = const {}, this.totpEnabled = false});
 
   factory User.fromJson(Map<String, dynamic> json) => User(
         id: json['id'] as String,
@@ -33,6 +35,7 @@ class User {
         role: roleFromApi(json['role'] as String),
         siteId: json['siteId'] as String?,
         siteIds: {...((json['siteIds'] as List?) ?? [if (json['siteId'] != null) json['siteId']]).cast<String>()},
+        totpEnabled: json['totpEnabled'] == true,
       );
 
   final String id;
@@ -43,6 +46,12 @@ class User {
 
   /// Sites où il travaille : proposés en premier, sans empêcher de signaler ailleurs.
   final Set<String> siteIds;
+
+  /// Application d'authentification activée.
+  final bool totpEnabled;
+
+  User withTotp(bool on) =>
+      User(id: id, fullName: fullName, email: email, role: role, siteId: siteId, siteIds: siteIds, totpEnabled: on);
 
   String get firstName => fullName.split(' ').first;
 }
