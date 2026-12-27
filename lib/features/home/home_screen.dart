@@ -68,7 +68,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     Device.alertsAllowed();
-    Device.onAlertTapped(_showAlerts);
+    Device.listen(alertTapped: _showAlerts, sync: () async {
+      await _sync();
+      return _outbox.pending == 0;
+    });
+    widget.repository.api.online.addListener(_onNetwork);
     _sync();
     _timer = Timer.periodic(widget.syncEvery, (_) => _sync());
   }
@@ -77,7 +81,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _timer?.cancel();
-    Device.onAlertTapped(null);
+    Device.stopListening();
+    widget.repository.api.online.removeListener(_onNetwork);
     super.dispose();
   }
 
@@ -89,6 +94,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     } else if (state == AppLifecycleState.paused) {
       // Sans réponse (hors ligne), le serveur reprend les alertes de lui-même au bout de 45 secondes.
       _notifications.away().ignore();
+      if (_outbox.pending > 0) Device.syncLater();
     }
   }
 
@@ -100,12 +106,27 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     _notificationsKey.currentState?.reload();
   }
 
+  /// La connexion revient : les rapports partent sans attendre le prochain passage.
+  void _onNetwork() {
+    if (!mounted) return;
+    setState(() {});
+    if (widget.repository.api.online.value) {
+      _sync();
+      _dashboard.currentState?.reload();
+    }
+  }
+
+  bool get _inBackground => switch (WidgetsBinding.instance.lifecycleState) { null || AppLifecycleState.resumed || AppLifecycleState.inactive => false, _ => true };
+
   /// Rapports en attente + nombre de notifications non lues.
   Future<void> _sync() async {
+    _outbox.owner = widget.auth.user?.id;
     final sent = await _outbox.flush().catchError((_) => <Incident>[]);
     if (sent.isNotEmpty) {
       _dashboard.currentState?.reload();
-      if (mounted) {
+      if (_inBackground) {
+        Device.alert(id: 'outbox', title: tr('Rapport envoyé'), body: tr('{0} envoyé (enregistré hors ligne)', [sent.map((i) => i.reference).join(', ')]));
+      } else if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text(sent.length == 1 ? tr('{0} envoyé (enregistré hors ligne)', [sent.first.reference]) : tr('{0} rapports hors ligne envoyés', [sent.length])),
         ));
@@ -898,7 +919,7 @@ class _OutboxBanner extends StatelessWidget {
         listenable: outbox,
         builder: (context, _) {
           final n = outbox.pending;
-          if (n == 0) return const SizedBox.shrink();
+          if (n == 0) return outbox.repository.api.online.value ? const SizedBox.shrink() : const _OfflineStrip();
           final refused = outbox.entries.where((e) => e.lastError != null).toList();
           return Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
@@ -943,6 +964,28 @@ class _OutboxBanner extends StatelessWidget {
             ),
           );
         },
+      );
+}
+
+/// Sans réseau, rien en attente : on dit que signaler reste possible.
+class _OfflineStrip extends StatelessWidget {
+  const _OfflineStrip();
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        key: const Key('offline-strip'),
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        child: Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(color: SafeLensColors.softAmber, borderRadius: BorderRadius.circular(20)),
+          child: Row(children: [
+            AppIcon(Icons.wifi_off_rounded, size: 20, color: SafeLensColors.onAmber),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(tr('Hors ligne. Vous pouvez signaler : tout partira au retour du réseau.'), style: TextStyle(color: SafeLensColors.onAmber, fontWeight: FontWeight.w600, height: 1.3)),
+            ),
+          ]),
+        ),
       );
 }
 

@@ -29,6 +29,24 @@ Apple réserve ses notifications aux comptes payants. SafeLens affiche donc lui-
 
 Ces messages traversent le serveur public ntfy.sh : ils ne contiennent ni nom, ni lieu, ni détail. Le PC doit avoir Internet.
 
+## 5. Travailler sans réseau
+À faire une fois, connecté au serveur en Wi-Fi :
+1. Sur le PC : `npm run voice:get` dans `safelens-backend` (environ 300 Mo, une seule fois).
+2. Dans SafeLens : Profil → **Mode hors ligne** → **Télécharger** votre langue.
+
+Ensuite, sans réseau : les dangers des photos sont repérés, la note vocale devient un texte et remplit le rapport, les sites et vos rapports restent consultables. Le rapport est gardé sur le téléphone.
+Au retour du réseau, il part tout seul : tout de suite si SafeLens est ouvert, sinon quand l'iPhone accorde un moment à l'application (Apple choisit ce moment). Le serveur relit alors la note et les photos pour le superviseur ; ce que l'inspecteur a écrit ne change pas.
+
+« Au retour du réseau » veut dire : quand le téléphone peut joindre le PC (même Wi-Fi, ou réseau privé comme Tailscale).
+
+| Sans réseau | Avec le serveur |
+|---|---|
+| Voix : FastConformer de NVIDIA (CC-BY 4.0), 12 % de mots faux en français, 11 % en anglais, 10 % en arabe standard (60 extraits FLEURS par langue) | Whisper large-v3-turbo : 6 % en français, 14 % en arabe |
+| Photos : même modèle | Même modèle |
+| Champs du rapport : règles écrites à la main | Modèle de langage Qwen 2.5 |
+
+Le derja n'a pas été mesuré.
+
 ## Limites d'un identifiant Apple gratuit
 - L'application s'ouvre pendant **7 jours**. Ensuite, recommencez l'étape 2.3 avec le même fichier et le même identifiant, sans supprimer l'application : les rapports gardés hors ligne restent.
 - Trois applications installées de cette façon au plus.

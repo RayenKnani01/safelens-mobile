@@ -53,7 +53,19 @@ class Device {
     } catch (_) {}
   }
 
-  /// [open] est appelé quand l'utilisateur touche une bannière.
-  static void onAlertTapped(void Function()? open) =>
-      _channel.setMethodCallHandler(open == null ? null : (call) async => call.method == 'alertTapped' ? open() : null);
+  /// [alertTapped] : l'utilisateur a touché une bannière. [sync] : l'iPhone accorde un moment en arrière-plan
+  /// pour envoyer les rapports en attente ; il attend la fin de l'appel. Répond vrai quand tout est parti.
+  static void listen({required void Function() alertTapped, required Future<bool> Function() sync}) => _channel.setMethodCallHandler((call) async {
+        if (call.method == 'alertTapped') alertTapped();
+        return call.method == 'syncNow' ? await sync() : null;
+      });
+
+  static void stopListening() => _channel.setMethodCallHandler(null);
+
+  /// Des rapports attendent : demande à l'iPhone de réveiller l'application quand le réseau revient.
+  static Future<void> syncLater() async {
+    try {
+      await _channel.invokeMethod<void>('syncLater');
+    } catch (_) {} // Android : l'envoi reprend à l'ouverture
+  }
 }

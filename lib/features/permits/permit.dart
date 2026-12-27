@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/api_client.dart';
+import '../../core/offline_cache.dart';
 import '../../core/i18n.dart';
 import '../../core/image_type.dart';
 import '../../core/theme.dart';
@@ -291,7 +292,7 @@ class PermitsRepository {
   }
 
   Future<List<Permit>> list({bool done = false}) async =>
-      (await api.getList('/permits?state=${done ? 'done' : 'open'}')).map((j) => Permit.fromJson(j as Map<String, dynamic>)).toList();
+      (await OfflineCache.instance.through('permits-${done ? 'done' : 'open'}', () => api.getList('/permits?state=${done ? 'done' : 'open'}'))).map((j) => Permit.fromJson(j as Map<String, dynamic>)).toList();
 
   Future<Permit> get(String id) async => Permit.fromJson(await api.get('/permits/$id'));
   Future<Permit> create(Map<String, dynamic> body) async => Permit.fromJson(await api.post('/permits', body));

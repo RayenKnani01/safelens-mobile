@@ -34,6 +34,8 @@ import 'package:safelens_mobile/features/inspections/inspections_screen.dart';
 import 'package:safelens_mobile/features/notifications/app_notification.dart';
 import 'package:safelens_mobile/features/notifications/notifications_screen.dart';
 import 'package:safelens_mobile/features/notifications/phone_alerts.dart';
+import 'package:safelens_mobile/features/offline/offline_screen.dart';
+import 'package:safelens_mobile/features/offline/voice_packs.dart';
 import 'package:safelens_mobile/features/permits/permit.dart';
 import 'package:safelens_mobile/features/permits/permit_detail_screen.dart';
 import 'package:safelens_mobile/features/permits/permit_form_screen.dart';
@@ -63,6 +65,30 @@ class _PhoneApi extends _Api {
   @override
   Future<Map<String, dynamic>> get(String path, {Map<String, dynamic>? query}) async =>
       {'available': true, 'enabled': true, 'topic': 'safelens-3f1c9a7be204d58c6a1e0f42b7d9c853', 'server': 'https://ntfy.sh'};
+}
+
+class _OfflineApi extends _Api {
+  @override
+  Future<Map<String, dynamic>> get(String path) async => {'packs': []};
+  @override
+  Future<List<dynamic>> getList(String path) async => [];
+}
+
+/// Français sur le téléphone, arabe en cours de téléchargement.
+class _Packs extends VoicePacks {
+  static const fr = VoicePack(id: 'fr-en', languages: ['fr', 'en'], size: 132469191), ar = VoicePack(id: 'ar', languages: ['ar'], size: 173900930);
+  @override
+  List<VoicePack> get all => const [fr, ar];
+  @override
+  bool isInstalled(String id) => id == 'fr-en';
+  @override
+  bool isLoading(String id) => id == 'ar';
+  @override
+  bool get busy => true;
+  @override
+  double progress(VoicePack p) => 0.42;
+  @override
+  Future<void> refresh(ApiClient api) async {}
 }
 
 /// Rapport en cours : l'analyse a rempli les champs, il manque le lieu.
@@ -259,6 +285,10 @@ void main() {
       });
     }
     await shoot(t, '33-alertes', PhoneAlertsScreen(api: _PhoneApi()));
+    await shoot(t, '34-hors-ligne', OfflineScreen(api: _OfflineApi(), packs: _Packs()));
+    final off = _Reports(false);
+    off.api.online.value = false;
+    await shoot(t, '35-tableau-hors-ligne', HomeScreen(key: UniqueKey(), auth: _auth(), repository: off, syncEvery: const Duration(days: 1)));
     for (final offline in [false, true]) {
       await shoot(t, offline ? '13-hors-ligne' : '12-envoye', Builder(key: UniqueKey(), builder: (c) {
         return Scaffold(body: Center(child: TextButton(onPressed: () => showSuccess(c, title: offline ? 'Enregistré sur le téléphone' : 'Rapport envoyé', subtitle: 'INC-2026-0131 envoyé au superviseur', offline: offline), child: const Text('go'))));

@@ -1,4 +1,9 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
+
 import 'i18n.dart';
 
 import 'token_storage.dart';
@@ -20,6 +25,9 @@ class ApiException implements Exception {
   String toString() => message;
 }
 
+/// Une coupure réseau (pas de réponse du serveur), par opposition à un refus.
+bool isNetworkError(Object e) => e is ApiException && e.statusCode == null || e is SocketException || e is TimeoutException;
+
 /// Note vocale enregistrée sans compression (secours quand l'encodeur du téléphone échoue).
 bool isWav(String path) => path.toLowerCase().endsWith('.wav');
 
@@ -37,7 +45,13 @@ class ApiClient {
         if (token != null) options.headers.putIfAbsent('Authorization', () => 'Bearer $token');
         handler.next(options);
       },
+      onResponse: (response, handler) {
+        online.value = true;
+        handler.next(response);
+      },
       onError: (error, handler) async {
+        // Un refus du serveur prouve qu'il est joignable ; un arrêt demandé ou une réponse lente ne disent rien.
+        if (error.type != DioExceptionType.cancel && error.type != DioExceptionType.receiveTimeout) online.value = error.response != null;
         if (error.response?.statusCode == 401 && error.requestOptions.extra['quiet'] != true) onUnauthorized?.call();
         handler.next(error);
       },
@@ -46,6 +60,9 @@ class ApiClient {
 
   final Dio dio;
   final TokenStorage tokens;
+
+  /// Le serveur a-t-il répondu la dernière fois ?
+  final online = ValueNotifier<bool>(true);
 
   /// Appelé quand l'API répond 401 (session expirée).
   void Function()? onUnauthorized;

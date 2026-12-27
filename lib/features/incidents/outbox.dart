@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -11,12 +10,15 @@ import 'incidents_repository.dart';
 
 /// Rapport en attente d'envoi (pas de réseau sur le terrain).
 class OutboxEntry {
-  OutboxEntry({required this.draft, this.aiFields = const [], DateTime? queuedAt, this.lastError})
+  OutboxEntry({required this.draft, this.aiFields = const [], DateTime? queuedAt, this.lastError, this.owner})
       : queuedAt = queuedAt ?? DateTime.now();
 
   final IncidentDraft draft;
   final List<String> aiFields;
   final DateTime queuedAt;
+
+  /// Qui l'a écrit : sur un téléphone partagé, un rapport ne part jamais au nom d'un autre.
+  final String? owner;
   /// Refus du serveur (pas une coupure réseau) : l'inspecteur doit corriger le rapport.
   String? lastError;
 
@@ -25,6 +27,7 @@ class OutboxEntry {
         'aiFields': aiFields,
         'queuedAt': queuedAt.toUtc().toIso8601String(),
         'lastError': lastError,
+        'owner': owner,
       };
 
   factory OutboxEntry.fromJson(Map<String, dynamic> j) => OutboxEntry(
@@ -32,11 +35,9 @@ class OutboxEntry {
         aiFields: ((j['aiFields'] as List?) ?? const []).cast<String>(),
         queuedAt: DateTime.tryParse(j['queuedAt'] as String? ?? '')?.toLocal(),
         lastError: j['lastError'] as String?,
+        owner: j['owner'] as String?,
       );
 }
-
-/// Une coupure réseau (pas de réponse du serveur), par opposition à un refus.
-bool isNetworkError(Object e) => e is ApiException && e.statusCode == null || e is SocketException || e is TimeoutException;
 
 /// File d'attente des rapports enregistrés hors ligne, envoyés automatiquement au retour du réseau.
 /// Les photos et la note sont copiées dans le dossier de l'application (le cache peut être vidé).
@@ -49,9 +50,20 @@ class Outbox extends ChangeNotifier {
   bool _loaded = false;
   bool _flushing = false;
 
-  List<OutboxEntry> get entries => List.unmodifiable(_entries);
+  /// Compte connecté (null : pas encore connu).
+  String? get owner => _owner;
+  String? _owner;
+  set owner(String? id) {
+    if (id == _owner) return;
+    _owner = id;
+    notifyListeners();
+  }
+
+  bool _mine(OutboxEntry e) => e.owner == null || _owner == null || e.owner == _owner;
+
+  List<OutboxEntry> get entries => List.unmodifiable(_entries.where(_mine));
   bool get flushing => _flushing;
-  int get pending => _entries.length;
+  int get pending => _entries.where(_mine).length;
 
   Future<Directory> _dir() async {
     final d = Directory('${(await _baseDir()).path}${Platform.pathSeparator}outbox');
@@ -136,7 +148,7 @@ class Outbox extends ChangeNotifier {
       }
     }
     _entries.removeWhere((x) => x.draft.clientUuid == d.clientUuid);
-    _entries.add(OutboxEntry(draft: d, aiFields: aiFields));
+    _entries.add(OutboxEntry(draft: d, aiFields: aiFields, owner: _owner));
     await _save();
     notifyListeners();
   }
@@ -151,13 +163,14 @@ class Outbox extends ChangeNotifier {
   /// Envoie ce qui peut l'être. S'arrête à la première coupure réseau. Retourne les rapports envoyés.
   Future<List<Incident>> flush() async {
     await load();
-    if (_flushing || _entries.isEmpty) return const [];
+    if (_flushing || pending == 0) return const [];
     _flushing = true;
     notifyListeners();
     final sent = <Incident>[];
     try {
-      for (final e in List.of(_entries)) {
+      for (final e in entries) {
         try {
+          await _review(e.draft);
           final incident = await repository.send(e.draft, aiFields: e.aiFields, onStep: (_) {});
           sent.add(incident);
           _entries.remove(e);
@@ -174,6 +187,17 @@ class Outbox extends ChangeNotifier {
       notifyListeners();
     }
     return sent;
+  }
+
+  /// Le serveur relit les photos et la note, pour que le superviseur ait la transcription et les dangers repérés.
+  /// Ce que l'inspecteur a écrit reste tel quel. Sans ce service, le rapport part quand même.
+  Future<void> _review(IncidentDraft d) async {
+    if (!d.hasMedia) return;
+    try {
+      await repository.analyze(d, transcriptWait: const Duration(seconds: 60), aiWait: const Duration(seconds: 60));
+    } catch (e) {
+      if (isNetworkError(e)) rethrow;
+    }
   }
 
   Future<void> _deleteFiles(String uuid) async {

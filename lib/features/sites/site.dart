@@ -1,7 +1,10 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import '../../core/i18n.dart';
 
 import '../../core/api_client.dart';
+import '../../core/offline_cache.dart';
 import '../../core/theme.dart';
 
 enum SiteKind { field, offshore, terminal, plant, refinery, office }
@@ -87,6 +90,24 @@ class Site {
   }
 }
 
+/// Sites du plus proche au plus loin de la position donnée, comme le fait le serveur ; par nom sans position.
+List<Site> sortByDistance(List<Site> sites, double? lat, double? lng) {
+  double? km(Site s) {
+    if (lat == null || lng == null || !s.hasPosition) return null;
+    double r(double d) => d * pi / 180;
+    final h = pow(sin(r(s.lat! - lat) / 2), 2) + cos(r(lat)) * cos(r(s.lat!)) * pow(sin(r(s.lng! - lng) / 2), 2);
+    return (2 * 6371 * asin(sqrt(h)) * 10).round() / 10;
+  }
+
+  final out = [
+    for (final s in sites)
+      Site(id: s.id, name: s.name, kind: s.kind, code: s.code, location: s.location, operator: s.operator, lat: s.lat, lng: s.lng, approximate: s.approximate, distanceKm: km(s)),
+  ];
+  return out..sort((a, b) => lat == null || lng == null
+      ? a.name.toLowerCase().compareTo(b.name.toLowerCase())
+      : (a.distanceKm ?? double.infinity).compareTo(b.distanceKm ?? double.infinity));
+}
+
 /// Site à proposer à l'inspecteur : à moins de 30 km, un de ses sites d'abord ; sinon son seul site, s'il n'en a qu'un.
 /// [sites] est trié du plus proche au plus loin.
 Site? siteToSuggest(List<Site> sites, Set<String> mine) {
@@ -104,7 +125,14 @@ class SitesRepository {
   /// Sites actifs ; du plus proche au plus loin si la position est connue.
   Future<List<Site>> list({double? lat, double? lng}) async {
     final q = lat != null && lng != null ? '?lat=$lat&lng=$lng' : '';
-    final res = await api.getList('/sites$q');
-    return res.map((j) => Site.fromJson(j as Map<String, dynamic>)).toList();
+    var fresh = false;
+    final res = await OfflineCache.instance.through('sites', () async {
+      final r = await api.getList('/sites$q');
+      fresh = true;
+      return r;
+    });
+    final sites = res.map((j) => Site.fromJson(j as Map<String, dynamic>)).toList();
+    // Sans réseau, les distances de la copie datent d'un autre endroit : on les recalcule ici.
+    return fresh ? sites : sortByDistance(sites, lat, lng);
   }
 }
