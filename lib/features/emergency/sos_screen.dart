@@ -151,10 +151,10 @@ class _SosScreenState extends State<SosScreen> with FormRunner {
     if (s == null) return _chooseSite();
     final ok = await confirmDialog(
       context,
-      title: drill ? tr('Lancer un exercice ?') : tr('Faire évacuer {0} ?', [s.name]),
+      title: drill ? tr('Lancer un exercice ?') : tr('Faire évacuer le site ?'),
       text: drill
-          ? tr('Tout le monde à {0} reçoit une alerte marquée « Exercice » et doit répondre à l’appel.', [s.name])
-          : tr('Tout le monde sur le site reçoit une alerte et doit répondre à l’appel.'),
+          ? tr('{0} : tout le monde reçoit une alerte marquée « Exercice » et doit répondre à l’appel.', [s.name])
+          : tr('{0} : tout le monde reçoit une alerte et doit répondre à l’appel.', [s.name]),
       action: drill ? tr('Lancer') : tr('Faire évacuer'),
       danger: !drill,
     );

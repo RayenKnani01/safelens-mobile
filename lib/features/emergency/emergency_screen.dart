@@ -247,7 +247,7 @@ class _EmergencyScreenState extends State<EmergencyScreen> with FormRunner {
                         key: const Key('remind'),
                         onPressed: busy ? null : _remind,
                         style: OutlinedButton.styleFrom(minimumSize: Size.fromHeight(isIos ? 50 : 56), padding: const EdgeInsets.symmetric(horizontal: 8)),
-                        child: Text(tr('Rappeler les {0} sans réponse', [e.counts[PersonStatus.waiting]]), textAlign: TextAlign.center, style: const TextStyle(fontSize: 15, height: 1.2, fontWeight: FontWeight.w600)),
+                        child: Text(tr('Rappeler ({0} sans réponse)', [e.counts[PersonStatus.waiting]]), textAlign: TextAlign.center, style: const TextStyle(fontSize: 15, height: 1.2, fontWeight: FontWeight.w600)),
                       ),
                     ),
                     const SizedBox(width: 10),

@@ -56,9 +56,9 @@ const Map<String, (String, String)> emergencyTexts = {
   'Lancer un exercice': ('بدء تمرين', 'Start a drill'),
   'Même déroulement, annoncé comme exercice': ('نفس الخطوات، مع الإعلان أنه تمرين', 'Same steps, announced as a drill'),
   'Lancer un exercice ?': ('بدء تمرين؟', 'Start a drill?'),
-  'Faire évacuer {0} ?': ('إخلاء {0}؟', 'Evacuate {0}?'),
-  'Tout le monde à {0} reçoit une alerte marquée « Exercice » et doit répondre à l’appel.': ('سيتلقى الجميع في {0} تنبيهًا عليه كلمة «تمرين» وعليهم الرد على النداء.', 'Everyone at {0} gets an alert marked “Drill” and must answer the roll call.'),
-  'Tout le monde sur le site reçoit une alerte et doit répondre à l’appel.': ('سيتلقى كل من في الموقع تنبيهًا وعليه الرد على النداء.', 'Everyone on the site gets an alert and must answer the roll call.'),
+  'Faire évacuer le site ?': ('إخلاء الموقع؟', 'Evacuate the site?'),
+  '{0} : tout le monde reçoit une alerte marquée « Exercice » et doit répondre à l’appel.': ('{0}: سيتلقى الجميع تنبيهًا عليه كلمة «تمرين» وعليهم الرد على النداء.', '{0}: everyone gets an alert marked “Drill” and must answer the roll call.'),
+  '{0} : tout le monde reçoit une alerte et doit répondre à l’appel.': ('{0}: سيتلقى الجميع تنبيهًا وعليهم الرد على النداء.', '{0}: everyone gets an alert and must answer the roll call.'),
   'Lancer': ('ابدأ', 'Start'),
   'Faire évacuer': ('إخلاء', 'Evacuate'),
   // Appel
@@ -104,7 +104,7 @@ const Map<String, (String, String)> emergencyTexts = {
     'Nobody is assigned to this site, so the roll call is empty. The administrator assigns sites in “Accounts”.'
   ),
   // Responsables
-  'Rappeler les {0} sans réponse': ('إعادة نداء من لم يجيبوا ({0})', 'Call the {0} missing again'),
+  'Rappeler ({0} sans réponse)': ('إعادة النداء ({0} بدون رد)', 'Call again ({0} missing)'),
   'Nouvel appel envoyé': ('أُرسل نداء جديد', 'New call sent'),
   'Terminer': ('إنهاء', 'End'),
   'Terminer l’alerte': ('إنهاء الإنذار', 'End the alert'),
