@@ -187,7 +187,7 @@ class LocalReport {
   static final _near = RegExp(r"presque accident|presque (?:touche|heurte|percute|tombe|ecrase)|failli|frole|(?:evite )?de (?:peu|justesse)|close call|narrow escape|could have (?:hit|hurt|kill|injur)\w*|aurai(?:t|ent) pu (?:\w+ )?(?:bless|touch|tomb|tuer|heurt|ecras)\w*|near.?miss|almost|nearly|right where|كاد|تعثر");
   static final _dropped = RegExp(r"(?:elingue|cle|tube|tuyau|charge|outil|objet|piece|palette|pallet|load|tool|pipe|wrench)\b.{0,40}(?:tombe|lache|fell|slipped|dropped)");
   static final _spark = RegExp(r"electric shock|electrocut\w*|electris\w*|etincelles?|court.?circuit|short circuit|sparks?\b|شراره|صعق");
-  static final _fire = RegExp(r"\bfeux?\b(?! (?:vert|rouge))|incendie\w*|flammes?|explos\w*|\bfire\b|flames?|burning|حريق|النار|انفجار|لهب");
+  static final _fire = RegExp(r"\bfeux?\b(?! (?:vert|rouge))|incendie\w*|flammes?|explos\w*|\bfire\b|flames?|burning|حريق|النار|نيران|انفجار|لهب");
   static final _ignition = RegExp(r"(?:\bfume\b|fumait|cigarette|smoking|soud\w+|weld\w+|يلحم|يتكيف).{0,60}(?:citerne|gaz|gas\b|hydrocarbure|essence|fuel|الغاز)");
   static final _smoke = RegExp(r"fumees?|smoke|دخان");
   static final _slipped = RegExp(r"(?:a|ont|est|sont) (?:glisse|tombe|chute|derape|trebuche)\w*|\bchute de\b|\bfell\b|slipped|tripped|slip and fall|سقط|انزلق|زلق|طاح");
@@ -199,7 +199,7 @@ class LocalReport {
   /// Équipement de protection absent ou abîmé. Le harnais n’y est pas : sans lui, c’est un risque de chute.
   static final _ppe = RegExp(r"\b(?:sans|\w{7,}ans|ni|pas (?:de|d.)|n.a pas (?:de|d.|son|ses|mis)|manque (?:de|d.)|ne (?:porte|met|porta)(?:nt)? (?:pas|ni)(?: de| d.| son| ses| leurs?)?)\s*(?:\w+ ){0,2}?(?:casques?|gilets?|lunettes|gants?|chaussures? de securite|bottes de securite|masques?|ecran facial|protections? auditives?|epi|equipements? de protection)\b|casques? (?:fissure|casse|abime|fendu)\w*|\b(?:without|no|not wearing|missing|not using|instead of) (?:\w+ ){0,2}?(?:hard ?hats?|helmets?|vests?|goggles|gloves|safety (?:shoes|boots|glasses|helmets?)|eye protection|face shield|ear protection|ppe|protective equipment)\b|(?:بدون|بلا|دون|لا يرتدي|لا يرتدون|ما لابسش|موش لابس)\s+(?:و\s*)?(?:ال)?(?:خوذه|خوذات|قفازات|ستره|نظارات|حذاء السلامه|احذيه السلامه|معدات الوقايه|كاسك|كاسكات|جيلي|لينات|لونات|ڨوندوات|قوندوات|ڨون)");
   /// « Fumée sans flamme » n’est pas un feu.
-  static final _noFlame = RegExp(r"(?:sans|aucune?|pas de) flammes?|(?:no|without) (?:visible |any )?(?:flames?|fire)\b|بدون لهب|دون لهب|بدون نار|لا يوجد حريق");
+  static final _noFlame = RegExp(r"(?:sans|aucune?|pas de) flammes?|(?:no|without) (?:visible |any )?(?:flames?|fire)\b|بدون لهب|دون لهب|بدون نيران|بدون نار|لا يوجد حريق");
   static final _board = RegExp(r"electrical (?:cabinet|panel|socket|box)|(?:armoire|tableau|coffret)x?s? electrique|خزانه كهرب");
   static final _dead = RegExp(r"explos\w*|انفجار|bless\w* graves?|graves? bless|\bmorts?\b|deced\w*|\bdead\b|\bdied\b|fatal|inconscient\w*|unconscious|hospital|hopital|helicopter\w*|a la tete|hit (?:his|her) head|وفاه|مستشفي");
   static final _toxic = RegExp(r"\bh2s\b");
