@@ -34,6 +34,9 @@ import 'package:safelens_mobile/features/permits/permit.dart';
 import 'package:safelens_mobile/features/permits/permit_detail_screen.dart';
 import 'package:safelens_mobile/features/permits/permit_form_screen.dart';
 import 'package:safelens_mobile/features/permits/permits_screen.dart';
+import 'package:safelens_mobile/features/ppe/ppe.dart';
+import 'package:safelens_mobile/features/ppe/ppe_request_screen.dart';
+import 'package:safelens_mobile/features/ppe/ppe_screen.dart';
 import 'package:safelens_mobile/features/sites/site.dart';
 
 import 'accounts_test.dart' show FakeApi, goodCode, meJson;
@@ -41,6 +44,7 @@ import 'extensions_test.dart' show FakeHandovers, FakeInspections;
 import 'incidents_test.dart' show incidentJson;
 import 'outbox_actions_test.dart' show FakeActions, actionJson;
 import 'permits_test.dart' show PermitApi, gasJson, hotWork, permitJson;
+import 'ppe_test.dart' show PpeApi, bossApi, myPpe, userOf;
 
 /// Captures des écrans sans lancer l'application (rapport de stage, contrôle visuel).
 ///
@@ -271,6 +275,18 @@ void main() {
       await t.tap(find.byKey(const Key('done-ppe')));
       await t.tap(find.byKey(const Key('na-marking')));
       await tick(4);
+    });
+    await t.pumpWidget(const SizedBox());
+    // EPI
+    await shoot(t, '28-epi', PpeScreen(repository: PpeRepository(PpeApi(mine: myPpe())), user: userOf('inspector')));
+    await shoot(t, '29-epi-demande', PpeRequestScreen(repository: PpeRepository(PpeApi()), sites: SitesRepository(PpeApi()), mySites: const {'s1'}), before: () async {
+      await t.tap(find.byKey(const Key('item-gloves')));
+      await tick();
+    });
+    await shoot(t, '30-epi-traiter', PpeScreen(key: UniqueKey(), repository: PpeRepository(bossApi()), user: userOf('supervisor'), manage: true));
+    await shoot(t, '31-epi-remettre', PpeScreen(key: UniqueKey(), repository: PpeRepository(bossApi()), user: userOf('supervisor'), manage: true), before: () async {
+      await t.tap(find.byKey(const Key('give-r1')));
+      await tick();
     });
     await t.pumpWidget(const SizedBox());
     AppSettings.instance.setLang(AppLang.ar).ignore();

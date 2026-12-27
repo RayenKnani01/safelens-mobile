@@ -1,149 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../core/forms.dart';
 import '../../core/i18n.dart';
+import '../../core/sheets.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
-import '../auth/auth_widgets.dart';
 import 'permit.dart';
 
 typedef PermitAction<T> = Future<Permit> Function(T value);
 
-/// Panneau du bas : titre, contenu, bouton. Il reste ouvert si le serveur refuse, avec la raison.
-Future<Permit?> _sheet(BuildContext context, Widget child) => showModalBottomSheet<Permit>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      backgroundColor: SafeLensColors.background,
-      builder: (ctx) => Padding(padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom), child: child),
-    );
-
-class _SheetBody extends StatelessWidget {
-  const _SheetBody({required this.title, this.hint, required this.children});
-
-  final String title;
-  final String? hint;
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) => SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
-        child: SafeArea(
-          top: false,
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text(title, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
-            if (hint != null) ...[
-              const SizedBox(height: 6),
-              Text(hint!, style: const TextStyle(color: SafeLensColors.muted, height: 1.4)),
-            ],
-            const SizedBox(height: 16),
-            ...children,
-          ]),
-        ),
-      );
-}
-
-final _redBorder = OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: SafeLensColors.red, width: 2));
-const _stopGradient = LinearGradient(colors: [Color(0xFFD92D45), Color(0xFFB4162F)]);
-
-/// Une décision avec un texte : signer, refuser, arrêter, reprendre, annuler.
-Future<Permit?> askText(
-  BuildContext context, {
-  required String title,
-  required String action,
-  required String label,
-  required PermitAction<String> onSend,
-  String? hint,
-  bool required = false,
-  bool danger = false,
-  List<String> quick = const [],
-  Widget? before,
-}) =>
-    _sheet(context, _TextSheet(title: title, action: action, label: label, onSend: onSend, hint: hint, required: required, danger: danger, quick: quick, before: before));
-
-class _TextSheet extends StatefulWidget {
-  const _TextSheet({
-    required this.title,
-    required this.action,
-    required this.label,
-    required this.onSend,
-    required this.hint,
-    required this.required,
-    required this.danger,
-    required this.quick,
-    required this.before,
-  });
-
-  final String title, action, label;
-  final String? hint;
-  final PermitAction<String> onSend;
-  final bool required, danger;
-
-  /// Raisons fréquentes, en un seul appui : sur le terrain, écrire prend du temps.
-  final List<String> quick;
-  final Widget? before;
-
-  @override
-  State<_TextSheet> createState() => _TextSheetState();
-}
-
-class _TextSheetState extends State<_TextSheet> with FormRunner {
-  final _text = TextEditingController();
-
-  @override
-  void dispose() {
-    _text.dispose();
-    super.dispose();
-  }
-
-  Future<void> _send() => run(() async {
-        final p = await widget.onSend(_text.text.trim());
-        if (mounted) Navigator.pop(context, p);
-      });
-
-  @override
-  Widget build(BuildContext context) {
-    final ready = !widget.required || _text.text.trim().length >= 3;
-    return _SheetBody(title: widget.title, hint: widget.hint, children: [
-      if (widget.before != null) ...[widget.before!, const SizedBox(height: 14)],
-      if (widget.quick.isNotEmpty) ...[
-        Wrap(spacing: 8, runSpacing: 4, children: [
-          for (final q in widget.quick)
-            ChoiceChip(
-              key: Key('quick-$q'),
-              label: Text(tr(q)),
-              selected: _text.text == tr(q),
-              onSelected: (_) => setState(() => _text.text = tr(q)),
-            ),
-        ]),
-        const SizedBox(height: 12),
-      ],
-      TextField(
-        key: const Key('sheet-text'),
-        controller: _text,
-        maxLines: 3,
-        minLines: 2,
-        maxLength: 500,
-        onChanged: (_) => setState(() {}),
-        decoration: InputDecoration(labelText: widget.required ? widget.label : '${widget.label} (${tr('facultatif')})', counterText: '', alignLabelWithHint: true),
-      ),
-      FormError(error),
-      const SizedBox(height: 16),
-      GradientButton(
-        key: const Key('sheet-send'),
-        label: widget.action,
-        busy: busy,
-        onPressed: ready ? _send : null,
-        gradient: widget.danger ? _stopGradient : SafeLensGradients.brand,
-        glow: widget.danger ? SafeLensColors.red : SafeLensColors.orange,
-      ),
-    ]);
-  }
-}
-
 /// Mesure de gaz : recopier l'écran du détecteur, avec la limite sous chaque case.
 Future<Permit?> askGas(BuildContext context, Permit permit, PermitAction<Map<Gas, double>> onSend) =>
-    _sheet(context, _GasSheet(permit: permit, onSend: onSend));
+    openSheet(context, _GasSheet(permit: permit, onSend: onSend));
 
 class _GasSheet extends StatefulWidget {
   const _GasSheet({required this.permit, required this.onSend});
@@ -191,13 +60,13 @@ class _GasSheetState extends State<_GasSheet> with FormRunner {
           helperText: '${limits.text(g)} ${g.unit}',
           helperMaxLines: 2,
           fillColor: out ? SafeLensColors.softRed : null,
-          enabledBorder: out ? _redBorder : null,
-          focusedBorder: out ? _redBorder : null,
+          enabledBorder: out ? redBorder : null,
+          focusedBorder: out ? redBorder : null,
         ),
       );
     }
 
-    return _SheetBody(title: tr('Mesure de gaz'), hint: tr('Recopiez l’écran du détecteur, à l’endroit exact du travail.'), children: [
+    return SheetBody(title: tr('Mesure de gaz'), hint: tr('Recopiez l’écran du détecteur, à l’endroit exact du travail.'), children: [
       for (final g in Gas.values) ...[field(g), const SizedBox(height: 12)],
       if (bad)
         _Warning(widget.permit.status == PermitStatus.active
@@ -216,7 +85,7 @@ class _GasSheetState extends State<_GasSheet> with FormRunner {
                   if (context.mounted) Navigator.pop(context, p);
                 })
             : null,
-        gradient: bad ? _stopGradient : SafeLensGradients.brand,
+        gradient: bad ? stopGradient : SafeLensGradients.brand,
         glow: bad ? SafeLensColors.red : SafeLensColors.orange,
       ),
     ]);
@@ -247,7 +116,7 @@ class _Warning extends StatelessWidget {
 
 /// Vérification de la zone par le superviseur : en ordre, ou à reprendre avec une explication.
 Future<Permit?> askClose(BuildContext context, Permit permit, Future<Permit> Function(bool accepted, String comment) onSend) =>
-    _sheet(context, _CloseSheet(permit: permit, onSend: onSend));
+    openSheet(context, _CloseSheet(permit: permit, onSend: onSend));
 
 class _CloseSheet extends StatefulWidget {
   const _CloseSheet({required this.permit, required this.onSend});
@@ -273,9 +142,9 @@ class _CloseSheetState extends State<_CloseSheet> with FormRunner {
   Widget build(BuildContext context) {
     final ready = _ok == true || (_ok == false && _text.text.trim().length >= 3);
     Widget choice(bool v, IconData icon, String label, Color color) => Expanded(
-          child: _Choice(key: Key('close-$v'), icon: icon, label: label, color: color, selected: _ok == v, onTap: () => setState(() => _ok = v)),
+          child: ChoiceTile(key: Key('close-$v'), icon: icon, label: label, color: color, selected: _ok == v, onTap: () => setState(() => _ok = v)),
         );
-    return _SheetBody(
+    return SheetBody(
       title: tr('Vérifier la zone'),
       hint: tr('Allez voir sur place avant de répondre : {0}.', [widget.permit.place]),
       children: [
@@ -311,40 +180,6 @@ class _CloseSheetState extends State<_CloseSheet> with FormRunner {
       ],
     );
   }
-}
-
-class _Choice extends StatelessWidget {
-  const _Choice({super.key, required this.icon, required this.label, required this.color, required this.selected, required this.onTap});
-
-  final IconData icon;
-  final String label;
-  final Color color;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-        button: true,
-        selected: selected,
-        child: Pressable(
-          onTap: onTap,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 180),
-            constraints: const BoxConstraints(minHeight: 52),
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-            decoration: BoxDecoration(
-              color: selected ? color.withValues(alpha: 0.14) : Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: selected ? color : SafeLensColors.line, width: selected ? 2 : 1.4),
-            ),
-            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Icon(icon, color: selected ? color : SafeLensColors.muted, size: 22),
-              const SizedBox(width: 8),
-              Flexible(child: Text(label, style: const TextStyle(fontWeight: FontWeight.w700))),
-            ]),
-          ),
-        ),
-      );
 }
 
 /// Précautions à confirmer une par une, sur place : avant de commencer, ou en rendant la zone.
@@ -400,7 +235,7 @@ class _PermitChecksScreenState extends State<PermitChecksScreen> with FormRunner
                 const SizedBox(height: 10),
                 Row(children: [
                   Expanded(
-                    child: _Choice(
+                    child: ChoiceTile(
                       key: Key('done-${c.key}'),
                       icon: Icons.check_circle_rounded,
                       label: tr('Fait'),
@@ -413,7 +248,7 @@ class _PermitChecksScreenState extends State<PermitChecksScreen> with FormRunner
                   Expanded(
                     child: c.critical
                         ? Text(tr('Obligatoire'), textAlign: TextAlign.center, style: const TextStyle(color: SafeLensColors.muted, fontWeight: FontWeight.w600))
-                        : _Choice(
+                        : ChoiceTile(
                             key: Key('na-${c.key}'),
                             icon: Icons.remove_circle_outline_rounded,
                             label: tr('Sans objet'),

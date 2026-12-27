@@ -27,6 +27,8 @@ import '../inspections/inspections_screen.dart';
 import '../permits/permit.dart';
 import '../permits/permit_detail_screen.dart';
 import '../permits/permits_screen.dart';
+import '../ppe/ppe.dart';
+import '../ppe/ppe_screen.dart';
 
 /// Écran principal : accueil, actions, notifications, profil, avec le bouton « + » central.
 /// Envoie aussi les rapports enregistrés hors ligne dès que le réseau revient.
@@ -113,6 +115,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     } else if (n.kind.startsWith('permit_') && n.targetId != null) {
       await Navigator.push(context,
           MaterialPageRoute<void>(builder: (_) => PermitDetailScreen(repository: PermitsRepository(widget.repository.api), permitId: n.targetId!)));
+      _dashboard.currentState?.reload();
+    } else if (n.kind.startsWith('ppe_')) {
+      final manage = const {'ppe_requested', 'ppe_low_stock', 'ppe_check_due'}.contains(n.kind);
+      await Navigator.push(context,
+          MaterialPageRoute<void>(builder: (_) => PpeScreen(repository: PpeRepository(widget.repository.api), user: widget.auth.user, manage: manage)));
       _dashboard.currentState?.reload();
     } else if (n.kind == 'handover_posted') {
       await Navigator.push(context, MaterialPageRoute<void>(builder: (_) => HandoversScreen(repository: HandoversRepository(widget.repository.api))));
@@ -292,6 +299,7 @@ class _DashboardState extends State<_Dashboard> {
   String? _error;
   Map<String, String> _headers = const {};
   int _permitsTodo = 0;
+  int _ppeTodo = 0;
   _Filter _filter = _Filter.all;
 
   @override
@@ -318,6 +326,16 @@ class _DashboardState extends State<_Dashboard> {
       final permits = await PermitsRepository(widget.repository.api).list();
       if (mounted) setState(() => _permitsTodo = permits.where((p) => p.todo != null).length);
     } catch (_) {} // hors ligne : la carte reste sans compteur
+    try {
+      final ppe = PpeRepository(widget.repository.api);
+      final u = widget.auth.user;
+      var n = (await ppe.mine()).where((i) => i.toConfirm).length;
+      if (u?.role == Role.supervisor || u?.role == Role.hseManager) {
+        final all = await ppe.overview();
+        n += all.issues.where((i) => i.requested && managesPpe(u, i.siteId)).length + all.units.where((x) => x.overdue && managesPpe(u, x.siteId)).length;
+      }
+      if (mounted) setState(() => _ppeTodo = n);
+    } catch (_) {}
   }
 
   Future<void> _open(Incident i) async {
@@ -468,18 +486,36 @@ class _DashboardState extends State<_Dashboard> {
         SliverPadding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
           sliver: SliverToBoxAdapter(
-            child: _Tile(
-              key: const Key('tile-permits'),
-              icon: Icons.assignment_rounded,
-              color: SafeLensColors.orange,
-              label: tr('Permis de travail'),
-              note: _permitsTodo > 0 ? tr('{0} à faire', [_permitsTodo]) : null,
-              onTap: (from) async {
-                await openFrom<void>(
-                    from, (_) => PermitsScreen(repository: PermitsRepository(widget.repository.api), mySites: user?.siteIds ?? const {}));
-                reload();
-              },
-            ).animate().fadeIn(delay: 380.ms),
+            child: Row(children: [
+              Expanded(
+                child: _Tile(
+                  key: const Key('tile-permits'),
+                  icon: Icons.assignment_rounded,
+                  color: SafeLensColors.orange,
+                  label: tr('Permis'),
+                  todo: _permitsTodo,
+                  onTap: (from) async {
+                    await openFrom<void>(
+                        from, (_) => PermitsScreen(repository: PermitsRepository(widget.repository.api), mySites: user?.siteIds ?? const {}));
+                    reload();
+                  },
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: _Tile(
+                  key: const Key('tile-ppe'),
+                  icon: Icons.health_and_safety_rounded,
+                  color: SafeLensColors.sky,
+                  label: tr('EPI'),
+                  todo: _ppeTodo,
+                  onTap: (from) async {
+                    await openFrom<void>(from, (_) => PpeScreen(repository: PpeRepository(widget.repository.api), user: user));
+                    reload();
+                  },
+                ),
+              ),
+            ]).animate().fadeIn(delay: 380.ms),
           ),
         ),
         SliverPadding(
@@ -846,13 +882,13 @@ class _Profile extends StatelessWidget {
 }
 
 class _Tile extends StatelessWidget {
-  const _Tile({super.key, required this.icon, required this.color, required this.label, required this.onTap, this.note});
+  const _Tile({super.key, required this.icon, required this.color, required this.label, required this.onTap, this.todo = 0});
   final IconData icon;
   final Color color;
   final String label;
 
-  /// Ce qui attend, à droite : « 2 à faire ».
-  final String? note;
+  /// Nombre de choses qui attendent, affiché à droite.
+  final int todo;
   final void Function(BuildContext from) onTap;
 
   @override
@@ -863,11 +899,11 @@ class _Tile extends StatelessWidget {
           SoftIcon(icon, color: color, background: color.withValues(alpha: 0.12), size: 22),
           const SizedBox(width: 10),
           Expanded(child: Text(label, style: const TextStyle(fontWeight: FontWeight.w700))),
-          if (note != null)
+          if (todo > 0)
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
               decoration: BoxDecoration(color: SafeLensColors.softOrange, borderRadius: BorderRadius.circular(999)),
-              child: Text(note!, style: TextStyle(color: SafeLensColors.readable(SafeLensColors.orange, on: SafeLensColors.softOrange), fontWeight: FontWeight.w800, fontSize: 12.5)),
+              child: Text('$todo', semanticsLabel: tr('{0} à faire', [todo]), style: TextStyle(color: SafeLensColors.readable(SafeLensColors.orange, on: SafeLensColors.softOrange), fontWeight: FontWeight.w800, fontSize: 12.5)),
             ),
         ]),
       );
