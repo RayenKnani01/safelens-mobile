@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:ffi' show DynamicLibrary;
 import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
@@ -247,11 +248,10 @@ void main() {
     late VoicePack pack;
     final data = Uint8List.fromList(List.generate(1500000, (i) => i * 7 % 251));
     final ranges = <String?>[];
-    var cut = 0;
 
     setUp(() async {
+      HttpOverrides.global = null; // vrai serveur local, au lieu des réponses 400 des tests d'écrans
       ranges.clear();
-      cut = 0;
       server = await HttpServer.bind('127.0.0.1', 0);
       server.listen((r) async {
         final range = r.headers.value('range');
@@ -259,12 +259,6 @@ void main() {
         final from = range == null ? 0 : int.parse(range.substring(6, range.length - 1));
         r.response.statusCode = range == null ? 200 : 206;
         r.response.contentLength = data.length - from;
-        if (cut > 0) {
-          final s = await (r.response..add(data.sublist(from, cut))).detachSocket(writeHeaders: true).catchError((_) => throw 'x');
-          await s.flush();
-          s.destroy();
-          return;
-        }
         r.response.add(data.sublist(from));
         await r.response.close();
       });
@@ -312,6 +306,8 @@ void main() {
   test('vraie transcription, sans réseau', () async {
     final env = Platform.environment;
     if (env['VOICE_MODELS'] == null) return markTestSkipped('VOICE_MODELS non fourni');
+    // Windows a déjà une vieille bibliothèque du même nom : on charge d'abord celle du paquet.
+    if (Platform.isWindows) DynamicLibrary.open('${env['VOICE_LIB']}\\onnxruntime.dll');
     final root = Directory('${dir.path}/voice')..createSync();
     final packs = [
       for (final (id, langs) in [('fr-en', ['fr', 'en']), ('ar', ['ar'])])

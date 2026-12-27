@@ -21,6 +21,22 @@ class ScriptedRepository extends IncidentsRepository {
   Object? failWith;
   final sent = <IncidentDraft>[];
 
+  /// Relecture par le serveur avant l'envoi.
+  int reviewed = 0;
+  Object? reviewFails;
+
+  @override
+  Future<Incident> analyze(IncidentDraft d,
+      {void Function(SubmitStep step)? onStep,
+      Duration transcriptWait = Duration.zero,
+      Duration aiWait = Duration.zero,
+      Duration pollEvery = Duration.zero}) async {
+    if (failWith != null) throw failWith!;
+    if (reviewFails != null) throw reviewFails!;
+    reviewed++;
+    return Incident.fromJson(incidentJson(status: 'draft'));
+  }
+
   @override
   Future<Incident> send(IncidentDraft d,
       {List<String> aiFields = const [],
@@ -111,8 +127,17 @@ void main() {
     final sent = await again.flush();
     expect(sent.single.reference, 'INC-2026-0009');
     expect(again.pending, 0);
+    expect(repo.reviewed, 1); // le superviseur aura la transcription et les dangers repérés
     expect(repo.sent.single.title, 'Fuite au bac 3');
     expect(File(copied).existsSync(), isFalse); // copies supprimées après envoi
+  });
+
+  test('sends the report even if the server cannot review it', () async {
+    final repo = ScriptedRepository()..reviewFails = ApiException('Service arrêté', statusCode: 503);
+    final outbox = Outbox(repo, baseDir: () async => tmp);
+    await outbox.add(draft());
+    expect(await outbox.flush(), hasLength(1));
+    expect(outbox.pending, 0);
   });
 
   test('a server refusal is shown to the inspector instead of retried silently', () async {
