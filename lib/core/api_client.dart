@@ -20,6 +20,9 @@ class ApiException implements Exception {
   String toString() => message;
 }
 
+/// Note vocale enregistrée sans compression (secours quand l'encodeur du téléphone échoue).
+bool isWav(String path) => path.toLowerCase().endsWith('.wav');
+
 class ApiClient {
   ApiClient({required this.tokens, Dio? dio})
       : dio = dio ??

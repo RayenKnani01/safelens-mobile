@@ -58,7 +58,10 @@ class HandoversRepository {
   Future<List<Handover>> list() async => (await api.getList('/handovers')).map((j) => Handover.fromJson(j as Map<String, dynamic>)).toList();
 
   Future<Handover> send(String audioPath, String language) async => Handover.fromJson(
-        await api.upload('/handovers', audioPath, filename: 'passation.m4a', contentType: 'audio/mp4', fields: {'language': language}),
+        await api.upload('/handovers', audioPath,
+            filename: isWav(audioPath) ? 'passation.wav' : 'passation.m4a',
+            contentType: isWav(audioPath) ? 'audio/wav' : 'audio/mp4',
+            fields: {'language': language}),
       );
 
   Future<Handover> ack(String id) async => Handover.fromJson(await api.post('/handovers/$id/ack', null));

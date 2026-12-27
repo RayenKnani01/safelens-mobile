@@ -191,7 +191,7 @@ class IncidentsRepository {
     if (audio != null && key != null && !d.uploaded.containsKey(key)) {
       onStep?.call(SubmitStep.uploadingAudio);
       final m = await api.upload('/incidents/$id/media', audio,
-          filename: 'note.m4a', contentType: 'audio/mp4', fields: {'language': d.voiceLanguage.api});
+          filename: isWav(audio) ? 'note.wav' : 'note.m4a', contentType: isWav(audio) ? 'audio/wav' : 'audio/mp4', fields: {'language': d.voiceLanguage.api});
       d.uploaded[key] = '${m['id']}';
     }
   }
