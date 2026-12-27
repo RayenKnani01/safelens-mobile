@@ -9,10 +9,15 @@ class Detection {
   final double confidence;
   final double left, top, width, height;
 
-  double iou(Detection o) {
+  /// Surface commune aux deux boîtes.
+  double overlap(Detection o) {
     final x1 = math.max(left, o.left), y1 = math.max(top, o.top);
     final x2 = math.min(left + width, o.left + o.width), y2 = math.min(top + height, o.top + o.height);
-    final inter = math.max(0.0, x2 - x1) * math.max(0.0, y2 - y1);
+    return math.max(0.0, x2 - x1) * math.max(0.0, y2 - y1);
+  }
+
+  double iou(Detection o) {
+    final inter = overlap(o);
     final union = width * height + o.width * o.height - inter;
     return union <= 0 ? 0 : inter / union;
   }
@@ -77,5 +82,22 @@ List<Detection> decodeYolo(
     kept.add(d);
     if (kept.length >= maxResults) break;
   }
-  return kept;
+  return oneBoxPerLeak(kept);
+}
+
+/// Une flaque n'a pas de bord net : le modèle en encadre souvent un morceau en plus du tout.
+/// On garde la grande boîte, avec la meilleure des deux confiances.
+List<Detection> oneBoxPerLeak(List<Detection> found) {
+  final leaks = <Detection>[];
+  final bySize = found.where((d) => d.label == 'spill').toList()..sort((a, b) => (b.width * b.height).compareTo(a.width * a.height));
+  for (final d in bySize) {
+    final whole = leaks.indexWhere((k) => k.overlap(d) >= 0.8 * d.width * d.height);
+    if (whole < 0) {
+      leaks.add(d);
+    } else {
+      final k = leaks[whole];
+      leaks[whole] = Detection(k.label, math.max(k.confidence, d.confidence), k.left, k.top, k.width, k.height);
+    }
+  }
+  return [...found.where((d) => d.label != 'spill'), ...leaks];
 }
