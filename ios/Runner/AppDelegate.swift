@@ -1,3 +1,4 @@
+import BackgroundTasks
 import Flutter
 import UIKit
 import UserNotifications
@@ -5,6 +6,7 @@ import UserNotifications
 @main
 @objc class AppDelegate: FlutterAppDelegate {
   private let alerts = AlertCenter()
+  private let sync = BackgroundSync()
 
   override func application(
     _ application: UIApplication,
@@ -15,6 +17,8 @@ import UserNotifications
       let channel = FlutterMethodChannel(name: "safelens/device", binaryMessenger: registrar.messenger())
       let alerts = self.alerts
       alerts.start(channel)
+      let sync = self.sync
+      sync.start(channel)
       channel.setMethodCallHandler { call, result in
         switch call.method {
         // « iPhone · iOS 18.2 » : affiché dans la liste des appareils connectés.
@@ -34,6 +38,9 @@ import UserNotifications
           alerts.ask(result)
         case "alert":
           alerts.show(call.arguments as? [String: Any] ?? [:])
+          result(nil)
+        case "syncLater":
+          sync.schedule()
           result(nil)
         case "clearAlerts":
           alerts.clear()
@@ -92,5 +99,66 @@ final class AlertCenter: NSObject, UNUserNotificationCenterDelegate {
   ) {
     channel?.invokeMethod("alertTapped", arguments: response.notification.request.identifier)
     completionHandler()
+  }
+}
+
+/// Rapports écrits sans réseau : l'iPhone réveille l'application pour les envoyer, écran éteint compris.
+/// Apple choisit le moment ; ouvrir SafeLens reste le moyen immédiat.
+final class BackgroundSync {
+  /// Mêmes noms que BGTaskSchedulerPermittedIdentifiers dans Info.plist.
+  private let refresh = "tn.etap.safelens.refresh"
+  private let upload = "tn.etap.safelens.upload"
+  private var channel: FlutterMethodChannel?
+
+  /// À appeler avant la fin du lancement : Apple refuse les inscriptions tardives.
+  func start(_ channel: FlutterMethodChannel) {
+    self.channel = channel
+    for name in [refresh, upload] {
+      BGTaskScheduler.shared.register(forTaskWithIdentifier: name, using: DispatchQueue.main) { [weak self] task in
+        self?.run(task)
+      }
+    }
+  }
+
+  func schedule() {
+    // Quelques secondes de plus pour finir un envoi en cours quand l'application se ferme.
+    var hold = UIBackgroundTaskIdentifier.invalid
+    let release = {
+      if hold != .invalid {
+        UIApplication.shared.endBackgroundTask(hold)
+        hold = .invalid
+      }
+    }
+    hold = UIApplication.shared.beginBackgroundTask(withName: "safelens.outbox") { release() }
+    channel?.invokeMethod("syncNow", arguments: nil) { _ in release() }
+    submit()
+  }
+
+  private func submit() {
+    let soon = BGAppRefreshTaskRequest(identifier: refresh)
+    soon.earliestBeginDate = Date(timeIntervalSinceNow: 10 * 60)
+    try? BGTaskScheduler.shared.submit(soon)
+    let online = BGProcessingTaskRequest(identifier: upload)
+    online.requiresNetworkConnectivity = true
+    online.requiresExternalPower = false
+    try? BGTaskScheduler.shared.submit(online)
+  }
+
+  private func run(_ task: BGTask) {
+    var waiting = true
+    let finish: (Bool) -> Void = { success in
+      if waiting {
+        waiting = false
+        task.setTaskCompleted(success: success)
+      }
+    }
+    task.expirationHandler = { DispatchQueue.main.async { finish(false) } }
+    channel?.invokeMethod("syncNow", arguments: nil) { [weak self] reply in
+      // Vrai : tout est parti. Faux : il en reste, on redemande un passage.
+      // Pas de réponse : iOS vient de relancer l'application, le code Dart démarre et envoie de lui-même.
+      let empty = reply as? Bool
+      if empty != true { self?.submit() }
+      DispatchQueue.main.asyncAfter(deadline: .now() + (empty == nil ? 20 : 0)) { finish(true) }
+    }
   }
 }

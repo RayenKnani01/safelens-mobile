@@ -78,5 +78,15 @@
 	<true/>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>fetch</string>
+		<string>processing</string>
+	</array>
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array>
+		<string>tn.etap.safelens.refresh</string>
+		<string>tn.etap.safelens.upload</string>
+	</array>
 </dict>
 </plist>

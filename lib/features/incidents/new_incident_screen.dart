@@ -10,6 +10,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:uuid/uuid.dart';
 import '../../core/adaptive.dart';
+import '../../core/api_client.dart';
 import '../../core/icons.dart';
 
 import '../../core/success.dart';
@@ -22,6 +23,8 @@ import 'incidents_repository.dart';
 import 'outbox.dart';
 import '../detection/on_device_detector.dart';
 import '../detection/suggestions.dart';
+import '../offline/local_report.dart';
+import '../offline/local_voice.dart';
 import 'widgets/fill_panel.dart';
 import 'widgets/voice_recorder.dart';
 
@@ -38,6 +41,7 @@ class NewIncidentScreen extends StatefulWidget {
     this.pollEvery = const Duration(seconds: 2),
     this.outbox,
     this.detector,
+    this.voice,
     this.mySites = const {},
   });
 
@@ -55,6 +59,9 @@ class NewIncidentScreen extends StatefulWidget {
 
   /// Détection sur le téléphone (par défaut le modèle TFLite embarqué ; les tests en passent un autre).
   final Future<OnDeviceDetector?> Function()? detector;
+
+  /// Lecture de la note vocale sur le téléphone, sans réseau.
+  final LocalVoice? voice;
 
   /// Sites où l'inspecteur travaille.
   final Set<String> mySites;
@@ -99,6 +106,13 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
   AiDraft? _aiDraft;
   final Map<String, TextEditingController> _answers = {};
 
+  late final LocalVoice _voice = widget.voice ?? LocalVoice.instance;
+  late final _online = widget.repository.api.online;
+
+  /// Le rapport a été rempli par le téléphone : le serveur le complétera s'il redevient joignable.
+  bool _filledHere = false;
+  String? _offlineHint;
+
   bool _analyzing = false;
   bool _analysisAgain = false;
   Future<void>? _analysisJob;
@@ -117,6 +131,7 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
     for (final c in [_title, _description, _place]) {
       c.addListener(() => setState(() {})); // met à jour les champs à compléter
     }
+    _online.addListener(_onNetwork);
     // Le modèle embarqué se charge pendant que l'inspecteur prend sa photo.
     if (widget.detector == null) OnDeviceDetector.load();
     _languagePrefs.read().then((l) {
@@ -131,6 +146,7 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
 
   @override
   void dispose() {
+    _online.removeListener(_onNetwork);
     for (final c in [_title, _place, _description, ..._answers.values]) {
       c.dispose();
     }
@@ -347,24 +363,75 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
     setState(() {
       _analyzing = true;
       _aiError = null;
+      _offlineHint = null;
     });
     try {
       do {
         _analysisAgain = false;
         _copyFormToDraft();
+        if (!_online.value) {
+          await _fillHere();
+          continue;
+        }
         final incident = await widget.repository.analyze(
           _draft,
           pollEvery: widget.pollEvery,
           onStep: (_) {},
         );
         if (!mounted) return;
-        setState(() => _applyAi(incident.aiDraft));
+        // Le serveur a répondu sans rien proposer (service arrêté) : le téléphone fait ce qu'il peut.
+        if (!incident.aiDraft.isReady && _voice.ready(_draft.voiceLanguage) && _draft.audioPath != null) {
+          await _fillHere();
+          if (_filledHere) continue;
+        }
+        setState(() {
+          _filledHere = false;
+          _applyAi(incident.aiDraft);
+        });
       } while (_analysisAgain && _draft.hasMedia && mounted);
     } catch (e) {
-      if (mounted) setState(() => _aiError = '$e');
+      if (isNetworkError(e)) {
+        await _fillHere();
+      } else if (mounted) {
+        setState(() => _aiError = '$e');
+      }
     } finally {
       if (mounted) setState(() => _analyzing = false);
     }
+  }
+
+  /// Le réseau revient pendant la saisie : le serveur, plus précis, reprend ce que le téléphone avait rempli.
+  void _onNetwork() {
+    if (_online.value && mounted && (_filledHere || _offlineHint != null)) _scheduleAnalysis();
+  }
+
+  /// Sans réseau : la note est lue sur le téléphone, les photos ont déjà été regardées.
+  Future<void> _fillHere() async {
+    final audio = _draft.audioPath;
+    final note = audio == null ? null : await _voice.transcribe(audio, _draft.voiceLanguage);
+    if (!mounted) return;
+    if (note == null || note.isEmpty) {
+      setState(() {
+        _filledHere = false;
+        _offlineHint = audio == null
+            ? tr('Sans réseau : complétez le formulaire, il partira tout seul.')
+            : note != null
+                ? tr('Aucun mot reconnu dans la note. Complétez le formulaire.')
+                : tr('Sans réseau, cette note sera jointe sans remplir le rapport. Pour qu’elle le remplisse : Profil → Mode hors ligne.');
+      });
+      return;
+    }
+    List<Site> sites = const [];
+    try {
+      sites = await _sites.list(lat: _draft.lat, lng: _draft.lng);
+    } catch (_) {} // jamais connecté sur ce téléphone : pas de liste
+    if (!mounted) return;
+    final detections = _device.values.expand((r) => r.detections);
+    setState(() {
+      _filledHere = true;
+      _offlineHint = null;
+      _applyAi(LocalReport.build(note: note, seen: {for (final d in detections) d.label}, photos: describeDetections(detections), sites: sites));
+    });
   }
 
   /// Complète les champs vides, ou encore inchangés depuis une proposition précédente.
@@ -465,31 +532,33 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
       }
       _copyFormToDraft();
       _draft.description = _finalDescription;
-      final aiFields = ['title', 'description', 'type', 'severity', 'place', 'site'].where(_isAi).toList();
-      final incident = await widget.repository.send(_draft, aiFields: aiFields, onStep: step, pollEvery: widget.pollEvery);
+      if (!_online.value && widget.outbox != null) return await _keep();
+      final incident = await widget.repository.send(_draft, aiFields: _aiFields, onStep: step, pollEvery: widget.pollEvery);
       if (!mounted) return;
       await showSuccess(context, title: tr('Rapport envoyé'), subtitle: tr('{0} envoyé au superviseur', [incident.reference]));
       if (mounted) Navigator.pop(context, incident);
     } catch (e) {
-      final outbox = widget.outbox;
-      if (outbox != null && isNetworkError(e)) {
-        // Pas de réseau : le rapport part tout seul dès que la connexion revient.
-        final aiFields = ['title', 'description', 'type', 'severity', 'place', 'site'].where(_isAi).toList();
-        await outbox.add(_draft, aiFields: aiFields);
-        if (!mounted) return;
-        await showSuccess(
-          context,
-          offline: true,
-          title: tr('Enregistré sur le téléphone'),
-          subtitle: tr('Pas de réseau : rapport enregistré sur le téléphone, envoi automatique au retour de la connexion.'),
-        );
-        if (mounted) Navigator.pop(context);
-        return;
-      }
+      if (widget.outbox != null && isNetworkError(e)) return await _keep();
       if (mounted) setState(() => _error = '$e\nVos données sont conservées : appuyez à nouveau sur Envoyer.');
     } finally {
       if (mounted) setState(() => _sending = false);
     }
+  }
+
+  /// Champs gardés tels qu'ils ont été remplis automatiquement.
+  List<String> get _aiFields => ['title', 'description', 'type', 'severity', 'place', 'site'].where(_isAi).toList();
+
+  /// Pas de réseau : le rapport reste sur le téléphone et part tout seul dès que la connexion revient.
+  Future<void> _keep() async {
+    await widget.outbox!.add(_draft, aiFields: _aiFields);
+    if (!mounted) return;
+    await showSuccess(
+      context,
+      offline: true,
+      title: tr('Enregistré sur le téléphone'),
+      subtitle: tr('Pas de réseau : rapport enregistré sur le téléphone, envoi automatique au retour de la connexion.'),
+    );
+    if (mounted) Navigator.pop(context);
   }
 
   String get _sendLabel => switch (_sendStep) {
@@ -559,7 +628,7 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
                 onChanged: _busy ? null : _setVoiceLanguage,
               ),
               const SizedBox(height: 10),
-              VoiceRecorder(onChanged: (p) {
+              VoiceRecorder(uncompressed: _voice.ready(_draft.voiceLanguage), onChanged: (p) {
                 _draft.audioPath = p;
                 _scheduleAnalysis();
               }),
@@ -569,6 +638,7 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
                 busy: _analyzing,
                 error: _aiError,
                 draft: _aiDraft,
+                hint: _offlineHint,
                 answers: _answers,
                 toComplete: [for (final f in _toComplete) _fieldLabels[f]!],
                 onRetry: _busy ? null : _scheduleAnalysis,

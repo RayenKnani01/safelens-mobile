@@ -4,6 +4,7 @@ import '../../core/adaptive.dart';
 import '../../core/icons.dart';
 
 import '../../core/api_client.dart';
+import '../../core/offline_cache.dart';
 import '../../core/i18n.dart';
 import '../../core/motion.dart';
 import '../../core/success.dart';
@@ -57,7 +58,7 @@ class HandoversRepository {
   HandoversRepository(this.api);
   final ApiClient api;
 
-  Future<List<Handover>> list() async => (await api.getList('/handovers')).map((j) => Handover.fromJson(j as Map<String, dynamic>)).toList();
+  Future<List<Handover>> list() async => (await OfflineCache.instance.through('handovers', () => api.getList('/handovers'))).map((j) => Handover.fromJson(j as Map<String, dynamic>)).toList();
 
   Future<Handover> send(String audioPath, String language) async => Handover.fromJson(
         await api.upload('/handovers', audioPath,

@@ -6,6 +6,7 @@ import 'core/icons.dart';
 import 'core/i18n.dart';
 import 'core/api_client.dart';
 import 'core/motion.dart';
+import 'core/offline_cache.dart';
 import 'core/server_address.dart';
 import 'core/theme.dart';
 import 'core/token_storage.dart';
@@ -15,6 +16,7 @@ import 'features/auth/onboarding_screen.dart';
 import 'features/home/home_screen.dart';
 import 'features/incidents/incidents_repository.dart';
 import 'features/incidents/outbox.dart';
+import 'features/offline/voice_packs.dart';
 
 Future<void> main() async {
   // Doit précéder tout appel à un plugin (stockage sécurisé, etc.).
@@ -22,6 +24,8 @@ Future<void> main() async {
   await AppSettings.instance.load();
   final api = ApiClient(tokens: TokenStorage());
   await ServerAddress().apply(api);
+  await OfflineCache.instance.open();
+  await VoicePacks.instance.open();
   final auth = AuthController(api)..restore();
   final repository = IncidentsRepository(api);
   runApp(SafeLensApp(auth: auth, repository: repository, outbox: Outbox(repository)));

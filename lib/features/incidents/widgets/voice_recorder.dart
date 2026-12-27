@@ -16,12 +16,15 @@ class VoiceRecorder extends StatefulWidget {
     super.key,
     required this.onChanged,
     this.maxDuration = const Duration(minutes: 3),
+    this.uncompressed = false,
     @visibleForTesting this.recorder,
     @visibleForTesting this.folder,
   });
 
   final ValueChanged<String?> onChanged;
   final Duration maxDuration;
+  /// Enregistre en WAV : le téléphone sait alors lire la note lui-même, sans réseau.
+  final bool uncompressed;
   final AudioRecorder? recorder;
   final Directory? folder;
 
@@ -51,7 +54,8 @@ class _VoiceRecorderState extends State<VoiceRecorder> {
   String? _error;
 
   /// Passe à true après un enregistrement vide : le suivant se fait sans encodeur.
-  bool _wav = false;
+  bool _failed = false;
+  bool get _wav => _failed || widget.uncompressed;
   StreamSubscription<Amplitude>? _amp;
 
   /// Niveaux sonores récents (0 à 1), pour la forme d'onde.
@@ -77,7 +81,7 @@ class _VoiceRecorderState extends State<VoiceRecorder> {
       final path = '${dir.path}${Platform.pathSeparator}note_${DateTime.now().millisecondsSinceEpoch}.${_wav ? 'wav' : 'm4a'}';
       await _recorder.start(VoiceRecorder.config(ios: defaultTargetPlatform == TargetPlatform.iOS, wav: _wav), path: path);
     } catch (_) {
-      _wav = true;
+      _failed = true;
       _fail(tr('L’enregistrement n’a pas démarré. Réessayez.'));
       return;
     }
@@ -107,7 +111,7 @@ class _VoiceRecorderState extends State<VoiceRecorder> {
     if (!mounted) return;
     if (_isEmpty(path)) {
       if (path != null) File(path).delete().ignore();
-      _wav = true;
+      _failed = true;
       _elapsed = Duration.zero;
       _levels.clear();
       _fail(tr('Aucun son enregistré. Réessayez.'));

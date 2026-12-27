@@ -10,7 +10,7 @@ import '../incident.dart';
 /// État du remplissage du rapport : attente, champs à compléter, questions, actions immédiates.
 /// Ne prend aucune place tant qu'il n'y a rien à dire.
 class FillPanel extends StatelessWidget {
-  const FillPanel({super.key, required this.busy, required this.error, required this.draft, required this.answers, this.toComplete = const [], this.onRetry});
+  const FillPanel({super.key, required this.busy, required this.error, required this.draft, required this.answers, this.toComplete = const [], this.onRetry, this.hint});
 
   final bool busy;
   final String? error;
@@ -21,9 +21,13 @@ class FillPanel extends StatelessWidget {
   final List<String> toComplete;
   final VoidCallback? onRetry;
 
+  /// Sans réseau : ce que l'inspecteur doit savoir, à la place d'une erreur.
+  final String? hint;
+
   String? get _problem {
     final d = draft;
     if (busy) return null;
+    if (hint != null) return hint;
     if (error != null) return tr('Remplissage impossible : {0}', [error]);
     if (d == null || d.isReady || d.status == 'pending') return null;
     // Un message technique du serveur n'aide pas l'inspecteur.
