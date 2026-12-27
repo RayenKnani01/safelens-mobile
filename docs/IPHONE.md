@@ -2,13 +2,13 @@
 
 L'application iPhone se compile sur un Mac loué gratuitement par Codemagic, puis s'installe depuis Windows.
 
-## 1. Compiler (10 à 15 minutes, une fois par version)
+## 1. Compiler (une fois par version)
 1. Sur https://codemagic.io, créez un compte **personnel** avec GitHub. Pas d'équipe : les 500 minutes gratuites par mois sont réservées aux comptes personnels.
-2. **Add application** → GitHub → `safelens-mobile` → **Flutter App (via Workflow Editor / YAML)**. Codemagic trouve `codemagic.yaml`.
+2. **Add application** → GitHub → **Next: Select repository** → `safelens-mobile`, type **Flutter**. Codemagic lit `codemagic.yaml`.
 3. **Start new build** → branche `dev` → workflow **SafeLens iPhone**.
 4. À la fin, téléchargez `SafeLens.ipa`.
 
-## 2. Installer (5 minutes)
+## 2. Installer
 1. Sur le PC : installez iTunes et iCloud depuis le site d'Apple (pas ceux du Microsoft Store), puis Sideloadly depuis https://sideloadly.io.
 2. Branchez l'iPhone, acceptez « Se fier à cet ordinateur ».
 3. Dans Sideloadly : glissez `SafeLens.ipa`, saisissez votre identifiant Apple (gratuit ; un identifiant créé pour l'occasion évite d'utiliser le vôtre), puis **Start**.
