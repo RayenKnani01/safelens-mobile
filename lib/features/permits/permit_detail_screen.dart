@@ -379,9 +379,8 @@ class _StatusCard extends StatelessWidget {
         border: stopped ? Border.all(color: SafeLensColors.red, width: 2) : null,
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Row(children: [
+        Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: 8, runSpacing: 6, children: [
           PermitChip(p.status),
-          const Spacer(),
           if (p.running)
             Text(p.timeLeft(now), style: TextStyle(fontWeight: FontWeight.w800, color: p.overdue ? SafeLensColors.readable(SafeLensColors.red) : SafeLensColors.ink)),
         ]),

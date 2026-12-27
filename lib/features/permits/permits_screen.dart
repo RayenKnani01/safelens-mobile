@@ -195,13 +195,17 @@ class PermitCard extends StatelessWidget {
           const SizedBox(height: 6),
           Row(children: [
             Expanded(child: Text(spanText(p.startAt, p.endAt), style: const TextStyle(color: SafeLensColors.muted, fontSize: 12.5))),
-            Text(p.timeLeft(now), style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5, color: p.overdue ? SafeLensColors.readable(SafeLensColors.red) : SafeLensColors.ink)),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(p.timeLeft(now),
+                  textAlign: TextAlign.end,
+                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5, color: p.overdue ? SafeLensColors.readable(SafeLensColors.red) : SafeLensColors.ink)),
+            ),
           ]),
         ],
         const SizedBox(height: 10),
-        Row(children: [
+        Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: 8, runSpacing: 6, children: [
           PermitChip(p.status),
-          const Spacer(),
           if (todo != null)
             Text(todo, style: TextStyle(color: SafeLensColors.readable(SafeLensColors.orange), fontWeight: FontWeight.w800))
           else if (!p.running)

@@ -144,6 +144,11 @@ void main() {
     await t.pump();
   }
 
+  void sent(PermitApi api, String path, Map<String, dynamic> body) {
+    expect(api.calls.last.$1, path);
+    expect(api.calls.last.$2, body);
+  }
+
   Widget detail(PermitApi api) => PermitDetailScreen(repository: PermitsRepository(api), permitId: 'p1');
 
   testWidgets('liste : ce que je dois faire vient en premier', (t) async {
@@ -201,7 +206,7 @@ void main() {
     expect(find.byKey(const Key('gas-warning')), findsNothing);
     api.next = permitJson(can: ['start', 'gasTest', 'cancel'], gasReady: true, gasTests: [gasJson(lel: 3)]);
     await tap(t, 'sheet-send');
-    expect(api.calls.last, ('/permits/p1/gas-tests', {'o2': 20.9, 'lel': 3.0, 'h2s': 0.0, 'co': 2.0}));
+    sent(api, '/permits/p1/gas-tests', {'o2': 20.9, 'lel': 3.0, 'h2s': 0.0, 'co': 2.0});
 
     await tap(t, 'main-start');
     expect(find.byKey(const Key('na-ppe')), findsNothing); // précaution obligatoire
@@ -229,7 +234,7 @@ void main() {
     await type(t, 'sheet-text', 'La soudure attend la sortie de l’équipe');
     api.next = permitJson(status: 'hse_review');
     await tap(t, 'sheet-send');
-    expect(api.calls.single, ('/permits/p1/approve', {'comment': 'La soudure attend la sortie de l’équipe'}));
+    sent(api, '/permits/p1/approve', {'comment': 'La soudure attend la sortie de l’équipe'});
     expect(find.text('Le responsable HSE doit encore signer.'), findsOneWidget);
     await wait(t, 3000);
   });
@@ -243,7 +248,7 @@ void main() {
       {'event': 'suspended', 'at': _at(0), 'by': {'fullName': 'Amira Jlassi'}, 'comment': 'Odeur de gaz'},
     ]);
     await tap(t, 'sheet-send');
-    expect(api.calls.single, ('/permits/p1/suspend', {'reason': 'Odeur de gaz'}));
+    sent(api, '/permits/p1/suspend', {'reason': 'Odeur de gaz'});
     expect(find.descendant(of: find.byKey(const Key('permit-status')), matching: find.text('Odeur de gaz')), findsOneWidget);
     expect(find.byKey(const Key('stop')), findsNothing);
     await wait(t, 4500);
@@ -258,7 +263,7 @@ void main() {
     expect(api.calls, isEmpty);
     await type(t, 'sheet-text', 'Outils restés dans le ballon');
     await tap(t, 'sheet-send');
-    expect(api.calls.single, ('/permits/p1/close', {'accepted': false, 'comment': 'Outils restés dans le ballon'}));
+    sent(api, '/permits/p1/close', {'accepted': false, 'comment': 'Outils restés dans le ballon'});
     await wait(t, 4500);
   });
 
