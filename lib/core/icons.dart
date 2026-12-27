@@ -75,6 +75,10 @@ class AppIcon extends StatelessWidget {
     Icons.play_arrow_rounded: CupertinoIcons.play_fill,
     Icons.graphic_eq_rounded: CupertinoIcons.waveform,
     Icons.hearing_rounded: CupertinoIcons.ear,
+    // Urgence
+    Icons.call_rounded: CupertinoIcons.phone_fill,
+    Icons.campaign_rounded: CupertinoIcons.speaker_3_fill,
+    Icons.hourglass_empty_rounded: CupertinoIcons.hourglass,
     // Messages
     Icons.warning_amber_rounded: CupertinoIcons.exclamationmark_triangle,
     Icons.warning_amber_outlined: CupertinoIcons.exclamationmark_triangle,

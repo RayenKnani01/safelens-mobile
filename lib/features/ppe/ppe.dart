@@ -148,8 +148,7 @@ class PpeOverview {
 }
 
 /// Gère le stock de ce site : même règle que le serveur.
-bool managesPpe(User? u, String siteId) =>
-    u?.role == Role.hseManager || (u?.role == Role.supervisor && (u!.siteIds.isEmpty || u.siteIds.contains(siteId)));
+bool managesPpe(User? u, String siteId) => u?.decidesOn(siteId) ?? false;
 
 class PpeRepository {
   PpeRepository(this.api);

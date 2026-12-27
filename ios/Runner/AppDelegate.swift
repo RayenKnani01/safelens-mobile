@@ -34,6 +34,11 @@ import UserNotifications
           let text = (call.arguments as? [String: Any])?["url"] as? String ?? ""
           guard let url = URL(string: text), url.scheme == "https" else { return result(false) }
           UIApplication.shared.open(url, options: [:]) { opened in result(opened) }
+        // Numéro d'urgence : iOS demande de confirmer l'appel.
+        case "call":
+          let number = (call.arguments as? [String: Any])?["number"] as? String ?? ""
+          guard !number.isEmpty, let url = URL(string: "tel:\(number)") else { return result(false) }
+          UIApplication.shared.open(url, options: [:]) { opened in result(opened) }
         case "alertsAllowed":
           alerts.ask(result)
         case "alert":
