@@ -107,6 +107,20 @@ final _serverPatterns = [
 const Map<String, (String, String)> _table = {
   ...permitTexts,
   ...ppeTexts,
+  'Serveur': ('الخادم', 'Server'),
+  'Serveur : {0}': ('الخادم: {0}', 'Server: {0}'),
+  'Choisir le serveur': ('اختيار الخادم', 'Choose the server'),
+  'L’ordinateur où SafeLens est installé.': ('الحاسوب الذي ثُبّت عليه SafeLens.', 'The computer where SafeLens is installed.'),
+  'Chercher sur ce Wi-Fi': ('البحث على شبكة Wi-Fi هذه', 'Search this Wi-Fi'),
+  'Recherche…': ('جارٍ البحث…', 'Searching…'),
+  'Ou saisissez l’adresse affichée au démarrage du serveur :': ('أو أدخل العنوان الظاهر عند تشغيل الخادم:', 'Or type the address shown when the server starts:'),
+  'Adresse du serveur': ('عنوان الخادم', 'Server address'),
+  'Adresse incorrecte. Exemple : 192.168.1.20': ('عنوان غير صحيح. مثال: 192.168.1.20', 'Wrong address. Example: 192.168.1.20'),
+  'SafeLens ne répond pas à cette adresse.': ('لا يستجيب SafeLens على هذا العنوان.', 'SafeLens does not answer at this address.'),
+  'Aucun serveur trouvé. L’ordinateur et le téléphone doivent être sur le même Wi-Fi, et SafeLens démarré. Sur iPhone, acceptez l’accès au réseau local, puis réessayez.': (
+    'لم يُعثر على خادم. يجب أن يكون الحاسوب والهاتف على نفس شبكة Wi-Fi وأن يكون SafeLens مشغّلًا. على iPhone اسمح بالوصول إلى الشبكة المحلية ثم أعد المحاولة.',
+    'No server found. The computer and the phone must be on the same Wi-Fi, with SafeLens started. On iPhone, allow local network access, then try again.'
+  ),
   'OK': ('سليم', 'OK'),
   'Départ de feu repéré': ('رُصد بداية حريق', 'Fire spotted'),
   'Fumée repérée': ('رُصد دخان', 'Smoke spotted'),

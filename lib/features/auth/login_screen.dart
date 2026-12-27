@@ -4,6 +4,7 @@ import '../../core/api_client.dart';
 import '../../core/i18n.dart';
 
 import '../../core/motion.dart';
+import '../../core/server_address.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
 import 'account_api.dart';
@@ -12,11 +13,13 @@ import 'auth_widgets.dart';
 import 'forgot_screen.dart';
 import 'invitation_screen.dart';
 import 'register_screen.dart';
+import 'server_screen.dart';
 
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key, required this.auth});
+  const LoginScreen({super.key, required this.auth, this.server});
 
   final AuthController auth;
+  final ServerAddress? server;
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -34,9 +37,26 @@ class _LoginScreenState extends State<LoginScreen> with FormRunner {
   @override
   void initState() {
     super.initState();
-    widget.auth.account.options().then((o) {
-      if (mounted) setState(() => _signup = o.signup);
-    }).catchError((_) {});
+    if (ServerAddress.unusable(_serverUrl)) {
+      // Premier lancement sur un iPhone : rien ne marche sans l'adresse du serveur.
+      WidgetsBinding.instance.addPostFrameCallback((_) => _chooseServer());
+    } else {
+      _loadOptions();
+    }
+  }
+
+  String get _serverUrl => widget.auth.api.dio.options.baseUrl;
+
+  void _loadOptions() => widget.auth.account.options().then((o) {
+        if (mounted) setState(() => _signup = o.signup);
+      }).catchError((_) {});
+
+  Future<void> _chooseServer() async {
+    final changed = await Navigator.push<bool>(
+        context, MaterialPageRoute(builder: (_) => ServerScreen(api: widget.auth.api, server: widget.server ?? ServerAddress())));
+    if (changed != true || !mounted) return;
+    setState(() => error = null);
+    _loadOptions();
   }
 
   @override
@@ -188,17 +208,28 @@ class _LoginScreenState extends State<LoginScreen> with FormRunner {
             offset: const Offset(0, -60),
             child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               // Le cadenas n'est affiché que si l'adresse de l'API est en HTTPS.
-              if (_encrypted) ...[const Icon(Icons.lock_rounded, size: 15, color: SafeLensColors.muted), const SizedBox(width: 6)],
-              Text(tr(_encrypted ? 'Connexion chiffrée · SafeLens pour ETAP' : 'SafeLens pour ETAP'), style: const TextStyle(color: SafeLensColors.muted, fontSize: 12)),
+              if (_serverUrl.startsWith('https')) ...[const Icon(Icons.lock_rounded, size: 15, color: SafeLensColors.muted), const SizedBox(width: 6)],
+              Text(tr(_serverUrl.startsWith('https') ? 'Connexion chiffrée · SafeLens pour ETAP' : 'SafeLens pour ETAP'), style: const TextStyle(color: SafeLensColors.muted, fontSize: 12)),
             ]),
           ),
+          if (_challenge == null)
+            Transform.translate(
+              offset: const Offset(0, -56),
+              child: TextButton.icon(
+                key: const Key('server'),
+                onPressed: _chooseServer,
+                icon: const Icon(Icons.dns_outlined, size: 17),
+                label: Text(
+                  ServerAddress.unusable(_serverUrl) ? tr('Choisir le serveur') : tr('Serveur : {0}', [Uri.parse(_serverUrl).authority]),
+                  style: const TextStyle(fontSize: 12.5),
+                ),
+              ),
+            ),
         ]),
       ),
     );
   }
 }
-
-final _encrypted = apiBaseUrl.startsWith('https');
 
 class _Logo extends StatelessWidget {
   const _Logo();

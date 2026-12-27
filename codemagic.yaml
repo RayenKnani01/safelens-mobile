@@ -1,0 +1,34 @@
+# Application iPhone, sans Mac et sans compte Apple payant (voir docs/IPHONE.md).
+# Le fichier obtenu n'est pas signé : Sideloadly le signe avec un identifiant Apple gratuit au moment de l'installation.
+# Rien ne démarre tout seul : les 500 minutes gratuites du mois ne partent que sur demande.
+workflows:
+  iphone:
+    name: SafeLens iPhone
+    instance_type: mac_mini_m2
+    max_build_duration: 45
+    environment:
+      flutter: 3.38.5
+      xcode: latest
+      cocoapods: default
+    cache:
+      cache_paths:
+        - $HOME/.pub-cache
+        - $HOME/Library/Caches/CocoaPods
+    scripts:
+      - name: Dépendances
+        script: flutter pub get
+      - name: Application iPhone
+        script: flutter build ios --release --no-codesign
+      - name: TensorFlow Lite est bien dans l'application
+        script: |
+          nm -gU build/ios/iphoneos/Runner.app/Runner | grep -q TfLiteInterpreterCreate && echo "TensorFlow Lite : présent" \
+            || echo "ATTENTION : symboles TensorFlow Lite absents, la détection sans réseau ne marchera pas"
+      - name: Fichier à installer
+        script: |
+          set -e
+          mkdir -p build/ipa/Payload
+          cp -R build/ios/iphoneos/Runner.app build/ipa/Payload/
+          cd build/ipa && zip -qry SafeLens.ipa Payload
+    artifacts:
+      - build/ipa/SafeLens.ipa
+      - /tmp/xcodebuild_logs/*.log

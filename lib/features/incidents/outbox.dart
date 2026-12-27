@@ -68,14 +68,34 @@ class Outbox extends ChangeNotifier {
       final f = await _index();
       if (await f.exists()) {
         final list = jsonDecode(await f.readAsString()) as List;
+        final root = (await _dir()).path;
         _entries
           ..clear()
-          ..addAll(list.map((j) => OutboxEntry.fromJson(j as Map<String, dynamic>)));
+          ..addAll(list.map((j) => OutboxEntry.fromJson(_relocate(j as Map<String, dynamic>, root))));
       }
     } catch (e) {
       debugPrint('Outbox illisible : $e');
     }
     notifyListeners();
+  }
+
+  /// Sur iPhone, le dossier de l'application change de nom à chaque mise à jour : les fichiers y sont toujours, sous un autre chemin.
+  static Map<String, dynamic> _relocate(Map<String, dynamic> entry, String root) {
+    String here(String path) {
+      final inside = RegExp(r'[\\/]outbox[\\/](.+)$').firstMatch(path)?[1];
+      return inside == null || path.startsWith(root) ? path : '$root${Platform.pathSeparator}$inside';
+    }
+
+    final d = entry['draft'] as Map<String, dynamic>;
+    return {
+      ...entry,
+      'draft': {
+        ...d,
+        'photoPaths': [for (final p in (d['photoPaths'] as List? ?? const [])) here(p as String)],
+        'audioPath': d['audioPath'] == null ? null : here(d['audioPath'] as String),
+        'uploaded': {for (final e in ((d['uploaded'] as Map?) ?? const {}).entries) here(e.key as String): e.value},
+      },
+    };
   }
 
   Future<void> _save() async {

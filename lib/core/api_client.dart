@@ -4,7 +4,7 @@ import 'i18n.dart';
 import 'token_storage.dart';
 
 /// Adresse de l'API. 10.0.2.2 = la machine hôte depuis l'émulateur Android.
-/// Téléphone réel : flutter run --dart-define=API_URL=http://<IP-du-PC>:3000
+/// Téléphone réel : l'adresse se choisit sur l'écran de connexion (voir server_address.dart).
 const String apiBaseUrl = String.fromEnvironment('API_URL', defaultValue: 'http://10.0.2.2:3000');
 
 /// Erreur lisible par l'utilisateur.

@@ -1,0 +1,5 @@
+"NSCameraUsageDescription" = "يلتقط SafeLens صور المخاطر والأشغال التي تبلّغ عنها.";
+"NSLocalNetworkUsageDescription" = "يتصل SafeLens بخادم SafeLens الخاص بموقعك.";
+"NSLocationWhenInUseUsageDescription" = "يسجّل SafeLens مكان الخطر المبلَّغ عنه ويقترح أقرب موقع.";
+"NSMicrophoneUsageDescription" = "يسجّل SafeLens ملاحظتك الصوتية لكتابة التقرير.";
+"NSPhotoLibraryUsageDescription" = "يضيف SafeLens الصور التي تختارها إلى بلاغاتك.";

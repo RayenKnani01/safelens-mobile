@@ -1,6 +1,6 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
-/// Stockage chiffré du jeton JWT (Keystore Android).
+/// Stockage chiffré du jeton JWT (Keystore Android, trousseau de l'iPhone).
 class TokenStorage {
   TokenStorage([FlutterSecureStorage? storage]) : _storage = storage ?? const FlutterSecureStorage();
 

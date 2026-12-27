@@ -17,6 +17,7 @@ class AuthController extends ChangeNotifier {
   }
 
   final ApiClient _api;
+  ApiClient get api => _api;
 
   /// Écrans de compte (demande, mot de passe oublié, réglages).
   late final account = AccountApi(_api);

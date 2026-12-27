@@ -1,6 +1,6 @@
 import 'package:flutter/services.dart';
 
-/// Ce que l'application demande au téléphone (voir MainActivity.kt).
+/// Ce que l'application demande au téléphone (voir MainActivity.kt et AppDelegate.swift).
 class Device {
   static const _channel = MethodChannel('safelens/device');
 

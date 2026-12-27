@@ -5,6 +5,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'core/i18n.dart';
 import 'core/api_client.dart';
 import 'core/motion.dart';
+import 'core/server_address.dart';
 import 'core/theme.dart';
 import 'core/token_storage.dart';
 import 'features/auth/auth_controller.dart';
@@ -19,6 +20,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await AppSettings.instance.load();
   final api = ApiClient(tokens: TokenStorage());
+  await ServerAddress().apply(api);
   final auth = AuthController(api)..restore();
   final repository = IncidentsRepository(api);
   runApp(SafeLensApp(auth: auth, repository: repository, outbox: Outbox(repository)));
@@ -50,7 +52,11 @@ class SafeLensApp extends StatelessWidget {
         // Mode gants : textes 15 % plus grands (les zones tactiles grandissent avec le thème).
         builder: (context, child) => MediaQuery(
           data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(settings.gloves ? 1.15 : 1)),
-          child: AnnotatedRegion<SystemUiOverlayStyle>(value: SystemUiOverlayStyle.dark, child: child!),
+          child: AnnotatedRegion<SystemUiOverlayStyle>(
+            value: SystemUiOverlayStyle.dark,
+            // Toucher à côté d'un champ ferme le clavier : le pavé numérique de l'iPhone n'a pas de touche « OK ».
+            child: GestureDetector(onTap: () => FocusManager.instance.primaryFocus?.unfocus(), child: child!),
+          ),
         ),
         home: ListenableBuilder(
           key: ValueKey(settings.lang), // la langue change : tous les écrans se reconstruisent

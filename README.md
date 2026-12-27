@@ -18,7 +18,7 @@ Commit the new `android/` folder to `dev`.
 ## Run
 ```bash
 flutter run                                              # emulator → API at http://10.0.2.2:3000
-flutter run --dart-define=API_URL=http://192.168.1.20:3000   # real phone → your PC's IP
+                                                         # real phone → choose the server on the sign-in screen
 flutter test
 ```
 Demo login: `inspecteur@safelens.tn` / `Demo@2026` (after `npm run seed` in the backend, or with `npm run start:mem`).
@@ -34,3 +34,6 @@ lib/
   features/home/                home screen
   features/incidents/           capture, voice, report (Sprints 3-4)
 ```
+
+## iPhone
+No Mac and no paid Apple account needed: see [docs/IPHONE.md](docs/IPHONE.md).

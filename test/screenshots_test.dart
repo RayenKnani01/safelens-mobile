@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:safelens_mobile/core/api_client.dart';
 import 'package:safelens_mobile/core/i18n.dart';
 import 'package:safelens_mobile/core/motion.dart';
+import 'package:safelens_mobile/core/server_address.dart';
 import 'package:safelens_mobile/core/success.dart';
 import 'package:safelens_mobile/core/theme.dart';
 import 'package:safelens_mobile/core/token_storage.dart';
@@ -20,6 +21,7 @@ import 'package:safelens_mobile/features/auth/forgot_screen.dart';
 import 'package:safelens_mobile/features/auth/login_screen.dart';
 import 'package:safelens_mobile/features/auth/onboarding_screen.dart';
 import 'package:safelens_mobile/features/auth/register_screen.dart';
+import 'package:safelens_mobile/features/auth/server_screen.dart';
 import 'package:safelens_mobile/features/auth/user.dart';
 import 'package:safelens_mobile/features/detection/on_device_detector.dart';
 import 'package:safelens_mobile/features/handovers/handovers_screen.dart';
@@ -162,6 +164,7 @@ void main() {
       });
     }
     await shoot(t, '02-connexion', LoginScreen(auth: _auth()));
+    await shoot(t, '32-serveur', ServerScreen(api: FakeApi(), server: ServerAddress()));
     await shoot(t, '03-tableau', HomeScreen(key: UniqueKey(), auth: _auth(), repository: _Reports(false), syncEvery: const Duration(days: 1)));
     await shoot(t, '04-tableau-vide', HomeScreen(key: UniqueKey(), auth: _auth(), repository: _Reports(true), syncEvery: const Duration(days: 1)));
     await shoot(t, '05-profil', HomeScreen(key: UniqueKey(), auth: _auth(), repository: _Reports(true), syncEvery: const Duration(days: 1)),
