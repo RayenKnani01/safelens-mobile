@@ -25,6 +25,9 @@ import 'package:safelens_mobile/features/auth/onboarding_screen.dart';
 import 'package:safelens_mobile/features/auth/register_screen.dart';
 import 'package:safelens_mobile/features/auth/server_screen.dart';
 import 'package:safelens_mobile/features/auth/user.dart';
+import 'package:safelens_mobile/features/emergency/emergency.dart';
+import 'package:safelens_mobile/features/emergency/emergency_screen.dart';
+import 'package:safelens_mobile/features/emergency/sos_screen.dart';
 import 'package:safelens_mobile/features/handovers/handovers_screen.dart';
 import 'package:safelens_mobile/features/home/home_screen.dart';
 import 'package:safelens_mobile/features/incidents/incident.dart';
@@ -46,6 +49,7 @@ import 'package:safelens_mobile/features/ppe/ppe_screen.dart';
 import 'package:safelens_mobile/features/sites/site.dart';
 
 import 'accounts_test.dart' show FakeApi, goodCode, meJson;
+import 'emergency_test.dart' show EmergencyApi, emergencyJson, here, nowhere, person, personJson;
 import 'extensions_test.dart' show FakeHandovers, FakeInspections;
 import 'incidents_test.dart' show incidentJson;
 import 'outbox_actions_test.dart' show FakeActions, actionJson;
@@ -57,8 +61,10 @@ import 'ppe_test.dart' show PpeApi, bossApi, myPpe, userOf;
 ///     $env:SCREENSHOTS="C:\...\captures"; flutter test test/screenshots_test.dart
 ///
 /// SCREENSHOT_MODE : android-light (par défaut), android-dark, ios-light ou ios-dark.
+/// SCREENSHOT_ONLY : ne garde que les captures dont le nom commence ainsi (ex. 36).
 /// Sans la première variable, les captures sont ignorées.
 final _out = Platform.environment['SCREENSHOTS'];
+final _only = Platform.environment['SCREENSHOT_ONLY'];
 final _mode = Platform.environment['SCREENSHOT_MODE'] ?? 'android-light';
 
 class _PhoneApi extends _Api {
@@ -146,6 +152,13 @@ class _Reports extends IncidentsRepository {
         ];
 }
 
+class _Alerted extends IncidentsRepository {
+  _Alerted(super.api);
+
+  @override
+  Future<List<Incident>> mine() async => _Reports(false).mine();
+}
+
 class _Notifications extends NotificationsRepository {
   _Notifications() : super(ApiClient(tokens: TokenStorage()));
 
@@ -199,6 +212,7 @@ void main() {
   final photo = Platform.environment['SCREENSHOT_PHOTO'];
 
   Future<void> shoot(WidgetTester t, String name, Widget screen, {Future<void> Function()? before, bool settle = true}) async {
+    if (_only != null && !RegExp(_only!).hasMatch(name)) return;
     const key = Key('shot');
     await t.pumpWidget(RepaintBoundary(key: key, child: MaterialApp(key: UniqueKey(), debugShowCheckedModeBanner: false, theme: SafeLensTheme.light, themeAnimationDuration: Duration.zero, home: screen)));
     await t.runAsync(() async {
@@ -333,6 +347,28 @@ void main() {
       await t.enterText(find.byKey(const Key('code')), goodCode);
       await tick();
     });
+    // Urgence
+    final names = ['Karim Jlassi', 'Leïla Mansour', 'Nizar Haddad', 'Salma Gharbi', 'Youssef Ayari'];
+    List<Map<String, dynamic>> crew(String me, List<String> states, {bool lead = false}) => [
+          personJson('sami', 'Sami Ben Ali', 'help', position: {'lat': 31.7031, 'lng': 9.2041, 'accuracy': 8}),
+          personJson('u', 'Amira Trabelsi', me),
+          for (final (i, s) in states.indexed) personJson('p$i', names[i], s, reachable: lead ? i != 1 : null, by: s == 'safe' && i == 2 ? 'Karim Jlassi' : null),
+        ];
+    EmergencyScreen live(Map<String, dynamic> e, {Role role = Role.inspector}) =>
+        EmergencyScreen(key: UniqueKey(), center: EmergencyCenter(EmergencyRepository(EmergencyApi(now: e))), id: 'e1', user: person(role: role), locate: here, showMap: false);
+    await shoot(t, '36-sos', SosScreen(key: UniqueKey(), center: EmergencyCenter(EmergencyRepository(EmergencyApi())), user: person(role: Role.supervisor), locate: here, showMap: false));
+    final cut = EmergencyApi()..down = true;
+    await shoot(t, '37-sos-attente', SosScreen(key: UniqueKey(), center: EmergencyCenter(EmergencyRepository(cut))..pending = PendingSos(uuid: 'x', at: DateTime.now()), user: person(), locate: nowhere, showMap: false));
+    await shoot(t, '38-appel', live(emergencyJson(kind: 'gas', message: 'près du bac 3', people: crew('waiting', ['waiting', 'safe', 'waiting', 'away', 'safe']))));
+    await shoot(t, '39-appel-responsable', live(emergencyJson(kind: 'gas', message: 'près du bac 3', lead: true, people: crew('safe', ['waiting', 'waiting', 'safe', 'away', 'safe'], lead: true)), role: Role.supervisor), before: () async {
+      await t.drag(find.byType(Scrollable).first, const Offset(0, -620));
+      await tick();
+    });
+    await shoot(t, '40-exercice', live(emergencyJson(type: 'evacuation', drill: true, starter: 'k', people: crew('waiting', ['safe', 'safe', 'waiting', 'away', 'safe']).skip(1).toList())));
+    await shoot(t, '41-termine', live(emergencyJson(active: false, outcome: 'resolved', completeAfter: 130, comment: 'Vanne fermée, Sami vu à l’infirmerie.', people: crew('safe', ['safe', 'safe', 'safe', 'away', 'safe']))));
+    final alert = EmergencyApi(now: emergencyJson(people: crew('safe', ['waiting', 'safe', 'waiting', 'away', 'safe'])));
+    await shoot(t, '42-tableau-alerte', HomeScreen(key: UniqueKey(), auth: AuthController(_at(alert))..user = person(), repository: _Alerted(alert), syncEvery: const Duration(days: 1)));
+
     // Permis de travail
     const bad = 'gaz inflammable (12 % de la LIE, limite 10 %)';
     PermitApi permits(Map<String, dynamic> p) => PermitApi(permit: p, items: [

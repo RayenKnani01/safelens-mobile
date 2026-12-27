@@ -65,6 +65,9 @@ class AppNotification {
         'permit_to_close' => Icons.fact_check_rounded,
         'permit_rejected' => Icons.block_rounded,
         'permit_approved' || 'permit_closed' => Icons.assignment_turned_in_rounded,
+        'emergency_ended' => Icons.task_alt_rounded,
+        'emergency_help' => Icons.priority_high_rounded,
+        'emergency_started' || 'emergency_reminder' || 'emergency_drill' => Icons.campaign_rounded,
         _ => Icons.notifications_none_rounded,
       };
 
@@ -83,6 +86,9 @@ class AppNotification {
         'ppe_requested' => SafeLensColors.violet,
         'permit_approved' || 'permit_closed' => SafeLensColors.teal,
         'permit_to_approve' => SafeLensColors.violet,
+        'emergency_started' || 'emergency_help' || 'emergency_reminder' => SafeLensColors.red,
+        'emergency_drill' => SafeLensColors.violet,
+        'emergency_ended' => SafeLensColors.teal,
         _ => SafeLensColors.orange,
       };
 }

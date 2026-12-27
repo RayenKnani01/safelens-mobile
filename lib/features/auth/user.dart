@@ -50,6 +50,9 @@ class User {
   /// Application d'authentification activée.
   final bool totpEnabled;
 
+  /// Responsable HSE : partout ; superviseur : sur ses sites, ou partout s'il n'en a pas.
+  bool decidesOn(String siteId) => role == Role.hseManager || (role == Role.supervisor && (siteIds.isEmpty || siteIds.contains(siteId)));
+
   User withTotp(bool on) =>
       User(id: id, fullName: fullName, email: email, role: role, siteId: siteId, siteIds: siteIds, totpEnabled: on);
 

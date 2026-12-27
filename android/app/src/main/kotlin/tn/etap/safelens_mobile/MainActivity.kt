@@ -31,6 +31,8 @@ class MainActivity : FlutterActivity() {
                     "openAuthenticator" -> result.success(open(call.argument<String>("url"), "otpauth"))
                     // Lien https vers le site de ntfy ou le Play Store.
                     "openLink" -> result.success(open(call.argument<String>("url"), "https"))
+                    // Numéro d'urgence : ouvre le clavier d'appel, l'utilisateur confirme.
+                    "call" -> result.success(open("tel:" + (call.argument<String>("number") ?: ""), "tel", Intent.ACTION_DIAL))
                     "alertsAllowed" -> ask(result)
                     "alert" -> {
                         show(call.argument<String>("id") ?: "", call.argument<String>("title") ?: "SafeLens", call.argument<String>("body") ?: "")
@@ -46,10 +48,10 @@ class MainActivity : FlutterActivity() {
         }
     }
 
-    private fun open(url: String?, scheme: String): Boolean {
+    private fun open(url: String?, scheme: String, action: String = Intent.ACTION_VIEW): Boolean {
         val uri = Uri.parse(url ?: "")
         return uri.scheme == scheme && try {
-            startActivity(Intent(Intent.ACTION_VIEW, uri))
+            startActivity(Intent(action, uri))
             true
         } catch (e: ActivityNotFoundException) {
             false

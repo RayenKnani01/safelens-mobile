@@ -31,6 +31,15 @@ class Device {
     }
   }
 
+  /// Compose un numéro ; l'utilisateur confirme l'appel.
+  static Future<bool> call(String number) async {
+    try {
+      return await _channel.invokeMethod<bool>('call', {'number': number.replaceAll(RegExp(r'[^\d+]'), '')}) ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// Demande l'accord pour les alertes la première fois ; ensuite, répond sans rien afficher.
   static Future<bool> alertsAllowed() async {
     try {
