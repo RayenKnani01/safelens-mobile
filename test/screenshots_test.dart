@@ -73,7 +73,7 @@ class _Filled extends _Reports {
   Future<Incident> analyze(IncidentDraft d, {void Function(SubmitStep step)? onStep, Duration transcriptWait = Duration.zero, Duration aiWait = Duration.zero, Duration pollEvery = Duration.zero}) async => Incident.fromJson({
         ...incidentJson(status: 'draft'),
         'aiDraft': {
-          'status': 'ready',
+          'status': 'done',
           'proposal': {
             'title': 'Fuite d’huile sous la pompe 3',
             'description': 'De l’huile s’écoule sous la pompe numéro 3 ; le sol est glissant.',
@@ -250,6 +250,10 @@ void main() {
         }
         await t.tap(find.text('Choisir dans la galerie'));
         for (var k = 0; k < 20; k++) {
+          await t.pump(const Duration(milliseconds: 100));
+        }
+        await t.drag(find.byType(Scrollable).first, const Offset(0, -430));
+        for (var k = 0; k < 10; k++) {
           await t.pump(const Duration(milliseconds: 100));
         }
       });

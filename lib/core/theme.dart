@@ -47,6 +47,8 @@ class SafeLensColors {
   static Color get raised => _pick(Colors.white, const Color(0xFF1F2740), const Color(0xFFF2F2F7), const Color(0xFF2C2C2E));
   /// Champ de saisie de l'iPhone : gris translucide, visible sur une carte comme sur le fond de l'écran.
   static Color get field => dark ? const Color(0x3D767680) : const Color(0x1F767680);
+  /// Panneau du bas : sur l'iPhone en mode sombre, il se détache du fond noir.
+  static Color get sheet => isIos && dark ? card : background;
   static Color get line => _pick(const Color(0xFFE6E9F5), const Color(0xFF2B3350), const Color(0xFFDCDCE1), const Color(0xFF38383A));
   static Color get hint => _pick(const Color(0xFF9AA1BE), const Color(0xFF7780A0), const Color(0xFF8E8E93), const Color(0xFF7C7C82));
 
@@ -312,7 +314,7 @@ class SafeLensTheme {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       ),
       bottomSheetTheme: BottomSheetThemeData(
-        backgroundColor: SafeLensColors.background,
+        backgroundColor: SafeLensColors.sheet,
         surfaceTintColor: Colors.transparent,
         showDragHandle: ios,
         dragHandleColor: SafeLensColors.hint,

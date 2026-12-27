@@ -11,7 +11,7 @@ Future<T?> openSheet<T>(BuildContext context, Widget child) => showModalBottomSh
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      backgroundColor: SafeLensColors.background,
+      backgroundColor: SafeLensColors.sheet,
       builder: (ctx) => Padding(padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom), child: child),
     );
 
