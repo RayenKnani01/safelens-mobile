@@ -109,6 +109,7 @@ final class BackgroundSync {
   private let refresh = "tn.etap.safelens.refresh"
   private let upload = "tn.etap.safelens.upload"
   private var channel: FlutterMethodChannel?
+  private var hold = UIBackgroundTaskIdentifier.invalid
 
   /// À appeler avant la fin du lancement : Apple refuse les inscriptions tardives.
   func start(_ channel: FlutterMethodChannel) {
@@ -122,16 +123,16 @@ final class BackgroundSync {
 
   func schedule() {
     // Quelques secondes de plus pour finir un envoi en cours quand l'application se ferme.
-    var hold = UIBackgroundTaskIdentifier.invalid
-    let release = {
-      if hold != .invalid {
-        UIApplication.shared.endBackgroundTask(hold)
-        hold = .invalid
-      }
-    }
-    hold = UIApplication.shared.beginBackgroundTask(withName: "safelens.outbox") { release() }
-    channel?.invokeMethod("syncNow", arguments: nil) { _ in release() }
+    release()
+    hold = UIApplication.shared.beginBackgroundTask(withName: "safelens.outbox") { [weak self] in self?.release() }
+    channel?.invokeMethod("syncNow", arguments: nil) { [weak self] _ in self?.release() }
     submit()
+  }
+
+  private func release() {
+    guard hold != .invalid else { return }
+    UIApplication.shared.endBackgroundTask(hold)
+    hold = .invalid
   }
 
   private func submit() {
