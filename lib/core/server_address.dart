@@ -41,7 +41,7 @@ class ServerAddress {
   /// « 192.168.1.194 » → « http://192.168.1.194:3000 » ; null si ce n'est pas une adresse.
   static String? normalize(String text) {
     final t = text.trim().replaceAll(RegExp(r'/+$'), '');
-    if (t.isEmpty || t.contains(RegExp(r'\s'))) return null;
+    if (t.isEmpty || t.endsWith(':') || t.contains(RegExp(r'\s'))) return null;
     final u = Uri.tryParse(t.contains('://') ? t : 'http://$t');
     if (u == null || !const {'http', 'https'}.contains(u.scheme) || !RegExp(r'^[\w.-]+$').hasMatch(u.host)) return null;
     return u.scheme == 'https' || u.hasPort ? '${u.scheme}://${u.host}${u.hasPort ? ':${u.port}' : ''}' : 'http://${u.host}:$_port';

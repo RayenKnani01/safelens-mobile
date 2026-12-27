@@ -18,7 +18,7 @@ Commit the new `android/` folder to `dev`.
 ## Run
 ```bash
 flutter run                                              # emulator → API at http://10.0.2.2:3000
-                                                         # real phone → choose the server on the sign-in screen
+# real phone: same command, then choose the server on the sign-in screen
 flutter test
 ```
 Demo login: `inspecteur@safelens.tn` / `Demo@2026` (after `npm run seed` in the backend, or with `npm run start:mem`).
