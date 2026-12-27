@@ -1,7 +1,6 @@
-import 'dart:io';
-
 import '../../core/api_client.dart';
 import '../../core/i18n.dart';
+import '../../core/image_type.dart';
 
 enum Answer { ok, nok, na }
 
@@ -107,17 +106,8 @@ class InspectionsRepository {
   /// Envoie la photo d'un point non conforme ; renvoie son chemin d'API.
   Future<String> uploadPhoto(String inspectionId, String itemKey, String filePath) async {
     final r = await api.upload('/inspections/$inspectionId/photos', filePath,
-        filename: 'ecart-$itemKey.jpg', contentType: _imageType(filePath), fields: {'itemKey': itemKey});
+        filename: 'ecart-$itemKey.jpg', contentType: imageType(filePath), fields: {'itemKey': itemKey});
     return r['url'] as String;
-  }
-
-  static String _imageType(String path) {
-    try {
-      final b = File(path).openSync().readSync(12);
-      if (b.length >= 4 && b[0] == 0x89 && b[1] == 0x50) return 'image/png';
-      if (b.length >= 12 && String.fromCharCodes(b.sublist(8, 12)) == 'WEBP') return 'image/webp';
-    } catch (_) {}
-    return 'image/jpeg';
   }
 
   Future<Inspection> complete(String id, Map<String, ({Answer value, String comment})> answers, String note) async =>

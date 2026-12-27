@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
+import 'i18n_permits.dart';
+
 /// Langues de l'interface. Le français est la langue source (les clés de [tr] sont les textes français).
 enum AppLang { fr, ar, en }
 
@@ -75,19 +77,31 @@ String trServer(String message) {
   if (AppSettings.instance.lang == AppLang.fr || _table.containsKey(message)) return tr(message);
   for (final (pattern, key) in _serverPatterns) {
     final m = pattern.firstMatch(message);
-    if (m != null) return tr(key, [m[1]]);
+    if (m != null) return tr(key, [for (var i = 1; i <= m.groupCount; i++) trServer(m[i]!)]);
   }
-  return message;
+  // Plusieurs raisons à la suite : chacune est traduite.
+  return message.contains(' ; ') ? message.split(' ; ').map(trServer).join(' ; ') : message;
 }
 
 final _serverPatterns = [
   (RegExp(r'^(?:Trop|Connexion bloquée).* (\d+) min'), 'Trop d’essais. Réessayez dans {0} min.'),
   (RegExp(r'^Attendez (\d+) s'), 'Attendez {0} s avant de demander un autre code.'),
   (RegExp(r'^Utilisez votre adresse professionnelle \((.*)\)'), 'Utilisez votre adresse professionnelle ({0}).'),
+  (RegExp(r'^Un permis dure (\d+) heures'), 'Un permis dure {0} heures au plus. Pour plus longtemps, demandez-en un par poste.'),
+  (RegExp(r'^Une mesure de gaz de moins de (\d+) minutes'), 'Une mesure de gaz de moins de {0} minutes est obligatoire avant de commencer.'),
+  (RegExp(r'^Trop tôt : ce permis commence à (.+)\.$'), 'Trop tôt : ce permis commence à {0}.'),
+  (RegExp(r'^Travaux incompatibles .* \((.+)\)\. '), 'Travaux incompatibles en même temps sur ce site ({0}). Écrivez comment ils sont coordonnés.'),
+  (RegExp(r'^Mesure de gaz hors limites : (.+)$'), 'Mesure de gaz hors limites : {0}'),
+  (RegExp(r'^oxygène trop bas \(([\d,]+) %, minimum ([\d,]+) %\)$'), 'oxygène trop bas ({0} %, minimum {1} %)'),
+  (RegExp(r'^oxygène trop haut \(([\d,]+) %, maximum ([\d,]+) %\)$'), 'oxygène trop haut ({0} %, maximum {1} %)'),
+  (RegExp(r'^gaz inflammable \(([\d,]+) % de la LIE, limite ([\d,]+) %\)$'), 'gaz inflammable ({0} % de la LIE, limite {1} %)'),
+  (RegExp(r'^H2S \(([\d,]+) ppm, limite ([\d,]+) ppm\)$'), 'H2S ({0} ppm, limite {1} ppm)'),
+  (RegExp(r'^monoxyde de carbone \(([\d,]+) ppm, limite ([\d,]+) ppm\)$'), 'monoxyde de carbone ({0} ppm, limite {1} ppm)'),
 ];
 
 /// Textes français → (arabe, anglais).
 const Map<String, (String, String)> _table = {
+  ...permitTexts,
   'OK': ('سليم', 'OK'),
   'Départ de feu repéré': ('رُصد بداية حريق', 'Fire spotted'),
   'Fumée repérée': ('رُصد دخان', 'Smoke spotted'),
