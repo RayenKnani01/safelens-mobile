@@ -43,6 +43,7 @@ class _SheetBody extends StatelessWidget {
       );
 }
 
+final _redBorder = OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: SafeLensColors.red, width: 2));
 const _stopGradient = LinearGradient(colors: [Color(0xFFD92D45), Color(0xFFB4162F)]);
 
 /// Une décision avec un texte : signer, refuser, arrêter, reprendre, annuler.
@@ -186,10 +187,12 @@ class _GasSheetState extends State<_GasSheet> with FormRunner {
         decoration: InputDecoration(
           labelText: g.label,
           suffixText: g.unit,
-          helperText: limits.text(g),
+          suffixStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: SafeLensColors.muted),
+          helperText: '${limits.text(g)} ${g.unit}',
           helperMaxLines: 2,
           fillColor: out ? SafeLensColors.softRed : null,
-          enabledBorder: out ? OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: SafeLensColors.red, width: 1.5)) : null,
+          enabledBorder: out ? _redBorder : null,
+          focusedBorder: out ? _redBorder : null,
         ),
       );
     }

@@ -86,6 +86,7 @@ const Map<String, (String, String)> permitTexts = {
   'Demande': ('طلب', 'Request'),
   'HSE': ('السلامة', 'HSE'),
   'Travail': ('العمل', 'Work'),
+  'Rendu': ('تسليم', 'Returned'),
   'Clos': ('مغلق', 'Closed'),
   'Étape : {0}': ('المرحلة: {0}', 'Step: {0}'),
   'Sans objet': ('لا ينطبق', 'Not applicable'),

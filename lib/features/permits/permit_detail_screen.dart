@@ -406,7 +406,7 @@ class _Steps extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = permit;
-    final names = [tr('Demande'), tr('Superviseur'), if (p.needsHse) tr('HSE'), tr('Travail'), tr('Zone rendue'), tr('Clos')];
+    final names = [tr('Demande'), tr('Superviseur'), if (p.needsHse) tr('HSE'), tr('Travail'), tr('Rendu'), tr('Clos')];
     final hse = p.needsHse ? 1 : 0;
     // Nombre d'étapes terminées.
     final done = switch (p.status) {
@@ -440,10 +440,14 @@ class _Steps extends StatelessWidget {
                 Expanded(child: Container(height: 3, color: i == names.length - 1 ? Colors.transparent : i < done && (live || i < done - 1) ? SafeLensColors.teal : SafeLensColors.line)),
               ]),
               const SizedBox(height: 5),
-              Text(name,
-                  textAlign: TextAlign.center,
-                  maxLines: 2,
-                  style: TextStyle(fontSize: 10.5, height: 1.2, fontWeight: i == done && live ? FontWeight.w800 : FontWeight.w500, color: i == done && live ? SafeLensColors.ink : SafeLensColors.muted)),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 2),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(name,
+                      style: TextStyle(fontSize: 11, fontWeight: i == done && live ? FontWeight.w800 : FontWeight.w500, color: i == done && live ? SafeLensColors.ink : SafeLensColors.muted)),
+                ),
+              ),
             ]),
           ),
       ]),
