@@ -8,7 +8,9 @@ workflows:
     max_build_duration: 45
     environment:
       flutter: 3.38.5
-      xcode: latest
+      # Pas « latest » : Xcode 27 exige une version de Flutter plus récente et, sans la nouvelle
+      # gestion des scènes d'Apple, l'application se fermerait au lancement sur iOS 27.
+      xcode: 26.2
       cocoapods: default
     cache:
       cache_paths:
