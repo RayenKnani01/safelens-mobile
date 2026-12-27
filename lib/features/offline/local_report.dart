@@ -1,4 +1,3 @@
-import '../../core/i18n.dart';
 import '../detection/suggestions.dart';
 import '../incidents/incident.dart';
 import '../sites/site.dart';
