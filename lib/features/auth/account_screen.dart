@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../../core/adaptive.dart';
+import '../../core/icons.dart';
 
 import '../../core/device.dart';
 import '../../core/i18n.dart';
@@ -64,23 +66,14 @@ class _AccountScreenState extends State<AccountScreen> {
   }
 
   Future<void> _open(Widget page) async {
-    await Navigator.push(context, MaterialPageRoute<void>(builder: (_) => page));
+    await Navigator.push(context, appRoute<void>((_) => page));
     if (mounted) await _load();
   }
 
   Future<void> _close(String question, Future<void> Function() action) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(question),
-        content: Text(tr('Il redemandera un code à la prochaine connexion.')),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Annuler'))),
-          TextButton(key: const Key('confirm'), onPressed: () => Navigator.pop(ctx, true), child: Text(tr('Déconnecter'))),
-        ],
-      ),
-    );
-    if (ok != true) return;
+    final ok = await confirmDialog(context,
+        title: question, text: tr('Il redemandera un code à la prochaine connexion.'), action: tr('Déconnecter'), danger: true);
+    if (!ok) return;
     try {
       await action();
       await _load();
@@ -93,7 +86,7 @@ class _AccountScreenState extends State<AccountScreen> {
   Widget build(BuildContext context) {
     final auth = widget.auth;
     return Scaffold(
-      body: RefreshIndicator(
+      body: RefreshIndicator.adaptive(
         onRefresh: _load,
         edgeOffset: 160,
         child: ListenableBuilder(
@@ -116,7 +109,7 @@ class _AccountScreenState extends State<AccountScreen> {
                       action: others > 0 ? tr('Déconnecter les autres') : null,
                       onAction: () => _close('${tr('Déconnecter les autres')} ?', auth.account.closeOthers)),
                   const SizedBox(height: 10),
-                  if (_sessions == null && _error == null) const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator())),
+                  if (_sessions == null && _error == null) const Padding(padding: EdgeInsets.all(24), child: Center(child: Spinner(size: 32))),
                   if (_error != null) EmptyState(icon: Icons.wifi_off_rounded, text: _error!, action: tr('Réessayer'), onAction: _load),
                   for (final s in _sessions ?? const <SessionInfo>[])
                     Padding(
@@ -129,13 +122,13 @@ class _AccountScreenState extends State<AccountScreen> {
                             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                               Text(s.deviceName, style: const TextStyle(fontWeight: FontWeight.w700)),
                               Text(s.current ? tr('Cet appareil') : tr('Vu le {0}', [_when(s.lastSeenAt)]),
-                                  style: const TextStyle(color: SafeLensColors.muted, fontSize: 13)),
+                                  style: TextStyle(color: SafeLensColors.muted, fontSize: 13)),
                             ]),
                           ),
                           if (!s.current)
                             IconButton(
                               tooltip: tr('Déconnecter'),
-                              icon: const Icon(Icons.logout_rounded, color: SafeLensColors.red),
+                              icon: const AppIcon(Icons.logout_rounded, color: SafeLensColors.red),
                               onPressed: () => _close(tr('Déconnecter {0} ?', [s.deviceName]), () => auth.account.closeSession(s.id)),
                             ),
                         ]),
@@ -170,11 +163,11 @@ class _Row extends StatelessWidget {
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(label, style: const TextStyle(color: SafeLensColors.muted, fontSize: 13)),
+                Text(label, style: TextStyle(color: SafeLensColors.muted, fontSize: 13)),
                 Text(value, style: const TextStyle(fontWeight: FontWeight.w700)),
               ]),
             ),
-            const Icon(Icons.chevron_right_rounded, color: SafeLensColors.muted),
+            AppIcon(Icons.chevron_right_rounded, color: SafeLensColors.muted),
           ]),
         ),
       );
@@ -273,7 +266,7 @@ class _PasswordScreenState extends State<PasswordScreen> with FormRunner {
 
   @override
   Widget build(BuildContext context) => _FormPage(title: tr('Changer le mot de passe'), formKey: _formKey, children: [
-        Text(tr('Vos autres appareils seront déconnectés.'), style: const TextStyle(color: SafeLensColors.muted)),
+        Text(tr('Vos autres appareils seront déconnectés.'), style: TextStyle(color: SafeLensColors.muted)),
         const SizedBox(height: 16),
         PasswordField(key: const Key('current'), controller: _current, label: tr('Mot de passe actuel')),
         const SizedBox(height: 14),
@@ -445,7 +438,7 @@ class _TotpScreenState extends State<TotpScreen> with FormRunner {
                   const SizedBox(height: 16),
                   OutlinedButton.icon(
                     style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
-                    icon: const Icon(Icons.open_in_new_rounded),
+                    icon: const AppIcon(Icons.open_in_new_rounded),
                     label: Text(tr('Ajouter à mon application')),
                     onPressed: () async {
                       if (!await Device.openAuthenticator(setup.url) && context.mounted) {

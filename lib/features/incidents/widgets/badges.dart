@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/icons.dart';
 
 import '../../../core/theme.dart';
 
@@ -29,7 +30,7 @@ class SeverityChip extends StatelessWidget {
   Widget build(BuildContext context) => _Pill(
         background: severity.softColor,
         color: severity.color,
-        leading: Icon(Icons.warning_amber_rounded, size: 14, color: severity.color),
+        leading: AppIcon(Icons.warning_amber_rounded, size: 14, color: severity.color),
         label: severity.label,
       );
 }

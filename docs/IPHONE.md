@@ -21,6 +21,14 @@ Il faut un iPhone sous **iOS 15 ou plus récent** (iPhone 6s et suivants).
 2. Au premier lancement, SafeLens demande le serveur : **Chercher sur ce Wi-Fi**. Acceptez l'accès au réseau local ; si la première recherche échoue, relancez-la.
 3. Sinon, saisissez l'adresse affichée dans l'onglet Backend (« Téléphone : http://192.168.x.x:3000 »).
 
+## 4. Recevoir les alertes, application fermée
+Apple réserve ses notifications aux comptes payants. SafeLens affiche donc lui-même ses alertes quand il est ouvert, et passe par **ntfy** (gratuit, sans compte) quand il est fermé.
+1. Dans SafeLens : Profil → **Alertes sur le téléphone** → activez.
+2. Installez ntfy depuis l'App Store, touchez **+**, collez le canal copié dans SafeLens.
+3. Touchez **Envoyer une alerte** pour essayer.
+
+Ces messages traversent le serveur public ntfy.sh : ils ne contiennent ni nom, ni lieu, ni détail. Le PC doit avoir Internet.
+
 ## Limites d'un identifiant Apple gratuit
 - L'application s'ouvre pendant **7 jours**. Ensuite, recommencez l'étape 2.3 avec le même fichier et le même identifiant, sans supprimer l'application : les rapports gardés hors ligne restent.
 - Trois applications installées de cette façon au plus.

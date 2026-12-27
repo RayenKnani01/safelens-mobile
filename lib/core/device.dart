@@ -21,4 +21,39 @@ class Device {
       return false;
     }
   }
+
+  /// Ouvre une page https (site ou magasin d'applications).
+  static Future<bool> openLink(String url) async {
+    try {
+      return await _channel.invokeMethod<bool>('openLink', {'url': url}) ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Demande l'accord pour les alertes la première fois ; ensuite, répond sans rien afficher.
+  static Future<bool> alertsAllowed() async {
+    try {
+      return await _channel.invokeMethod<bool>('alertsAllowed') ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Bannière du système, même application ouverte.
+  static Future<void> alert({required String id, required String title, required String body}) async {
+    try {
+      await _channel.invokeMethod<void>('alert', {'id': id, 'title': title, 'body': body});
+    } catch (_) {}
+  }
+
+  static Future<void> clearAlerts() async {
+    try {
+      await _channel.invokeMethod<void>('clearAlerts');
+    } catch (_) {}
+  }
+
+  /// [open] est appelé quand l'utilisateur touche une bannière.
+  static void onAlertTapped(void Function()? open) =>
+      _channel.setMethodCallHandler(open == null ? null : (call) async => call.method == 'alertTapped' ? open() : null);
 }

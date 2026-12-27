@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import '../../core/adaptive.dart';
+import '../../core/icons.dart';
 import '../../core/api_client.dart';
 import '../../core/i18n.dart';
 
@@ -53,7 +55,7 @@ class _LoginScreenState extends State<LoginScreen> with FormRunner {
 
   Future<void> _chooseServer() async {
     final changed = await Navigator.push<bool>(
-        context, MaterialPageRoute(builder: (_) => ServerScreen(api: widget.auth.api, server: widget.server ?? ServerAddress())));
+        context, appRoute((_) => ServerScreen(api: widget.auth.api, server: widget.server ?? ServerAddress())));
     if (changed != true || !mounted) return;
     setState(() => error = null);
     _loadOptions();
@@ -93,7 +95,7 @@ class _LoginScreenState extends State<LoginScreen> with FormRunner {
   }
 
   Future<void> _open(Widget screen) async {
-    final email = await Navigator.push(context, MaterialPageRoute<String>(builder: (_) => screen));
+    final email = await Navigator.push(context, appRoute<String>((_) => screen));
     if (email != null && mounted) setState(() => _email.text = email);
   }
 
@@ -175,7 +177,7 @@ class _LoginScreenState extends State<LoginScreen> with FormRunner {
                     ]),
                     const SizedBox(height: 22),
                     Text(tr(_challenge == null ? 'Bon retour !' : 'Vérification'),
-                            style: const TextStyle(color: Colors.white, fontSize: 32, fontWeight: FontWeight.w800, letterSpacing: -0.8))
+                            style: const TextStyle(color: Colors.white, fontSize: 32, fontWeight: FontWeight.w700, letterSpacing: -0.8))
                         .animate()
                         .fadeIn(delay: 150.ms)
                         .slideY(begin: 0.3, curve: Curves.easeOut),
@@ -208,8 +210,8 @@ class _LoginScreenState extends State<LoginScreen> with FormRunner {
             offset: const Offset(0, -60),
             child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               // Le cadenas n'est affiché que si l'adresse de l'API est en HTTPS.
-              if (_serverUrl.startsWith('https')) ...[const Icon(Icons.lock_rounded, size: 15, color: SafeLensColors.muted), const SizedBox(width: 6)],
-              Text(tr(_serverUrl.startsWith('https') ? 'Connexion chiffrée · SafeLens pour ETAP' : 'SafeLens pour ETAP'), style: const TextStyle(color: SafeLensColors.muted, fontSize: 12)),
+              if (_serverUrl.startsWith('https')) ...[AppIcon(Icons.lock_rounded, size: 15, color: SafeLensColors.muted), const SizedBox(width: 6)],
+              Text(tr(_serverUrl.startsWith('https') ? 'Connexion chiffrée · SafeLens pour ETAP' : 'SafeLens pour ETAP'), style: TextStyle(color: SafeLensColors.muted, fontSize: 12)),
             ]),
           ),
           if (_challenge == null)
@@ -218,7 +220,7 @@ class _LoginScreenState extends State<LoginScreen> with FormRunner {
               child: TextButton.icon(
                 key: const Key('server'),
                 onPressed: _chooseServer,
-                icon: const Icon(Icons.dns_outlined, size: 17),
+                icon: const AppIcon(Icons.dns_outlined, size: 17),
                 label: Text(
                   ServerAddress.unusable(_serverUrl) ? tr('Choisir le serveur') : tr('Serveur : {0}', [Uri.parse(_serverUrl).authority]),
                   style: const TextStyle(fontSize: 12.5),
@@ -244,7 +246,7 @@ class _Logo extends StatelessWidget {
         borderRadius: BorderRadius.circular(22),
         border: Border.all(color: Colors.white.withValues(alpha: 0.5), width: 1.5),
       ),
-      child: const Icon(Icons.verified_user_rounded, color: Colors.white, size: 34),
+      child: const AppIcon(Icons.verified_user_rounded, color: Colors.white, size: 34),
     );
   }
 }
@@ -263,7 +265,7 @@ class _LangMenu extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.18), borderRadius: BorderRadius.circular(999)),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          const Icon(Icons.translate_rounded, color: Colors.white, size: 18),
+          const AppIcon(Icons.translate_rounded, color: Colors.white, size: 18),
           const SizedBox(width: 6),
           Text(settings.lang.label, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
         ]),

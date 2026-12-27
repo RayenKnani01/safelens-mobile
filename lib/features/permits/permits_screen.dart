@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import '../../core/adaptive.dart';
+import '../../core/icons.dart';
 
 import '../../core/i18n.dart';
 import '../../core/motion.dart';
@@ -74,10 +76,10 @@ class _PermitsScreenState extends State<PermitsScreen> {
   Future<void> _ask() async {
     final p = await Navigator.push<Permit>(
       context,
-      MaterialPageRoute(builder: (_) => PermitFormScreen(repository: widget.repository, sites: SitesRepository(widget.repository.api), mySites: widget.mySites)),
+      appRoute((_) => PermitFormScreen(repository: widget.repository, sites: SitesRepository(widget.repository.api), mySites: widget.mySites)),
     );
     if (p == null || !mounted) return;
-    await Navigator.push(context, MaterialPageRoute<void>(builder: (_) => PermitDetailScreen(repository: widget.repository, permitId: p.id, preview: p)));
+    await Navigator.push(context, appRoute<void>((_) => PermitDetailScreen(repository: widget.repository, permitId: p.id, preview: p)));
     _load();
   }
 
@@ -103,10 +105,10 @@ class _PermitsScreenState extends State<PermitsScreen> {
       floatingActionButton: FloatingActionButton.extended(
         key: const Key('ask-permit'),
         onPressed: _ask,
-        icon: const Icon(Icons.add_rounded),
+        icon: const AppIcon(Icons.add_rounded),
         label: Text(tr('Demander un permis')),
       ),
-      body: RefreshIndicator(
+      body: RefreshIndicator.adaptive(
         onRefresh: _load,
         color: SafeLensColors.orange,
         edgeOffset: 160,
@@ -120,11 +122,10 @@ class _PermitsScreenState extends State<PermitsScreen> {
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
             sliver: SliverToBoxAdapter(
-              child: SegmentedButton<bool>(
-                segments: [ButtonSegment(value: false, label: Text(tr('En cours'))), ButtonSegment(value: true, label: Text(tr('Terminés')))],
-                selected: {_done},
-                showSelectedIcon: false,
-                onSelectionChanged: (s) => _show(s.first),
+              child: AppSegmented<bool>(
+                segments: {false: tr('En cours'), true: tr('Terminés')},
+                value: _done,
+                onChanged: _show,
               ),
             ),
           ),
@@ -182,10 +183,10 @@ class PermitCard extends StatelessWidget {
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(p.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5, height: 1.25)),
+              Text(p.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15.5, height: 1.25)),
               const SizedBox(height: 3),
               Text([permitTypeLabel(p.type), if (p.siteName != null) p.siteName!, p.place].join(' · '),
-                  maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: SafeLensColors.muted, fontSize: 12.5, height: 1.35)),
+                  maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: SafeLensColors.muted, fontSize: 12.5, height: 1.35)),
             ]),
           ),
         ]),
@@ -194,7 +195,7 @@ class PermitCard extends StatelessWidget {
           PermitTimeBar(permit: p, now: now),
           const SizedBox(height: 6),
           Wrap(alignment: WrapAlignment.spaceBetween, spacing: 8, children: [
-            Text(spanText(p.startAt, p.endAt), style: const TextStyle(color: SafeLensColors.muted, fontSize: 12.5)),
+            Text(spanText(p.startAt, p.endAt), style: TextStyle(color: SafeLensColors.muted, fontSize: 12.5)),
             Text(p.timeLeft(now),
                 style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5, color: p.overdue ? SafeLensColors.readable(SafeLensColors.red) : SafeLensColors.ink)),
           ]),
@@ -203,9 +204,9 @@ class PermitCard extends StatelessWidget {
         Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: 8, runSpacing: 6, children: [
           PermitChip(p.status),
           if (todo != null)
-            Text(todo, style: TextStyle(color: SafeLensColors.readable(SafeLensColors.orange), fontWeight: FontWeight.w800))
+            Text(todo, style: TextStyle(color: SafeLensColors.readable(SafeLensColors.orange), fontWeight: FontWeight.w700))
           else if (!p.running)
-            Text(dayText(p.startAt), style: const TextStyle(color: SafeLensColors.muted, fontSize: 12.5)),
+            Text(dayText(p.startAt), style: TextStyle(color: SafeLensColors.muted, fontSize: 12.5)),
         ]),
       ]),
     );

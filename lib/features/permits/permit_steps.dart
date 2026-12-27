@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../../core/icons.dart';
 
 import '../../core/forms.dart';
 import '../../core/i18n.dart';
@@ -51,12 +52,12 @@ class _GasSheetState extends State<_GasSheet> with FormRunner {
         controller: _fields[g],
         keyboardType: const TextInputType.numberWithOptions(decimal: true),
         textDirection: TextDirection.ltr,
-        style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: out ? SafeLensColors.readable(SafeLensColors.red) : SafeLensColors.ink),
+        style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: out ? SafeLensColors.readable(SafeLensColors.red) : SafeLensColors.ink),
         onChanged: (_) => setState(() {}),
         decoration: InputDecoration(
           labelText: g.label,
           suffixText: g.unit,
-          suffixStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: SafeLensColors.muted),
+          suffixStyle: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: SafeLensColors.muted),
           helperText: '${limits.text(g)} ${g.unit}',
           helperMaxLines: 2,
           fillColor: out ? SafeLensColors.softRed : null,
@@ -104,7 +105,7 @@ class _Warning extends StatelessWidget {
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(color: SafeLensColors.softRed, borderRadius: BorderRadius.circular(16)),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Icon(Icons.warning_amber_rounded, color: SafeLensColors.red),
+            const AppIcon(Icons.warning_amber_rounded, color: SafeLensColors.red),
             const SizedBox(width: 10),
             Expanded(
               child: Text(text, style: TextStyle(color: SafeLensColors.readable(SafeLensColors.red, on: SafeLensColors.softRed), fontWeight: FontWeight.w700, height: 1.35)),
@@ -220,7 +221,7 @@ class _PermitChecksScreenState extends State<PermitChecksScreen> with FormRunner
     return Scaffold(
       appBar: AppBar(title: Text(widget.title)),
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 24), children: [
-        Text(widget.intro, style: const TextStyle(color: SafeLensColors.muted, height: 1.4)),
+        Text(widget.intro, style: TextStyle(color: SafeLensColors.muted, height: 1.4)),
         const SizedBox(height: 12),
         LinearProgressIndicator(value: _answered / n, minHeight: 8, borderRadius: BorderRadius.circular(8), color: SafeLensColors.teal, backgroundColor: SafeLensColors.line),
         const SizedBox(height: 14),
@@ -247,7 +248,7 @@ class _PermitChecksScreenState extends State<PermitChecksScreen> with FormRunner
                   const SizedBox(width: 10),
                   Expanded(
                     child: c.critical
-                        ? Text(tr('Obligatoire'), textAlign: TextAlign.center, style: const TextStyle(color: SafeLensColors.muted, fontWeight: FontWeight.w600))
+                        ? Text(tr('Obligatoire'), textAlign: TextAlign.center, style: TextStyle(color: SafeLensColors.muted, fontWeight: FontWeight.w600))
                         : ChoiceTile(
                             key: Key('na-${c.key}'),
                             icon: Icons.remove_circle_outline_rounded,

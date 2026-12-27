@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:image_picker/image_picker.dart';
+import '../../core/adaptive.dart';
+import '../../core/icons.dart';
 
 import '../../core/i18n.dart';
 import '../../core/motion.dart';
@@ -50,7 +52,7 @@ class _InspectionsScreenState extends State<InspectionsScreen> {
 
   Future<void> _open(Inspection i, {BuildContext? from}) async {
     Widget form(BuildContext _) => InspectionFormScreen(repository: widget.repository, inspection: i, picker: widget.picker);
-    final opened = from == null ? Navigator.push<bool>(context, MaterialPageRoute(builder: form)) : openFrom<bool>(from, form);
+    final opened = from == null ? Navigator.push<bool>(context, appRoute(form)) : openFrom<bool>(from, form);
     if (await opened == true) _load();
   }
 
@@ -66,12 +68,12 @@ class _InspectionsScreenState extends State<InspectionsScreen> {
           child: ListView(shrinkWrap: true, children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
-              child: Text(tr('Quelle check-list ?'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+              child: Text(tr('Quelle check-list ?'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
             ),
             for (final c in lists)
               ListTile(
                 key: Key('checklist-${c.id}'),
-                leading: const Icon(Icons.checklist_rounded),
+                leading: const AppIcon(Icons.checklist_rounded),
                 title: Text(c.name),
                 subtitle: Text(tr('{0} points', [c.items])),
                 onTap: () => Navigator.pop(context, c),
@@ -97,10 +99,10 @@ class _InspectionsScreenState extends State<InspectionsScreen> {
       floatingActionButton: FloatingActionButton.extended(
         key: const Key('start-inspection'),
         onPressed: _startSpontaneous,
-        icon: const Icon(Icons.add_task_rounded),
+        icon: const AppIcon(Icons.add_task_rounded),
         label: Text(tr('Inspection sur place')),
       ),
-      body: RefreshIndicator(
+      body: RefreshIndicator.adaptive(
         onRefresh: _load,
         color: SafeLensColors.orange,
         edgeOffset: 160,
@@ -161,12 +163,12 @@ class _InspectionCard extends StatelessWidget {
             Text(i.title, style: const TextStyle(fontWeight: FontWeight.w700)),
             const SizedBox(height: 2),
             Text([if (i.siteName != null) i.siteName!, tr('échéance {0}', [_day(i.dueDate)])].join(' · '),
-                style: const TextStyle(color: SafeLensColors.muted, fontSize: 12.5)),
+                style: TextStyle(color: SafeLensColors.muted, fontSize: 12.5)),
           ]),
         ),
         Text(
           i.done ? '${i.score ?? '—'} %' : i.overdue ? tr('En retard') : tr('À faire'),
-          style: TextStyle(color: SafeLensColors.readable(color), fontWeight: FontWeight.w800),
+          style: TextStyle(color: SafeLensColors.readable(color), fontWeight: FontWeight.w700),
         ),
       ]),
     );
@@ -220,17 +222,10 @@ class _InspectionFormScreenState extends State<InspectionFormScreen> {
   }
 
   Future<void> _takePhoto(String key) async {
-    final source = await showModalBottomSheet<ImageSource>(
-      context: context,
-      builder: (_) => SafeArea(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          ListTile(leading: const Icon(Icons.photo_camera_rounded), title: Text(tr('Prendre une photo')),
-              onTap: () => Navigator.pop(context, ImageSource.camera)),
-          ListTile(leading: const Icon(Icons.photo_library_rounded), title: Text(tr('Choisir dans la galerie')),
-              onTap: () => Navigator.pop(context, ImageSource.gallery)),
-        ]),
-      ),
-    );
+    final source = await chooseAction<ImageSource>(context, [
+      (value: ImageSource.camera, label: tr('Prendre une photo'), icon: Icons.photo_camera_rounded),
+      (value: ImageSource.gallery, label: tr('Choisir dans la galerie'), icon: Icons.photo_library_rounded),
+    ]);
     if (source == null) return;
     final x = await _picker.pickImage(source: source, imageQuality: 75, maxWidth: 1600, maxHeight: 1600);
     if (x == null || !mounted) return;
@@ -268,12 +263,12 @@ class _InspectionFormScreenState extends State<InspectionFormScreen> {
       child: Row(children: [
         if (p != null) ClipRRect(borderRadius: BorderRadius.circular(10), child: thumb),
         if (p != null) const SizedBox(width: 12),
-        if (busy) const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
+        if (busy) const Spinner(size: 18),
         if (_editable && !busy)
           OutlinedButton.icon(
             key: Key('photo-$key'),
             onPressed: () => _takePhoto(key),
-            icon: Icon(p == null ? Icons.add_a_photo_rounded : Icons.cameraswitch_rounded),
+            icon: AppIcon(p == null ? Icons.add_a_photo_rounded : Icons.cameraswitch_rounded),
             label: Text(p == null ? tr('Photo de l’écart') : tr('Changer')),
           ),
       ]),
@@ -318,10 +313,10 @@ class _InspectionFormScreenState extends State<InspectionFormScreen> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
         children: [
-          if (insp.siteName != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(insp.siteName!, style: const TextStyle(color: SafeLensColors.muted))),
+          if (insp.siteName != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(insp.siteName!, style: TextStyle(color: SafeLensColors.muted))),
           if (_editable) LinearProgressIndicator(value: insp.items.isEmpty ? 0 : answered / insp.items.length, minHeight: 6, borderRadius: BorderRadius.circular(6)),
           if (!_editable && insp.done)
-            AppCard(child: Text(tr('Score {0} % · {1} écart(s)', [insp.score ?? '—', insp.nonConformities]), style: const TextStyle(fontWeight: FontWeight.w800))),
+            AppCard(child: Text(tr('Score {0} % · {1} écart(s)', [insp.score ?? '—', insp.nonConformities]), style: const TextStyle(fontWeight: FontWeight.w700))),
           const SizedBox(height: 12),
           for (final (n, item) in insp.items.indexed) ...[
             AppCard(
@@ -329,13 +324,11 @@ class _InspectionFormScreenState extends State<InspectionFormScreen> {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text('${n + 1}. ${item.text}', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15.5)),
                 const SizedBox(height: 10),
-                SegmentedButton<Answer>(
+                AppSegmented<Answer>(
                   key: Key('answer-${item.key}'),
-                  emptySelectionAllowed: true,
-                  showSelectedIcon: false,
-                  segments: [for (final a in Answer.values) ButtonSegment(value: a, label: Text(answerLabel(a)))],
-                  selected: {if (_values[item.key] != null) _values[item.key]!},
-                  onSelectionChanged: _editable ? (s) => setState(() => s.isEmpty ? _values.remove(item.key) : _values[item.key] = s.first) : null,
+                  segments: {for (final a in Answer.values) a: answerLabel(a)},
+                  value: _values[item.key],
+                  onChanged: _editable ? (a) => setState(() => _values[item.key] = a) : null,
                 ),
                 if (_values[item.key] == Answer.nok) ...[
                   const SizedBox(height: 10),
@@ -364,7 +357,7 @@ class _InspectionFormScreenState extends State<InspectionFormScreen> {
                 child: FilledButton.icon(
                   key: const Key('send-inspection'),
                   onPressed: _sending ? null : _send,
-                  icon: _sending ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.send_rounded),
+                  icon: _sending ? const Spinner(size: 18) : const AppIcon(Icons.send_rounded),
                   label: Text(tr('Envoyer l’inspection')),
                 ),
               ),

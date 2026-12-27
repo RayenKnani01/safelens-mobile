@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import '../../core/adaptive.dart';
+import '../../core/icons.dart';
 
 import '../../core/api_client.dart';
 import '../../core/i18n.dart';
@@ -108,7 +110,7 @@ class _HandoversScreenState extends State<HandoversScreen> {
     );
     if (sent == true) {
       if (mounted) {
-        await showSuccess(context, title: tr('Passation envoyée'), subtitle: tr('L’IA prépare le résumé pour l’équipe suivante.'));
+        await showSuccess(context, title: tr('Passation envoyée'), subtitle: tr('Le résumé arrive pour l’équipe suivante.'));
       }
       _load();
       Future.delayed(const Duration(seconds: 20), () => mounted ? _load() : null); // résumé prêt
@@ -131,10 +133,10 @@ class _HandoversScreenState extends State<HandoversScreen> {
       floatingActionButton: FloatingActionButton.extended(
         key: const Key('record-handover'),
         onPressed: _record,
-        icon: const Icon(Icons.mic_rounded),
+        icon: const AppIcon(Icons.mic_rounded),
         label: Text(tr('Ma passation')),
       ),
-      body: RefreshIndicator(
+      body: RefreshIndicator.adaptive(
         onRefresh: _load,
         color: SafeLensColors.orange,
         edgeOffset: 160,
@@ -185,7 +187,7 @@ class _HandoverCard extends StatelessWidget {
         : Padding(
             padding: const EdgeInsets.only(top: 8),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(title, style: TextStyle(fontWeight: FontWeight.w800, color: SafeLensColors.readable(color), fontSize: 13)),
+              Text(title, style: TextStyle(fontWeight: FontWeight.w700, color: SafeLensColors.readable(color), fontSize: 13)),
               for (final x in items) Text('• $x'),
             ]),
           );
@@ -194,7 +196,7 @@ class _HandoverCard extends StatelessWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           Expanded(child: Text('${h.author} · $when', style: const TextStyle(fontWeight: FontWeight.w700))),
-          if (h.status == 'processing') Text(tr('Résumé en cours…'), style: const TextStyle(color: SafeLensColors.muted, fontSize: 12.5)),
+          if (h.status == 'processing') Text(tr('Résumé en cours…'), style: TextStyle(color: SafeLensColors.muted, fontSize: 12.5)),
           if (h.status == 'failed') Text(tr('Échec'), style: TextStyle(color: SafeLensColors.readable(SafeLensColors.red))),
         ]),
         if (h.summary.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text(h.summary)),
@@ -245,15 +247,15 @@ class _RecordSheetState extends State<_RecordSheet> {
       padding: EdgeInsets.fromLTRB(20, 20, 20, 20 + MediaQuery.of(context).viewInsets.bottom),
       child: SafeArea(
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text(tr('Ma passation de poste'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+          Text(tr('Ma passation de poste'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
           const SizedBox(height: 4),
-          Text(tr('Dites ce qui est en cours, les risques et ce qui reste à faire. L’IA en fait un résumé pour l’équipe suivante.'),
-              style: const TextStyle(color: SafeLensColors.muted)),
+          Text(tr('Dites ce qui est en cours, les risques et ce qui reste à faire. L’équipe suivante recevra un résumé.'),
+              style: TextStyle(color: SafeLensColors.muted)),
           const SizedBox(height: 14),
-          SegmentedButton<String>(
-            segments: [for (final l in AppLang.values) ButtonSegment(value: l.name, label: Text(l.label))],
-            selected: {_lang},
-            onSelectionChanged: (s) => setState(() => _lang = s.first),
+          AppSegmented<String>(
+            segments: {for (final l in AppLang.values) l.name: l.label},
+            value: _lang,
+            onChanged: (l) => setState(() => _lang = l),
           ),
           const SizedBox(height: 14),
           VoiceRecorder(onChanged: (p) => setState(() => _path = p), maxDuration: const Duration(minutes: 5)),
@@ -261,7 +263,7 @@ class _RecordSheetState extends State<_RecordSheet> {
           FilledButton.icon(
             key: const Key('send-handover'),
             onPressed: _path == null || _sending ? null : _send,
-            icon: const Icon(Icons.send_rounded),
+            icon: const AppIcon(Icons.send_rounded),
             label: Text(_sending ? tr('Envoi…') : tr('Envoyer')),
           ),
         ]),

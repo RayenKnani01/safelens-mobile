@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'icons.dart';
 
 import 'motion.dart';
 import 'theme.dart';
@@ -14,7 +15,7 @@ Future<void> showSuccess(BuildContext context, {required String title, String? s
     context: context,
     barrierDismissible: true,
     barrierLabel: title,
-    barrierColor: SafeLensColors.ink.withValues(alpha: 0.6),
+    barrierColor: SafeLensColors.night.withValues(alpha: 0.6),
     transitionDuration: const Duration(milliseconds: 220),
     pageBuilder: (_, __, ___) => SuccessCard(title: title, subtitle: subtitle, offline: offline),
     transitionBuilder: (_, a, __, child) => FadeTransition(opacity: a, child: child),
@@ -77,8 +78,8 @@ class _SuccessCardState extends State<SuccessCard> with SingleTickerProviderStat
                 scale: 0.8 + 0.2 * pop,
                 child: Material(
                   key: const Key('success'),
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(32),
+                  color: SafeLensColors.card,
+                  borderRadius: BorderRadius.circular(isIos ? 24 : 32),
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 300, minWidth: 260),
                     child: Padding(
@@ -90,18 +91,18 @@ class _SuccessCardState extends State<SuccessCard> with SingleTickerProviderStat
                           child: CustomPaint(
                             painter: _BurstPainter(t, color, check: !widget.offline),
                             child: widget.offline
-                                ? Center(child: Icon(Icons.cloud_upload_rounded, color: Colors.white, size: 40 * pop))
+                                ? Center(child: AppIcon(Icons.cloud_upload_rounded, color: Colors.white, size: 40 * pop))
                                 : null,
                           ),
                         ),
                         const SizedBox(height: 14),
                         Text(widget.title,
                             textAlign: TextAlign.center,
-                            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: SafeLensColors.ink, height: 1.25)),
+                            style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: SafeLensColors.ink, height: 1.25)),
                         if (widget.subtitle != null) ...[
                           const SizedBox(height: 6),
                           Text(widget.subtitle!,
-                              textAlign: TextAlign.center, style: const TextStyle(color: SafeLensColors.muted, fontSize: 14, height: 1.4)),
+                              textAlign: TextAlign.center, style: TextStyle(color: SafeLensColors.muted, fontSize: 14, height: 1.4)),
                         ],
                       ]),
                     ),
@@ -123,7 +124,7 @@ class _BurstPainter extends CustomPainter {
   final Color color;
   final bool check;
 
-  static const _palette = [SafeLensColors.orange, SafeLensColors.pink, SafeLensColors.violet, SafeLensColors.amber, SafeLensColors.teal];
+  static const _palette = [SafeLensColors.orange, SafeLensColors.pink, SafeLensColors.brandViolet, SafeLensColors.amber, SafeLensColors.teal];
 
   static double _part(double t, double a, double b, [Curve curve = Curves.easeOutCubic]) =>
       curve.transform(((t - a) / (b - a)).clamp(0.0, 1.0));
@@ -151,7 +152,7 @@ class _BurstPainter extends CustomPainter {
     }
     // Disque.
     final disc = _part(t, 0, 0.2, Curves.easeOutBack);
-    canvas.drawCircle(c, r * disc, Paint()..color = SafeLensColors.readable(color));
+    canvas.drawCircle(c, r * disc, Paint()..color = SafeLensColors.readable(color, on: Colors.white));
     if (!check) return;
     // Coche tracée au stylo.
     final draw = _part(t, 0.18, 0.4);

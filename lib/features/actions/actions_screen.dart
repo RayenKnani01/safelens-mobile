@@ -4,6 +4,7 @@ import '../../core/i18n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:image_picker/image_picker.dart';
+import '../../core/icons.dart';
 
 import '../../core/motion.dart';
 import '../../core/success.dart';
@@ -61,11 +62,12 @@ class ActionsScreenState extends State<ActionsScreen> {
   Widget build(BuildContext context) {
     final items = _items;
     final todo = items?.where((a) => a.status == ActionStatus.open).length ?? 0;
-    return RefreshIndicator(
+    final summary = items == null ? tr('Chargement…') : todo == 0 ? tr('Rien à faire pour l’instant') : tr('{0} action{1} à réaliser', [todo, todo > 1 ? 's' : '']);
+    return RefreshIndicator.adaptive(
       onRefresh: reload,
       color: SafeLensColors.orange,
       child: CustomScrollView(slivers: [
-        SliverToBoxAdapter(
+        if (isIos) LargeTitle(title: tr('Mes actions'), subtitle: summary) else SliverToBoxAdapter(
           child: SizedBox(
             height: 170,
             child: GradientHeader(
@@ -78,10 +80,9 @@ class ActionsScreenState extends State<ActionsScreen> {
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(22, 18, 22, 0),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(tr('Mes actions'), style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w800)),
+                    Text(tr('Mes actions'), style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w700)),
                     const SizedBox(height: 4),
-                    Text(items == null ? tr('Chargement…') : todo == 0 ? tr('Rien à faire pour l’instant 🎉') : tr('{0} action{1} à réaliser', [todo, todo > 1 ? 's' : '']),
-                        style: TextStyle(color: Colors.white.withValues(alpha: 0.9), fontSize: 14)),
+                    Text(summary, style: TextStyle(color: Colors.white.withValues(alpha: 0.9), fontSize: 14)),
                   ]),
                 ),
               ),
@@ -128,16 +129,13 @@ class _ActionCard extends StatelessWidget {
         const SizedBox(width: 12),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              if (a.fromAi) const Padding(padding: EdgeInsets.only(right: 4), child: Icon(Icons.auto_awesome, size: 14, color: SafeLensColors.violet)),
-              Expanded(child: Text(a.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700))),
-            ]),
+            Text(a.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
             const SizedBox(height: 4),
             Text('${a.incidentReference} · ${a.siteName ?? a.place}',
-                maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: SafeLensColors.muted, fontSize: 12)),
+                maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: SafeLensColors.muted, fontSize: 12)),
             const SizedBox(height: 6),
             Row(children: [
-              Icon(Icons.event_outlined, size: 14, color: a.overdue ? SafeLensColors.red : SafeLensColors.muted),
+              AppIcon(Icons.event_outlined, size: 14, color: a.overdue ? SafeLensColors.red : SafeLensColors.muted),
               const SizedBox(width: 4),
               Text(formatDay(a.dueDate),
                   style: TextStyle(fontSize: 12, color: a.overdue ? SafeLensColors.red : SafeLensColors.muted, fontWeight: FontWeight.w600)),
@@ -161,7 +159,7 @@ class _Pill extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
         decoration: BoxDecoration(color: color.withValues(alpha: 0.13), borderRadius: BorderRadius.circular(999)),
-        child: Text(text, style: TextStyle(color: SafeLensColors.readable(color, on: Color.alphaBlend(color.withValues(alpha: 0.13), Colors.white)), fontSize: 11.5, fontWeight: FontWeight.w700)),
+        child: Text(text, style: TextStyle(color: SafeLensColors.readable(color, on: Color.alphaBlend(color.withValues(alpha: 0.13), SafeLensColors.card)), fontSize: 11.5, fontWeight: FontWeight.w700)),
       );
 }
 
@@ -222,15 +220,9 @@ class _ActionDetailScreenState extends State<ActionDetailScreen> {
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 32), children: [
         AppCard(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              _Pill(text: a.statusLabel, color: a.color),
-              if (a.fromAi) ...[
-                const SizedBox(width: 8),
-                _Pill(text: tr('✦ Proposée par l’IA'), color: SafeLensColors.violet),
-              ],
-            ]),
+            _Pill(text: a.statusLabel, color: a.color),
             const SizedBox(height: 10),
-            Text(a.title, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
+            Text(a.title, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700)),
             if (a.description.isNotEmpty) ...[const SizedBox(height: 6), Text(a.description)],
             const SizedBox(height: 12),
             _Line(Icons.event_outlined, tr('Échéance : {0}', [formatDay(a.dueDate)]), color: a.overdue ? SafeLensColors.red : null),
@@ -254,7 +246,7 @@ class _ActionDetailScreenState extends State<ActionDetailScreen> {
               a.status == ActionStatus.done
                   ? tr('Preuve envoyée{0}. En attente de vérification.', [a.completionNote.isEmpty ? '' : ' : « ${a.completionNote} »'])
                   : tr('Action validée par le superviseur. Merci !'),
-              style: const TextStyle(color: SafeLensColors.muted),
+              style: TextStyle(color: SafeLensColors.muted),
             ),
           )
         else ...[
@@ -267,13 +259,13 @@ class _ActionDetailScreenState extends State<ActionDetailScreen> {
               height: 190,
               decoration: BoxDecoration(
                 color: SafeLensColors.softOrange,
-                borderRadius: BorderRadius.circular(22),
+                borderRadius: BorderRadius.circular(SafeLensRadius.card),
                 border: Border.all(color: SafeLensColors.orange.withValues(alpha: 0.35), width: 1.5),
               ),
               clipBehavior: Clip.antiAlias,
               child: _photo == null
                   ? Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                      const Icon(Icons.photo_camera_rounded, color: SafeLensColors.orange, size: 40),
+                      const AppIcon(Icons.photo_camera_rounded, color: SafeLensColors.orange, size: 40),
                       const SizedBox(height: 8),
                       Text(tr('Photographier le résultat'), style: const TextStyle(color: SafeLensColors.orange, fontWeight: FontWeight.w700)),
                     ])
@@ -282,7 +274,7 @@ class _ActionDetailScreenState extends State<ActionDetailScreen> {
           ),
           TextButton.icon(
             onPressed: _busy ? null : () => _take(ImageSource.gallery),
-            icon: const Icon(Icons.photo_library_outlined),
+            icon: const AppIcon(Icons.photo_library_outlined),
             label: Text(tr('Choisir dans la galerie')),
           ),
           const SizedBox(height: 6),
@@ -324,7 +316,7 @@ class _Line extends StatelessWidget {
       : Padding(
           padding: const EdgeInsets.only(top: 6),
           child: Row(children: [
-            Icon(icon, size: 17, color: color ?? SafeLensColors.muted),
+            AppIcon(icon, size: 17, color: color ?? SafeLensColors.muted),
             const SizedBox(width: 8),
             Expanded(child: Text(text, style: TextStyle(color: color ?? SafeLensColors.ink, fontWeight: color == null ? FontWeight.w500 : FontWeight.w700))),
           ]),
