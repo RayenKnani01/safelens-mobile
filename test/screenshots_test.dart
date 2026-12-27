@@ -30,11 +30,17 @@ import 'package:safelens_mobile/features/incidents/widgets/ai_panel.dart';
 import 'package:safelens_mobile/features/inspections/inspections_screen.dart';
 import 'package:safelens_mobile/features/notifications/app_notification.dart';
 import 'package:safelens_mobile/features/notifications/notifications_screen.dart';
+import 'package:safelens_mobile/features/permits/permit.dart';
+import 'package:safelens_mobile/features/permits/permit_detail_screen.dart';
+import 'package:safelens_mobile/features/permits/permit_form_screen.dart';
+import 'package:safelens_mobile/features/permits/permits_screen.dart';
+import 'package:safelens_mobile/features/sites/site.dart';
 
 import 'accounts_test.dart' show FakeApi, goodCode, meJson;
 import 'extensions_test.dart' show FakeHandovers, FakeInspections;
 import 'incidents_test.dart' show incidentJson;
 import 'outbox_actions_test.dart' show FakeActions, actionJson;
+import 'permits_test.dart' show PermitApi, gasJson, hotWork, permitJson;
 
 /// Captures des écrans sans lancer l'application (rapport de stage, contrôle visuel).
 ///
@@ -232,7 +238,41 @@ void main() {
       await t.enterText(find.byKey(const Key('code')), goodCode);
       await tick();
     });
+    // Permis de travail
+    const bad = 'gaz inflammable (12 % de la LIE, limite 10 %)';
+    PermitApi permits(Map<String, dynamic> p) => PermitApi(permit: p, items: [
+          permitJson(id: 'a', status: 'requested', type: 'hot_work', title: 'Soudure du support de la ligne 6 pouces', can: ['approve']),
+          permitJson(id: 'b', status: 'suspended', title: 'Nettoyage du ballon V-3'),
+          permitJson(id: 'c', status: 'active', type: 'height', title: 'Peinture du garde-corps du bac T-101'),
+        ]);
+    Widget permitScreen(Map<String, dynamic> p) => PermitDetailScreen(key: UniqueKey(), repository: PermitsRepository(permits(p)), permitId: 'p1');
+    await shoot(t, '21-permis', PermitsScreen(repository: PermitsRepository(permits(permitJson()))));
+    await shoot(t, '22-permis-demande', PermitFormScreen(repository: PermitsRepository(permits(permitJson())), sites: SitesRepository(permits(permitJson())), mySites: const {'s1'}),
+        before: () async {
+      await t.tap(find.byKey(const Key('type-confined_space')));
+      await tick();
+    });
+    await shoot(t, '23-permis-signer', permitScreen(permitJson(status: 'requested', can: ['approve', 'reject'], conflicts: [hotWork])));
+    await shoot(t, '24-permis-gaz', permitScreen(permitJson(status: 'active', can: ['suspend', 'handBack', 'gasTest'], gasReady: true, checked: 'ok', gasTests: [gasJson()])), before: () async {
+      await t.tap(find.text('Nouvelle mesure'));
+      await tick();
+      await t.enterText(find.byKey(const Key('gas-o2')), '20,9');
+      await t.enterText(find.byKey(const Key('gas-lel')), '12');
+      await tick(4);
+    });
+    final stopped = permitJson(status: 'suspended', can: ['resume', 'gasTest'], checked: 'ok', gasTests: [gasJson(), gasJson(lel: 12, ok: false)], events: [
+      {'event': 'suspended', 'at': DateTime.now().toUtc().toIso8601String(), 'by': null, 'comment': 'Mesure de gaz hors limites : $bad'},
+    ]);
+    await shoot(t, '25-permis-arrete', permitScreen(stopped));
+    await shoot(t, '26-permis-depart', permitScreen(permitJson(can: ['start'], gasReady: true, gasTests: [gasJson()])), before: () async {
+      await t.tap(find.byKey(const Key('main-start')));
+      await tick();
+      await t.tap(find.byKey(const Key('done-ppe')));
+      await t.tap(find.byKey(const Key('na-marking')));
+      await tick(4);
+    });
     AppSettings.instance.setLang(AppLang.ar).ignore();
+    await shoot(t, '27-permis-ar', Directionality(textDirection: TextDirection.rtl, child: permitScreen(stopped)));
     await shoot(t, '20-demande-ar', Directionality(textDirection: TextDirection.rtl, child: RegisterScreen(key: UniqueKey(), account: signedIn().account)));
     AppSettings.instance.reset();
     await t.pumpWidget(const SizedBox());

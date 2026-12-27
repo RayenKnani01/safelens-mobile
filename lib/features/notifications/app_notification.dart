@@ -55,6 +55,12 @@ class AppNotification {
         'inspection_overdue' => Icons.running_with_errors_rounded,
         'handover_posted' => Icons.record_voice_over_rounded,
         'monthly_report' => Icons.insights_rounded,
+        'permit_to_approve' => Icons.draw_rounded,
+        'permit_suspended' || 'permit_expired' => Icons.back_hand_rounded,
+        'permit_expiring' => Icons.alarm_rounded,
+        'permit_to_close' => Icons.fact_check_rounded,
+        'permit_rejected' => Icons.block_rounded,
+        'permit_approved' || 'permit_closed' => Icons.assignment_turned_in_rounded,
         _ => Icons.notifications_none_rounded,
       };
 
@@ -66,6 +72,10 @@ class AppNotification {
         'inspection_done' => SafeLensColors.teal,
         'inspection_overdue' => SafeLensColors.red,
         'inspection_reminder' => SafeLensColors.amber,
+        'permit_suspended' || 'permit_expired' || 'permit_rejected' => SafeLensColors.red,
+        'permit_expiring' || 'permit_to_close' => SafeLensColors.amber,
+        'permit_approved' || 'permit_closed' => SafeLensColors.teal,
+        'permit_to_approve' => SafeLensColors.violet,
         _ => SafeLensColors.orange,
       };
 }

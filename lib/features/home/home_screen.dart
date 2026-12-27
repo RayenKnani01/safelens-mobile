@@ -24,6 +24,9 @@ import '../settings/settings_cards.dart';
 import '../handovers/handovers_screen.dart';
 import '../inspections/inspection.dart';
 import '../inspections/inspections_screen.dart';
+import '../permits/permit.dart';
+import '../permits/permit_detail_screen.dart';
+import '../permits/permits_screen.dart';
 
 /// Écran principal : accueil, actions, notifications, profil, avec le bouton « + » central.
 /// Envoie aussi les rapports enregistrés hors ligne dès que le réseau revient.
@@ -107,6 +110,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       } catch (e) {
         if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
       }
+    } else if (n.kind.startsWith('permit_') && n.targetId != null) {
+      await Navigator.push(context,
+          MaterialPageRoute<void>(builder: (_) => PermitDetailScreen(repository: PermitsRepository(widget.repository.api), permitId: n.targetId!)));
+      _dashboard.currentState?.reload();
     } else if (n.kind == 'handover_posted') {
       await Navigator.push(context, MaterialPageRoute<void>(builder: (_) => HandoversScreen(repository: HandoversRepository(widget.repository.api))));
     } else if (n.incidentId != null) {
@@ -284,6 +291,7 @@ class _DashboardState extends State<_Dashboard> {
   List<Incident>? _items;
   String? _error;
   Map<String, String> _headers = const {};
+  int _permitsTodo = 0;
   _Filter _filter = _Filter.all;
 
   @override
@@ -306,6 +314,10 @@ class _DashboardState extends State<_Dashboard> {
     } catch (e) {
       if (mounted) setState(() => _error = '$e');
     }
+    try {
+      final permits = await PermitsRepository(widget.repository.api).list();
+      if (mounted) setState(() => _permitsTodo = permits.where((p) => p.todo != null).length);
+    } catch (_) {} // hors ligne : la carte reste sans compteur
   }
 
   Future<void> _open(Incident i) async {
@@ -451,6 +463,23 @@ class _DashboardState extends State<_Dashboard> {
                 ),
               ),
             ]).animate().fadeIn(delay: 320.ms),
+          ),
+        ),
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+          sliver: SliverToBoxAdapter(
+            child: _Tile(
+              key: const Key('tile-permits'),
+              icon: Icons.assignment_rounded,
+              color: SafeLensColors.orange,
+              label: tr('Permis de travail'),
+              note: _permitsTodo > 0 ? tr('{0} à faire', [_permitsTodo]) : null,
+              onTap: (from) async {
+                await openFrom<void>(
+                    from, (_) => PermitsScreen(repository: PermitsRepository(widget.repository.api), mySites: user?.siteIds ?? const {}));
+                reload();
+              },
+            ).animate().fadeIn(delay: 380.ms),
           ),
         ),
         SliverPadding(
@@ -817,10 +846,13 @@ class _Profile extends StatelessWidget {
 }
 
 class _Tile extends StatelessWidget {
-  const _Tile({super.key, required this.icon, required this.color, required this.label, required this.onTap});
+  const _Tile({super.key, required this.icon, required this.color, required this.label, required this.onTap, this.note});
   final IconData icon;
   final Color color;
   final String label;
+
+  /// Ce qui attend, à droite : « 2 à faire ».
+  final String? note;
   final void Function(BuildContext from) onTap;
 
   @override
@@ -831,6 +863,12 @@ class _Tile extends StatelessWidget {
           SoftIcon(icon, color: color, background: color.withValues(alpha: 0.12), size: 22),
           const SizedBox(width: 10),
           Expanded(child: Text(label, style: const TextStyle(fontWeight: FontWeight.w700))),
+          if (note != null)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              decoration: BoxDecoration(color: SafeLensColors.softOrange, borderRadius: BorderRadius.circular(999)),
+              child: Text(note!, style: TextStyle(color: SafeLensColors.readable(SafeLensColors.orange, on: SafeLensColors.softOrange), fontWeight: FontWeight.w800, fontSize: 12.5)),
+            ),
         ]),
       );
 }
