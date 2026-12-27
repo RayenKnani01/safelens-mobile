@@ -55,7 +55,7 @@ class _PhoneAlertsScreenState extends State<PhoneAlertsScreen> with FormRunner {
   Future<void> _load() => run(() async => _read(await widget.api.get('/notifications/phone')));
 
   Future<void> _toggle(bool on) => run(() async {
-        if (on) await Device.alertsAllowed(); // pour les bannières de SafeLens, application ouverte
+        if (on) Device.alertsAllowed().ignore(); // pour les bannières de SafeLens, application ouverte
         _read(await widget.api.post('/notifications/phone', {'enabled': on}));
         _sent = null;
         _copied = false;

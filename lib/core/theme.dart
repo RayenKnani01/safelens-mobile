@@ -26,7 +26,7 @@ class SafeLensColors {
   static const night = Color(0xFF0E1636);
 
   /// Fond d'un bouton principal de l'iPhone : texte blanc lisible dans les deux modes.
-  static const action = Color(0xFFD6440C);
+  static const action = Color(0xFFD2420B);
 
   static Color _pick(Color light, Color darkAndroid, Color lightIos, Color darkIos) =>
       isIos ? (dark ? darkIos : lightIos) : (dark ? darkAndroid : light);

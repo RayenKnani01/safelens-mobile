@@ -333,7 +333,7 @@ class LargeTitle extends StatelessWidget {
         backgroundColor: SafeLensColors.background.withValues(alpha: 0.8),
         border: null,
         trailing: trailing,
-        bottomMode: NavigationBarBottomMode.automatic,
+        bottomMode: subtitle == null ? null : NavigationBarBottomMode.automatic,
         bottom: subtitle == null
             ? null
             : PreferredSize(
