@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
+import 'i18n_emergency.dart';
 import 'i18n_permits.dart';
 import 'i18n_phone.dart';
 import 'i18n_ppe.dart';
@@ -104,6 +105,7 @@ String trServer(String message) {
 }
 
 final _serverPatterns = [
+  (RegExp(r'^(\d+) personne\(s\) sans réponse'), '{0} personne(s) sans réponse ou en attente d’aide. Expliquez pourquoi vous terminez.'),
   (RegExp(r'^(?:Trop|Connexion bloquée).* (\d+) min'), 'Trop d’essais. Réessayez dans {0} min.'),
   (RegExp(r'^Attendez (\d+) s'), 'Attendez {0} s avant de demander un autre code.'),
   (RegExp(r'^Utilisez votre adresse professionnelle \((.*)\)'), 'Utilisez votre adresse professionnelle ({0}).'),
@@ -125,6 +127,7 @@ final _serverPatterns = [
 /// Textes français → (arabe, anglais).
 const Map<String, (String, String)> _table = {
   ...permitTexts,
+  ...emergencyTexts,
   ...phoneTexts,
   ...ppeTexts,
   'Serveur': ('الخادم', 'Server'),

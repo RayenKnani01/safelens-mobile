@@ -24,6 +24,9 @@ import '../incidents/outbox.dart';
 import '../incidents/widgets/badges.dart';
 import '../actions/actions_screen.dart';
 import '../actions/corrective_action.dart';
+import '../emergency/emergency.dart';
+import '../emergency/emergency_screen.dart';
+import '../emergency/sos_screen.dart';
 import '../notifications/app_notification.dart';
 import '../notifications/notifications_screen.dart';
 import '../notifications/phone_alerts.dart';
@@ -60,7 +63,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   late final ActionsRepository _actions = ActionsRepository(widget.repository.api);
   late final NotificationsRepository _notifications = NotificationsRepository(widget.repository.api);
   late final Outbox _outbox = widget.outbox ?? Outbox(widget.repository);
-  Timer? _timer;
+  late final EmergencyCenter _emergencies = EmergencyCenter(EmergencyRepository(widget.repository.api));
+  final _shown = <String>{}; // alertes déjà affichées d'elles-mêmes
+  Timer? _timer, _emergencyTimer;
   final _watcher = AlertWatcher();
 
   @override
@@ -75,12 +80,18 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     widget.repository.api.online.addListener(_onNetwork);
     _sync();
     _timer = Timer.periodic(widget.syncEvery, (_) => _sync());
+    _emergencies
+      ..addListener(_onEmergency)
+      ..restore().then((_) => _emergencies.refresh());
+    _emergencyTimer = Timer.periodic(widget.syncEvery ~/ 2, (_) => _emergencies.refresh());
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _timer?.cancel();
+    _emergencyTimer?.cancel();
+    _emergencies.dispose();
     Device.stopListening();
     widget.repository.api.online.removeListener(_onNetwork);
     super.dispose();
@@ -91,6 +102,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     if (state == AppLifecycleState.resumed) {
       Device.clearAlerts();
       _sync();
+      _emergencies.refresh();
     } else if (state == AppLifecycleState.paused) {
       // Sans réponse (hors ligne), le serveur reprend les alertes de lui-même au bout de 45 secondes.
       _notifications.away().ignore();
@@ -104,6 +116,34 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     Navigator.of(context).popUntil((r) => r.isFirst);
     setState(() => _tab = 2);
     _notificationsKey.currentState?.reload();
+    final e = _emergencies.active.firstOrNull;
+    if (e != null) _openEmergency(e.id, preview: e);
+  }
+
+  Future<void> _openEmergency(String id, {Emergency? preview}) async {
+    _shown.add(id);
+    await Navigator.push(context, appRoute<void>((_) => EmergencyScreen(center: _emergencies, id: id, preview: preview, user: widget.auth.user)));
+    _emergencies.refresh();
+  }
+
+  void _openSos() => Navigator.push(context, appRoute<void>((_) => SosScreen(center: _emergencies, user: widget.auth.user), modal: true));
+
+  /// Une alerte me concerne : elle s'affiche d'elle-même, une fois, par-dessus l'écran en cours.
+  void _onEmergency() {
+    if (!mounted || _emergencies.sosOpen) return;
+    final sent = _emergencies.takeSent();
+    if (sent != null) {
+      _openEmergency(sent.id, preview: sent);
+      return;
+    }
+    for (final e in _emergencies.active) {
+      final mine = e.mine == PersonStatus.waiting || (e.mine == null && e.lead && !e.drill);
+      if (!mine || _shown.contains(e.id)) continue;
+      HapticFeedback.heavyImpact();
+      SystemSound.play(SystemSoundType.alert);
+      _openEmergency(e.id, preview: e);
+      return;
+    }
   }
 
   /// La connexion revient : les rapports partent sans attendre le prochain passage.
@@ -112,6 +152,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     setState(() {});
     if (widget.repository.api.online.value) {
       _sync();
+      _emergencies.refresh();
       _dashboard.currentState?.reload();
     }
   }
@@ -166,6 +207,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       } catch (e) {
         if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
       }
+    } else if (n.kind.startsWith('emergency_') && n.targetId != null) {
+      await _openEmergency(n.targetId!);
     } else if (n.kind.startsWith('permit_') && n.targetId != null) {
       await Navigator.push(context,
           appRoute<void>((_) => PermitDetailScreen(repository: PermitsRepository(widget.repository.api), permitId: n.targetId!)));
@@ -193,7 +236,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     return Scaffold(
       extendBody: true,
-      body: AnimatedSwitcher(
+      body: Builder(builder: (context) => Stack(children: [
+        Positioned.fill(child: AnimatedSwitcher(
         duration: const Duration(milliseconds: 300),
         child: switch (_tab) {
           0 => _Dashboard(
@@ -205,6 +249,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               onNew: _newReport,
               onBell: () => setState(() => _tab = 2),
               onProfile: () => setState(() => _tab = 3),
+              onSos: _openSos,
             ),
           1 => ActionsScreen(key: _actionsKey, repository: _actions),
           2 => NotificationsScreen(
@@ -215,7 +260,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             ),
           _ => _Profile(key: const ValueKey('profile'), auth: widget.auth, outbox: _outbox),
         },
-      ),
+      )),
+        // Au-dessus de la barre d'onglets, sur tous les onglets.
+        Positioned(
+          left: 16,
+          right: 16,
+          bottom: MediaQuery.paddingOf(context).bottom + (isIos ? 8 : 40),
+          child: EmergencyBanner(center: _emergencies, onSos: _openSos, onOpen: (e) => _openEmergency(e.id, preview: e)),
+        ),
+      ])),
       floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
       floatingActionButton: isIos ? null : Builder(
         builder: (from) => Pressable(
@@ -444,6 +497,7 @@ class _Dashboard extends StatefulWidget {
     required this.onNew,
     required this.onBell,
     required this.onProfile,
+    required this.onSos,
     this.unread = 0,
   });
 
@@ -453,6 +507,7 @@ class _Dashboard extends StatefulWidget {
   final void Function(BuildContext from) onNew;
   final VoidCallback onBell;
   final VoidCallback onProfile;
+  final VoidCallback onSos;
   final int unread;
 
   @override
@@ -477,7 +532,11 @@ class _DashboardState extends State<_Dashboard> {
         LargeTitle(
           title: tr('Accueil'),
           subtitle: [user?.fullName, user?.role.label].whereType<String>().join(' · '),
-          trailing: GestureDetector(onTap: widget.onProfile, child: _Avatar(name: user?.fullName ?? '?', size: 34)),
+          trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+            SosPill(onTap: widget.onSos),
+            const SizedBox(width: 12),
+            GestureDetector(onTap: widget.onProfile, child: _Avatar(name: user?.fullName ?? '?', size: 34)),
+          ]),
         ),
         const SliverToBoxAdapter(child: SizedBox(height: 14)),
         SliverToBoxAdapter(child: _OutboxBanner(outbox: widget.outbox, onSent: reload)),
@@ -659,6 +718,8 @@ class _DashboardState extends State<_Dashboard> {
                                 style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w700)),
                           ]),
                         ),
+                        SosPill(onTap: widget.onSos),
+                        const SizedBox(width: 10),
                         Pressable(
                           onTap: widget.onBell,
                           child: _GlassButton(key: const Key('bell'), icon: Icons.notifications_none_rounded, count: widget.unread),

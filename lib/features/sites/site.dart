@@ -53,6 +53,8 @@ class Site {
     this.lng,
     this.approximate = true,
     this.distanceKm,
+    this.assemblyPoint = '',
+    this.emergencyPhone = '',
   });
 
   factory Site.fromJson(Map<String, dynamic> j) => Site(
@@ -66,6 +68,8 @@ class Site {
         lng: (j['lng'] as num?)?.toDouble(),
         approximate: (j['approximate'] as bool?) ?? true,
         distanceKm: (j['distanceKm'] as num?)?.toDouble(),
+        assemblyPoint: j['assemblyPoint'] as String? ?? '',
+        emergencyPhone: j['emergencyPhone'] as String? ?? '',
       );
 
   final String id;
@@ -80,6 +84,10 @@ class Site {
 
   /// Distance à la position de l'inspecteur (km), si connue.
   final double? distanceKm;
+
+  /// Où se retrouver, et qui appeler sur place : gardés sur le téléphone pour servir sans réseau.
+  final String assemblyPoint;
+  final String emergencyPhone;
 
   bool get hasPosition => lat != null && lng != null;
 
@@ -101,7 +109,7 @@ List<Site> sortByDistance(List<Site> sites, double? lat, double? lng) {
 
   final out = [
     for (final s in sites)
-      Site(id: s.id, name: s.name, kind: s.kind, code: s.code, location: s.location, operator: s.operator, lat: s.lat, lng: s.lng, approximate: s.approximate, distanceKm: km(s)),
+      Site(id: s.id, name: s.name, kind: s.kind, code: s.code, location: s.location, operator: s.operator, lat: s.lat, lng: s.lng, approximate: s.approximate, distanceKm: km(s), assemblyPoint: s.assemblyPoint, emergencyPhone: s.emergencyPhone),
   ];
   return out..sort((a, b) => lat == null || lng == null
       ? a.name.toLowerCase().compareTo(b.name.toLowerCase())
