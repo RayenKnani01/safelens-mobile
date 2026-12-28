@@ -9,10 +9,15 @@ class Detection {
   final double confidence;
   final double left, top, width, height;
 
-  double iou(Detection o) {
+  /// Surface commune aux deux boîtes.
+  double overlap(Detection o) {
     final x1 = math.max(left, o.left), y1 = math.max(top, o.top);
     final x2 = math.min(left + width, o.left + o.width), y2 = math.min(top + height, o.top + o.height);
-    final inter = math.max(0.0, x2 - x1) * math.max(0.0, y2 - y1);
+    return math.max(0.0, x2 - x1) * math.max(0.0, y2 - y1);
+  }
+
+  double iou(Detection o) {
+    final inter = overlap(o);
     final union = width * height + o.width * o.height - inter;
     return union <= 0 ? 0 : inter / union;
   }
@@ -32,6 +37,11 @@ class Letterbox {
   final double scale, padX, padY;
 }
 
+/// Confiance minimale de chaque classe. Une fuite prend toutes les formes, donc le modèle en est moins sûr :
+/// son seuil est plus bas. Il a été choisi sur des photos de validation (ai/eval/class_threshold.py), pas au jugé.
+const sureFrom = 0.35;
+const classConfidence = {'spill': 0.15};
+
 /// Décode la sortie YOLO11 [1, 4 + classes, n] (cx, cy, w, h en pixels du carré d'entrée, puis un score par classe),
 /// filtre par confiance et applique la suppression des non-maxima par classe.
 List<Detection> decodeYolo(
@@ -39,7 +49,8 @@ List<Detection> decodeYolo(
   int anchors,
   List<String> labels,
   Letterbox lb, {
-  double minConfidence = 0.35,
+  double minConfidence = sureFrom,
+  Map<String, double> perClass = classConfidence,
   double iouThreshold = 0.5,
   int maxResults = 30,
 }) {
@@ -54,7 +65,7 @@ List<Detection> decodeYolo(
         cls = c;
       }
     }
-    if (cls < 0 || best < minConfidence) continue;
+    if (cls < 0 || best < (perClass[labels[cls]] ?? minConfidence)) continue;
     final cx = out[a], cy = out[anchors + a], w = out[2 * anchors + a], h = out[3 * anchors + a];
     // Retour aux coordonnées de l'image d'origine, normalisées.
     final x0 = ((cx - w / 2) - lb.padX) / lb.scale / lb.srcW;
@@ -71,5 +82,22 @@ List<Detection> decodeYolo(
     kept.add(d);
     if (kept.length >= maxResults) break;
   }
-  return kept;
+  return oneBoxPerLeak(kept);
+}
+
+/// Une flaque n'a pas de bord net : le modèle en encadre souvent un morceau en plus du tout.
+/// On garde la grande boîte, avec la meilleure des deux confiances.
+List<Detection> oneBoxPerLeak(List<Detection> found) {
+  final leaks = <Detection>[];
+  final bySize = found.where((d) => d.label == 'spill').toList()..sort((a, b) => (b.width * b.height).compareTo(a.width * a.height));
+  for (final d in bySize) {
+    final whole = leaks.indexWhere((k) => k.overlap(d) >= 0.8 * d.width * d.height);
+    if (whole < 0) {
+      leaks.add(d);
+    } else {
+      final k = leaks[whole];
+      leaks[whole] = Detection(k.label, math.max(k.confidence, d.confidence), k.left, k.top, k.width, k.height);
+    }
+  }
+  return [...found.where((d) => d.label != 'spill'), ...leaks];
 }

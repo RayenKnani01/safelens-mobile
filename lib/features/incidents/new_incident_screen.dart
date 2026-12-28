@@ -317,7 +317,7 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
   /// Proposition locale tant que l'analyse du serveur n'est pas là. Elle suit les photos :
   /// une photo changée ou retirée met à jour ce qu'elle avait proposé, jamais ce que l'inspecteur a saisi.
   void _applyDevice() {
-    final seen = {for (final r in _device.values) ...r.detections.map((d) => d.label)};
+    final seen = labelsSeen(_device.values.expand((r) => r.detections));
     final guess = guessFromDetections(seen);
     final description = describeDetections(_device.values.expand((r) => r.detections));
     void setText(String key, TextEditingController c, String? v) {
@@ -430,7 +430,7 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
     setState(() {
       _filledHere = true;
       _offlineHint = null;
-      _applyAi(LocalReport.build(note: note, seen: {for (final d in detections) d.label}, photos: describeDetections(detections), sites: sites));
+      _applyAi(LocalReport.build(note: note, seen: labelsSeen(detections), photos: describeDetections(detections), sites: sites));
     });
   }
 

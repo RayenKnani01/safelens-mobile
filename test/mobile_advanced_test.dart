@@ -45,6 +45,34 @@ void main() {
       expect(d.first.height, closeTo(200 / 320, 1e-3));
     });
 
+    test('accepts a less certain leak, but not a less certain person', () {
+      const names = ['person', 'spill', 'fire'];
+      final out = output([
+        [320, 320, 100, 200, 0.2, 0, 0], // personne incertaine : ignorée
+        [100, 500, 80, 40, 0, 0.2, 0], // fuite incertaine : gardée
+        [500, 500, 80, 40, 0, 0.1, 0], // sous le seuil des fuites
+      ]);
+      expect(decodeYolo(out, n, names, Letterbox(640, 640, 640)).map((x) => x.label), ['spill']);
+    });
+
+    test('a piece of a puddle is not a second leak', () {
+      final d = oneBoxPerLeak(const [
+        Detection('spill', 0.37, 0.8, 0.6, 0.18, 0.2),
+        Detection('person', 0.9, 0.3, 0.6, 0.1, 0.3),
+        Detection('spill', 0.29, 0.2, 0.5, 0.8, 0.5),
+        Detection('spill', 0.2, 0, 0, 0.1, 0.1),
+      ]);
+      expect(d.map((x) => (x.label, x.confidence, x.left)), [('person', 0.9, 0.3), ('spill', 0.37, 0.2), ('spill', 0.2, 0.0)]);
+    });
+
+    test('an uncertain leak never hides a certain hazard', () {
+      const maybeLeak = Detection('spill', 0.2, 0, 0, 0.1, 0.1), leak = Detection('spill', 0.5, 0, 0, 0.1, 0.1);
+      const bareHead = Detection('no_helmet', 0.8, 0, 0, 0.1, 0.1), person = Detection('person', 0.8, 0, 0, 0.1, 0.1);
+      expect(guessFromDetections(labelsSeen([maybeLeak, person]))!.type, IncidentType.spill);
+      expect(guessFromDetections(labelsSeen([maybeLeak, bareHead]))!.type, IncidentType.ppe);
+      expect(guessFromDetections(labelsSeen([leak, bareHead]))!.type, IncidentType.spill);
+    });
+
     test('suggests the incident type from what the phone saw', () {
       expect(guessFromDetections({'person', 'no_helmet'})!.type, IncidentType.ppe);
       expect(guessFromDetections({'fire', 'no_helmet'})!.severity, Severity.high);
