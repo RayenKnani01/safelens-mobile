@@ -4,6 +4,7 @@ import '../../core/i18n.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/api_client.dart';
+import '../../core/offline_cache.dart';
 import '../../core/theme.dart';
 import '../incidents/incident.dart';
 
@@ -106,7 +107,7 @@ class ActionsRepository {
   final ApiClient api;
 
   Future<List<CorrectiveAction>> mine() async =>
-      (await api.getList('/actions?scope=mine')).map((j) => CorrectiveAction.fromJson(j as Map<String, dynamic>)).toList();
+      (await OfflineCache.instance.through('actions', () => api.getList('/actions?scope=mine'))).map((j) => CorrectiveAction.fromJson(j as Map<String, dynamic>)).toList();
 
   Future<CorrectiveAction> get(String id) async => CorrectiveAction.fromJson(await api.get('/actions/$id'));
 

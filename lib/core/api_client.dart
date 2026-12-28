@@ -1,10 +1,15 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
+
 import 'i18n.dart';
 
 import 'token_storage.dart';
 
 /// Adresse de l'API. 10.0.2.2 = la machine hôte depuis l'émulateur Android.
-/// Téléphone réel : flutter run --dart-define=API_URL=http://<IP-du-PC>:3000
+/// Téléphone réel : l'adresse se choisit sur l'écran de connexion (voir server_address.dart).
 const String apiBaseUrl = String.fromEnvironment('API_URL', defaultValue: 'http://10.0.2.2:3000');
 
 /// Erreur lisible par l'utilisateur.
@@ -20,6 +25,12 @@ class ApiException implements Exception {
   String toString() => message;
 }
 
+/// Une coupure réseau (pas de réponse du serveur), par opposition à un refus.
+bool isNetworkError(Object e) => e is ApiException && e.statusCode == null || e is SocketException || e is TimeoutException;
+
+/// Note vocale enregistrée sans compression (secours quand l'encodeur du téléphone échoue).
+bool isWav(String path) => path.toLowerCase().endsWith('.wav');
+
 class ApiClient {
   ApiClient({required this.tokens, Dio? dio})
       : dio = dio ??
@@ -34,7 +45,13 @@ class ApiClient {
         if (token != null) options.headers.putIfAbsent('Authorization', () => 'Bearer $token');
         handler.next(options);
       },
+      onResponse: (response, handler) {
+        online.value = true;
+        handler.next(response);
+      },
       onError: (error, handler) async {
+        // Un refus du serveur prouve qu'il est joignable ; un arrêt demandé ou une réponse lente ne disent rien.
+        if (error.type != DioExceptionType.cancel && error.type != DioExceptionType.receiveTimeout) online.value = error.response != null;
         if (error.response?.statusCode == 401 && error.requestOptions.extra['quiet'] != true) onUnauthorized?.call();
         handler.next(error);
       },
@@ -43,6 +60,9 @@ class ApiClient {
 
   final Dio dio;
   final TokenStorage tokens;
+
+  /// Le serveur a-t-il répondu la dernière fois ?
+  final online = ValueNotifier<bool>(true);
 
   /// Appelé quand l'API répond 401 (session expirée).
   void Function()? onUnauthorized;

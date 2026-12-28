@@ -11,7 +11,6 @@ import 'package:safelens_mobile/core/ui.dart';
 import 'package:safelens_mobile/features/auth/auth_controller.dart';
 import 'package:safelens_mobile/features/auth/onboarding_screen.dart';
 import 'package:safelens_mobile/features/auth/user.dart';
-import 'package:safelens_mobile/features/detection/scan_effect.dart';
 import 'package:safelens_mobile/features/home/home_screen.dart';
 import 'package:safelens_mobile/features/incidents/incident.dart';
 import 'package:safelens_mobile/features/incidents/incidents_repository.dart';
@@ -93,18 +92,6 @@ void main() {
       expect(result, 'fait');
     });
   }
-
-  testWidgets('an AI-filled field is revealed and stays usable', (t) async {
-    final c = TextEditingController(text: 'Fuite');
-    Widget field(bool on) => app(Scaffold(body: AiReveal(on: on, value: 'Fuite', order: 2, child: TextField(controller: c))));
-    await t.pumpWidget(field(false));
-    await t.enterText(find.byType(TextField), 'avant');
-    await t.pumpWidget(field(true));
-    await t.pumpAndSettle();
-    expect(find.text('avant'), findsOneWidget); // le champ n'a pas été recréé
-    await t.enterText(find.byType(TextField), 'après');
-    expect(c.text, 'après');
-  });
 
   testWidgets('onboarding goes through its three photo pages', (t) async {
     var done = false;

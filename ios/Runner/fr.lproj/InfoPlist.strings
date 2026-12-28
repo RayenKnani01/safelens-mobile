@@ -1,0 +1,5 @@
+"NSCameraUsageDescription" = "SafeLens photographie les dangers et les chantiers que vous signalez.";
+"NSLocalNetworkUsageDescription" = "SafeLens se connecte au serveur SafeLens de votre site.";
+"NSLocationWhenInUseUsageDescription" = "SafeLens indique où se trouve le danger signalé et propose le site le plus proche.";
+"NSMicrophoneUsageDescription" = "SafeLens enregistre votre note vocale pour rédiger le rapport.";
+"NSPhotoLibraryUsageDescription" = "SafeLens joint les photos que vous choisissez à vos signalements.";

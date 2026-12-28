@@ -1,6 +1,6 @@
 import 'package:flutter/services.dart';
 
-/// Ce que l'application demande au téléphone (voir MainActivity.kt).
+/// Ce que l'application demande au téléphone (voir MainActivity.kt et AppDelegate.swift).
 class Device {
   static const _channel = MethodChannel('safelens/device');
 
@@ -20,5 +20,52 @@ class Device {
     } catch (_) {
       return false;
     }
+  }
+
+  /// Ouvre une page https (site ou magasin d'applications).
+  static Future<bool> openLink(String url) async {
+    try {
+      return await _channel.invokeMethod<bool>('openLink', {'url': url}) ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Demande l'accord pour les alertes la première fois ; ensuite, répond sans rien afficher.
+  static Future<bool> alertsAllowed() async {
+    try {
+      return await _channel.invokeMethod<bool>('alertsAllowed') ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Bannière du système, même application ouverte.
+  static Future<void> alert({required String id, required String title, required String body}) async {
+    try {
+      await _channel.invokeMethod<void>('alert', {'id': id, 'title': title, 'body': body});
+    } catch (_) {}
+  }
+
+  static Future<void> clearAlerts() async {
+    try {
+      await _channel.invokeMethod<void>('clearAlerts');
+    } catch (_) {}
+  }
+
+  /// [alertTapped] : l'utilisateur a touché une bannière. [sync] : l'iPhone accorde un moment en arrière-plan
+  /// pour envoyer les rapports en attente ; il attend la fin de l'appel. Répond vrai quand tout est parti.
+  static void listen({required void Function() alertTapped, required Future<bool> Function() sync}) => _channel.setMethodCallHandler((call) async {
+        if (call.method == 'alertTapped') alertTapped();
+        return call.method == 'syncNow' ? await sync() : null;
+      });
+
+  static void stopListening() => _channel.setMethodCallHandler(null);
+
+  /// Des rapports attendent : demande à l'iPhone de réveiller l'application quand le réseau revient.
+  static Future<void> syncLater() async {
+    try {
+      await _channel.invokeMethod<void>('syncLater');
+    } catch (_) {} // Android : l'envoi reprend à l'ouverture
   }
 }

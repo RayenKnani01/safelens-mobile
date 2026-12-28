@@ -4,6 +4,7 @@ import '../../core/i18n.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../../core/api_client.dart';
+import '../../core/offline_cache.dart';
 import 'incident.dart';
 
 /// Langue parlée dans la note vocale : indiquée à Whisper pour une transcription fiable.
@@ -148,7 +149,7 @@ class IncidentsRepository {
   final ApiClient api;
 
   Future<List<Incident>> mine() async {
-    final res = await api.get('/incidents?mine=true&limit=50');
+    final res = await OfflineCache.instance.through('incidents', () => api.get('/incidents?mine=true&limit=50'));
     return ((res['items'] as List?) ?? const []).map((j) => Incident.fromJson(j as Map<String, dynamic>)).toList();
   }
 
@@ -191,7 +192,7 @@ class IncidentsRepository {
     if (audio != null && key != null && !d.uploaded.containsKey(key)) {
       onStep?.call(SubmitStep.uploadingAudio);
       final m = await api.upload('/incidents/$id/media', audio,
-          filename: 'note.m4a', contentType: 'audio/mp4', fields: {'language': d.voiceLanguage.api});
+          filename: isWav(audio) ? 'note.wav' : 'note.m4a', contentType: isWav(audio) ? 'audio/wav' : 'audio/mp4', fields: {'language': d.voiceLanguage.api});
       d.uploaded[key] = '${m['id']}';
     }
   }

@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import '../../core/adaptive.dart';
+import '../../core/icons.dart';
 import '../../core/i18n.dart';
 
 import '../../core/api_client.dart';
+import '../../core/sheets.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
 import 'incident.dart';
@@ -76,19 +79,14 @@ class _IncidentDetailScreenState extends State<IncidentDetailScreen> {
   Future<void> _editDescription() async {
     final i = _incident!;
     final ctrl = TextEditingController(text: i.description);
-    final text = await showDialog<String>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(tr('Corriger la description')),
-        content: TextField(controller: ctrl, minLines: 4, maxLines: 8, autofocus: true),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('Annuler'))),
-          FilledButton(
-            style: FilledButton.styleFrom(minimumSize: const Size(100, 44)),
-            onPressed: () => Navigator.pop(ctx, ctrl.text),
-            child: Text(tr('Enregistrer')),
-          ),
-        ],
+    final text = await openSheet<String>(
+      context,
+      Builder(
+        builder: (ctx) => SheetBody(title: tr('Corriger la description'), children: [
+          TextField(controller: ctrl, minLines: 4, maxLines: 8, autofocus: true),
+          const SizedBox(height: 16),
+          FilledButton(onPressed: () => Navigator.pop(ctx, ctrl.text), child: Text(tr('Enregistrer'))),
+        ]),
       ),
     );
     if (text == null || text.trim() == i.description) return;
@@ -108,7 +106,7 @@ class _IncidentDetailScreenState extends State<IncidentDetailScreen> {
         appBar: AppBar(),
         body: Center(
           child: _error == null
-              ? const CircularProgressIndicator(color: SafeLensColors.orange)
+              ? const Spinner(size: 32)
               : Padding(padding: const EdgeInsets.all(24), child: Text(_error!, textAlign: TextAlign.center)),
         ),
       );
@@ -116,7 +114,7 @@ class _IncidentDetailScreenState extends State<IncidentDetailScreen> {
     final photo = i.photos.isEmpty ? null : widget.repository.api.absolute(i.photos.first.url);
     final canSend = i.allowedTransitions.contains(IncidentStatus.submitted);
     return Scaffold(
-      body: RefreshIndicator(
+      body: RefreshIndicator.adaptive(
         onRefresh: _load,
         color: SafeLensColors.orange,
         child: CustomScrollView(slivers: [
@@ -124,7 +122,7 @@ class _IncidentDetailScreenState extends State<IncidentDetailScreen> {
             expandedHeight: 300,
             pinned: true,
             stretch: true,
-            backgroundColor: SafeLensColors.ink,
+            backgroundColor: SafeLensColors.night,
             foregroundColor: Colors.white,
             leading: Padding(
               padding: const EdgeInsets.all(8),
@@ -139,7 +137,7 @@ class _IncidentDetailScreenState extends State<IncidentDetailScreen> {
                   child: photo == null
                       ? DecoratedBox(
                           decoration: const BoxDecoration(gradient: SafeLensGradients.hero),
-                          child: Icon(i.type.icon, size: 90, color: Colors.white.withValues(alpha: 0.5)),
+                          child: AppIcon(i.type.icon, size: 90, color: Colors.white.withValues(alpha: 0.5)),
                         )
                       : Image.network(photo, headers: _headers, fit: BoxFit.cover,
                           errorBuilder: (_, __, ___) => const DecoratedBox(decoration: BoxDecoration(gradient: SafeLensGradients.hero))),
@@ -162,7 +160,7 @@ class _IncidentDetailScreenState extends State<IncidentDetailScreen> {
                     Wrap(spacing: 6, children: [StatusChip(i.status), SeverityChip(i.severity)]),
                     const SizedBox(height: 10),
                     Text(i.title,
-                        style: const TextStyle(color: Colors.white, fontSize: 24, height: 1.2, fontWeight: FontWeight.w800)),
+                        style: const TextStyle(color: Colors.white, fontSize: 24, height: 1.2, fontWeight: FontWeight.w700)),
                   ]).animate().fadeIn(delay: 200.ms).slideY(begin: 0.2),
                 ),
               ]),
@@ -177,11 +175,11 @@ class _IncidentDetailScreenState extends State<IncidentDetailScreen> {
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(color: SafeLensColors.softAmber, borderRadius: BorderRadius.circular(20)),
                   child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    const Icon(Icons.assignment_return_outlined, color: SafeLensColors.amber),
+                    const AppIcon(Icons.assignment_return_outlined, color: SafeLensColors.amber),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(tr('À corriger'), style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF9A6200))),
+                        Text(tr('À corriger'), style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF9A6200))),
                         const SizedBox(height: 4),
                         Text(i.returnComment ?? tr('Le superviseur a renvoyé ce rapport.')),
                       ]),
@@ -199,11 +197,11 @@ class _IncidentDetailScreenState extends State<IncidentDetailScreen> {
                   padding: const EdgeInsets.only(bottom: 10),
                   child: AppCard(
                     child: Row(children: [
-                      const SoftIcon(Icons.oil_barrel_rounded, color: SafeLensColors.orange, background: SafeLensColors.softOrange),
+                      SoftIcon(Icons.oil_barrel_rounded, color: SafeLensColors.orange, background: SafeLensColors.softOrange),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text(tr('Site'), style: const TextStyle(color: SafeLensColors.muted, fontSize: 11.5)),
+                          Text(tr('Site'), style: TextStyle(color: SafeLensColors.muted, fontSize: 11.5)),
                           Text(i.siteName!, style: const TextStyle(fontWeight: FontWeight.w700)),
                         ]),
                       ),
@@ -213,14 +211,14 @@ class _IncidentDetailScreenState extends State<IncidentDetailScreen> {
               if (i.place.isNotEmpty || i.lat != null)
                 AppCard(
                   child: Row(children: [
-                    const SoftIcon(Icons.place_rounded, color: SafeLensColors.teal, background: SafeLensColors.softTeal),
+                    SoftIcon(Icons.place_rounded, color: SafeLensColors.teal, background: SafeLensColors.softTeal),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text(i.place.isEmpty ? tr('Position GPS') : i.place, style: const TextStyle(fontWeight: FontWeight.w700)),
                         if (i.lat != null)
                           Text('${i.lat!.toStringAsFixed(5)}, ${i.lng!.toStringAsFixed(5)}',
-                              style: const TextStyle(color: SafeLensColors.muted, fontSize: 12.5)),
+                              style: TextStyle(color: SafeLensColors.muted, fontSize: 12.5)),
                       ]),
                     ),
                   ]),
@@ -246,7 +244,7 @@ class _IncidentDetailScreenState extends State<IncidentDetailScreen> {
               _Card(
                 title: tr('Description'),
                 icon: Icons.notes_rounded,
-                trailing: i.canEdit ? IconButton(tooltip: tr('Corriger'), onPressed: _editDescription, icon: const Icon(Icons.edit_outlined)) : null,
+                trailing: i.canEdit ? IconButton(tooltip: tr('Corriger'), onPressed: _editDescription, icon: const AppIcon(Icons.edit_outlined)) : null,
                 child: Text(i.description.isEmpty ? tr('Aucune description.') : i.description, style: const TextStyle(height: 1.45)),
               ),
               for (final a in i.audios)
@@ -303,7 +301,7 @@ class _RoundButton extends StatelessWidget {
         onTap: onTap,
         child: Container(
           decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.25), shape: BoxShape.circle),
-          child: Icon(icon, color: Colors.white),
+          child: AppIcon(icon, color: Colors.white),
         ),
       );
 }
@@ -325,7 +323,7 @@ class _Fact extends StatelessWidget {
             const SizedBox(width: 10),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(label, style: const TextStyle(color: SafeLensColors.muted, fontSize: 11.5)),
+                Text(label, style: TextStyle(color: SafeLensColors.muted, fontSize: 11.5)),
                 Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
               ]),
             ),
@@ -354,7 +352,7 @@ class _TimelineRow extends StatelessWidget {
               width: 14,
               height: 14,
               decoration: BoxDecoration(
-                color: first ? c : Colors.white,
+                color: first ? c : SafeLensColors.card,
                 shape: BoxShape.circle,
                 border: Border.all(color: c, width: 3),
                 boxShadow: first ? [BoxShadow(color: c.withValues(alpha: 0.4), blurRadius: 8)] : null,
@@ -368,8 +366,8 @@ class _TimelineRow extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.only(bottom: 16),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(entry.to.label, style: TextStyle(fontWeight: FontWeight.w700, color: c)),
-              Text('${entry.by} · ${formatDateTime(entry.at)}', style: const TextStyle(fontSize: 12.5, color: SafeLensColors.muted)),
+              Text(entry.to.label, style: TextStyle(fontWeight: FontWeight.w700, color: SafeLensColors.readable(c))),
+              Text('${entry.by} · ${formatDateTime(entry.at)}', style: TextStyle(fontSize: 12.5, color: SafeLensColors.muted)),
               if (entry.comment != null && entry.comment!.isNotEmpty) ...[
                 const SizedBox(height: 4),
                 Text(entry.comment!),
@@ -397,8 +395,8 @@ class _Card extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(16, 12, 8, 16),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
-              if (icon != null) ...[Icon(icon, size: 18, color: SafeLensColors.violet), const SizedBox(width: 8)],
-              Expanded(child: Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15))),
+              if (icon != null) ...[AppIcon(icon, size: 18, color: SafeLensColors.violet), const SizedBox(width: 8)],
+              Expanded(child: Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15))),
               if (trailing != null) trailing!,
             ]),
             const SizedBox(height: 8),

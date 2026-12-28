@@ -1,4 +1,5 @@
 import '../../core/api_client.dart';
+import '../../core/offline_cache.dart';
 import '../../core/i18n.dart';
 import '../../core/image_type.dart';
 
@@ -92,7 +93,7 @@ class InspectionsRepository {
   final ApiClient api;
 
   Future<List<Inspection>> mine() async =>
-      (await api.getList('/inspections?scope=mine')).map((j) => Inspection.fromJson(j as Map<String, dynamic>)).toList();
+      (await OfflineCache.instance.through('inspections', () => api.getList('/inspections?scope=mine'))).map((j) => Inspection.fromJson(j as Map<String, dynamic>)).toList();
 
   Future<Inspection> get(String id) async => Inspection.fromJson(await api.get('/inspections/$id'));
 

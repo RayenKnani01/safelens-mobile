@@ -2,30 +2,60 @@ import 'dart:async';
 import 'dart:io';
 import '../../../core/i18n.dart';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
+import '../../../core/icons.dart';
 
 import '../../../core/theme.dart';
 
 /// Enregistre une note vocale (AAC .m4a). [onChanged] reçoit le chemin, ou null si supprimée.
 class VoiceRecorder extends StatefulWidget {
-  const VoiceRecorder({super.key, required this.onChanged, this.maxDuration = const Duration(minutes: 3)});
+  const VoiceRecorder({
+    super.key,
+    required this.onChanged,
+    this.maxDuration = const Duration(minutes: 3),
+    this.uncompressed = false,
+    @visibleForTesting this.recorder,
+    @visibleForTesting this.folder,
+  });
 
   final ValueChanged<String?> onChanged;
   final Duration maxDuration;
+  /// Enregistre en WAV : le téléphone sait alors lire la note lui-même, sans réseau.
+  final bool uncompressed;
+  final AudioRecorder? recorder;
+  final Directory? folder;
+
+  /// Sous cette taille, le fichier ne contient que son en-tête : aucun son n'a été enregistré.
+  static const minBytes = 1000;
+
+  /// Réglages d'enregistrement. L'encodeur d'Apple n'accepte pas l'AAC à 16 kHz avec les 128 kbit/s par
+  /// défaut du paquet : il laisse un fichier de 28 octets, sans signaler d'erreur. D'où 44,1 kHz et 64 kbit/s.
+  /// [wav] : sans encodeur, si l'AAC échoue quand même sur un appareil.
+  @visibleForTesting
+  static RecordConfig config({required bool ios, required bool wav}) => wav
+      ? const RecordConfig(encoder: AudioEncoder.wav, sampleRate: 16000, numChannels: 1)
+      : ios
+          ? const RecordConfig(encoder: AudioEncoder.aacLc, sampleRate: 44100, bitRate: 64000, numChannels: 1)
+          : const RecordConfig(encoder: AudioEncoder.aacLc, sampleRate: 16000, numChannels: 1);
 
   @override
   State<VoiceRecorder> createState() => _VoiceRecorderState();
 }
 
 class _VoiceRecorderState extends State<VoiceRecorder> {
-  final _recorder = AudioRecorder();
+  late final _recorder = widget.recorder ?? AudioRecorder();
   Timer? _ticker;
   Duration _elapsed = Duration.zero;
   bool _recording = false;
   String? _path;
   String? _error;
+
+  /// Passe à true après un enregistrement vide : le suivant se fait sans encodeur.
+  bool _failed = false;
+  bool get _wav => _failed || widget.uncompressed;
   StreamSubscription<Amplitude>? _amp;
 
   /// Niveaux sonores récents (0 à 1), pour la forme d'onde.
@@ -42,13 +72,20 @@ class _VoiceRecorderState extends State<VoiceRecorder> {
 
   Future<void> _start() async {
     setState(() => _error = null);
-    if (!await _recorder.hasPermission()) {
-      setState(() => _error = tr('Autorisez le micro dans les réglages du téléphone.'));
+    try {
+      if (!await _recorder.hasPermission()) {
+        _fail(tr('Autorisez le micro dans les réglages du téléphone.'));
+        return;
+      }
+      final dir = widget.folder ?? await getTemporaryDirectory();
+      final path = '${dir.path}${Platform.pathSeparator}note_${DateTime.now().millisecondsSinceEpoch}.${_wav ? 'wav' : 'm4a'}';
+      await _recorder.start(VoiceRecorder.config(ios: defaultTargetPlatform == TargetPlatform.iOS, wav: _wav), path: path);
+    } catch (_) {
+      _failed = true;
+      _fail(tr('L’enregistrement n’a pas démarré. Réessayez.'));
       return;
     }
-    final dir = await getTemporaryDirectory();
-    final path = '${dir.path}${Platform.pathSeparator}note_${DateTime.now().millisecondsSinceEpoch}.m4a';
-    await _recorder.start(const RecordConfig(encoder: AudioEncoder.aacLc, sampleRate: 16000, numChannels: 1), path: path);
+    if (!mounted) return;
     _elapsed = Duration.zero;
     _levels.clear();
     _amp = _recorder.onAmplitudeChanged(const Duration(milliseconds: 90)).listen((a) {
@@ -71,11 +108,37 @@ class _VoiceRecorderState extends State<VoiceRecorder> {
     await _amp?.cancel();
     _amp = null;
     final path = await _recorder.stop();
+    if (!mounted) return;
+    if (_isEmpty(path)) {
+      if (path != null) File(path).delete().ignore();
+      _failed = true;
+      _elapsed = Duration.zero;
+      _levels.clear();
+      _fail(tr('Aucun son enregistré. Réessayez.'));
+      return;
+    }
     setState(() {
       _recording = false;
       _path = path;
     });
     widget.onChanged(path);
+  }
+
+  void _fail(String message) {
+    if (!mounted) return;
+    setState(() {
+      _recording = false;
+      _error = message;
+    });
+  }
+
+  static bool _isEmpty(String? path) {
+    if (path == null) return true;
+    try {
+      return File(path).lengthSync() < VoiceRecorder.minBytes;
+    } on FileSystemException {
+      return true;
+    }
   }
 
   void _delete() {
@@ -111,8 +174,8 @@ class _VoiceRecorderState extends State<VoiceRecorder> {
       duration: const Duration(milliseconds: 300),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
+        color: SafeLensColors.card,
+        borderRadius: BorderRadius.circular(isIos ? SafeLensRadius.card : 24),
         border: Border.all(color: _recording ? SafeLensColors.pink : Colors.transparent, width: 1.5),
         boxShadow: _recording ? SafeLensShadows.glow(SafeLensColors.pink) : SafeLensShadows.card,
       ),
@@ -128,16 +191,16 @@ class _VoiceRecorderState extends State<VoiceRecorder> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(
                 _recording ? tr('Enregistrement… {0}', [_time]) : hasNote ? tr('Note vocale · {0}', [_time]) : tr('Appuyez pour parler'),
-                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
               ),
               const SizedBox(height: 2),
               Text(
                 _recording
                     ? tr('Décrivez ce que vous voyez, puis appuyez sur stop.')
                     : hasNote
-                        ? tr('Elle est transcrite automatiquement.')
+                        ? tr('Elle complète le rapport.')
                         : tr('Décrivez le danger avec vos mots.'),
-                style: const TextStyle(color: SafeLensColors.muted, fontSize: 12.5),
+                style: TextStyle(color: SafeLensColors.muted, fontSize: 12.5),
               ),
             ]),
           ),
@@ -145,7 +208,7 @@ class _VoiceRecorderState extends State<VoiceRecorder> {
             IconButton(
               tooltip: tr('Supprimer la note'),
               onPressed: _delete,
-              icon: const Icon(Icons.delete_outline_rounded, color: SafeLensColors.red),
+              icon: const AppIcon(Icons.delete_outline_rounded, color: SafeLensColors.red),
             ),
         ]),
         AnimatedSize(
@@ -240,7 +303,7 @@ class _RecordButtonState extends State<_RecordButton> with SingleTickerProviderS
               child: AnimatedSwitcher(
                 duration: const Duration(milliseconds: 200),
                 transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
-                child: Icon(
+                child: AppIcon(
                   widget.recording ? Icons.stop_rounded : (widget.enabled ? Icons.mic_rounded : Icons.check_rounded),
                   key: ValueKey('${widget.recording}${widget.enabled}'),
                   color: Colors.white,
@@ -277,7 +340,7 @@ class _Waveform extends StatelessWidget {
                     height: 4 + 40 * levels[i],
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(4),
-                      gradient: const LinearGradient(
+                      gradient: LinearGradient(
                         begin: Alignment.bottomCenter,
                         end: Alignment.topCenter,
                         colors: [SafeLensColors.orange, SafeLensColors.pink, SafeLensColors.violet],

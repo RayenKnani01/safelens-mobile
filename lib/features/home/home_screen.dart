@@ -1,8 +1,14 @@
 import 'dart:async';
 import '../../core/i18n.dart';
 
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import '../../core/adaptive.dart';
+import '../../core/device.dart';
+import '../../core/icons.dart';
 
 import '../../core/motion.dart';
 import '../../core/theme.dart';
@@ -20,6 +26,7 @@ import '../actions/actions_screen.dart';
 import '../actions/corrective_action.dart';
 import '../notifications/app_notification.dart';
 import '../notifications/notifications_screen.dart';
+import '../notifications/phone_alerts.dart';
 import '../settings/settings_cards.dart';
 import '../handovers/handovers_screen.dart';
 import '../inspections/inspection.dart';
@@ -33,7 +40,7 @@ import '../ppe/ppe_screen.dart';
 /// Écran principal : accueil, actions, notifications, profil, avec le bouton « + » central.
 /// Envoie aussi les rapports enregistrés hors ligne dès que le réseau revient.
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key, required this.auth, required this.repository, this.outbox, this.syncEvery = const Duration(seconds: 45)});
+  const HomeScreen({super.key, required this.auth, required this.repository, this.outbox, this.syncEvery = const Duration(seconds: 20)});
 
   final AuthController auth;
   final IncidentsRepository repository;
@@ -54,11 +61,18 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   late final NotificationsRepository _notifications = NotificationsRepository(widget.repository.api);
   late final Outbox _outbox = widget.outbox ?? Outbox(widget.repository);
   Timer? _timer;
+  final _watcher = AlertWatcher();
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    Device.alertsAllowed();
+    Device.listen(alertTapped: _showAlerts, sync: () async {
+      await _sync();
+      return _outbox.pending == 0;
+    });
+    widget.repository.api.online.addListener(_onNetwork);
     _sync();
     _timer = Timer.periodic(widget.syncEvery, (_) => _sync());
   }
@@ -67,20 +81,52 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _timer?.cancel();
+    Device.stopListening();
+    widget.repository.api.online.removeListener(_onNetwork);
     super.dispose();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _sync();
+    if (state == AppLifecycleState.resumed) {
+      Device.clearAlerts();
+      _sync();
+    } else if (state == AppLifecycleState.paused) {
+      // Sans réponse (hors ligne), le serveur reprend les alertes de lui-même au bout de 45 secondes.
+      _notifications.away().ignore();
+      if (_outbox.pending > 0) Device.syncLater();
+    }
   }
+
+  /// Bannière touchée : l'onglet Alertes, par-dessus tout autre écran.
+  void _showAlerts() {
+    if (!mounted) return;
+    Navigator.of(context).popUntil((r) => r.isFirst);
+    setState(() => _tab = 2);
+    _notificationsKey.currentState?.reload();
+  }
+
+  /// La connexion revient : les rapports partent sans attendre le prochain passage.
+  void _onNetwork() {
+    if (!mounted) return;
+    setState(() {});
+    if (widget.repository.api.online.value) {
+      _sync();
+      _dashboard.currentState?.reload();
+    }
+  }
+
+  bool get _inBackground => switch (WidgetsBinding.instance.lifecycleState) { null || AppLifecycleState.resumed || AppLifecycleState.inactive => false, _ => true };
 
   /// Rapports en attente + nombre de notifications non lues.
   Future<void> _sync() async {
+    _outbox.owner = widget.auth.user?.id;
     final sent = await _outbox.flush().catchError((_) => <Incident>[]);
     if (sent.isNotEmpty) {
       _dashboard.currentState?.reload();
-      if (mounted) {
+      if (_inBackground) {
+        Device.alert(id: 'outbox', title: tr('Rapport envoyé'), body: tr('{0} envoyé (enregistré hors ligne)', [sent.map((i) => i.reference).join(', ')]));
+      } else if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text(sent.length == 1 ? tr('{0} envoyé (enregistré hors ligne)', [sent.first.reference]) : tr('{0} rapports hors ligne envoyés', [sent.length])),
         ));
@@ -88,7 +134,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
     try {
       final r = await _notifications.list();
-      if (mounted) setState(() => _unread = r.unread);
+      if (!mounted) return;
+      setState(() => _unread = r.unread);
+      final fresh = _watcher.fresh(r.items);
+      if (fresh.isEmpty) return;
+      // Trois bannières au plus ; au-delà, l'onglet Alertes a la liste.
+      for (final n in fresh.take(3)) {
+        Device.alert(id: n.id, title: n.title, body: n.body);
+      }
+      if (_tab == 2) _notificationsKey.currentState?.reload();
     } catch (_) {}
   }
 
@@ -98,7 +152,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       try {
         final a = await _actions.get(n.actionId!);
         if (!mounted) return;
-        await Navigator.push(context, MaterialPageRoute<bool>(builder: (_) => ActionDetailScreen(repository: _actions, action: a)));
+        await Navigator.push(context, appRoute<bool>((_) => ActionDetailScreen(repository: _actions, action: a)));
         _actionsKey.currentState?.reload();
       } catch (e) {
         if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
@@ -108,30 +162,30 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       try {
         final i = await repo.get(n.targetId!);
         if (!mounted) return;
-        await Navigator.push(context, MaterialPageRoute<bool>(builder: (_) => InspectionFormScreen(repository: repo, inspection: i)));
+        await Navigator.push(context, appRoute<bool>((_) => InspectionFormScreen(repository: repo, inspection: i)));
       } catch (e) {
         if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
       }
     } else if (n.kind.startsWith('permit_') && n.targetId != null) {
       await Navigator.push(context,
-          MaterialPageRoute<void>(builder: (_) => PermitDetailScreen(repository: PermitsRepository(widget.repository.api), permitId: n.targetId!)));
+          appRoute<void>((_) => PermitDetailScreen(repository: PermitsRepository(widget.repository.api), permitId: n.targetId!)));
       _dashboard.currentState?.reload();
     } else if (n.kind.startsWith('ppe_')) {
       final manage = const {'ppe_requested', 'ppe_low_stock', 'ppe_check_due'}.contains(n.kind);
       await Navigator.push(context,
-          MaterialPageRoute<void>(builder: (_) => PpeScreen(repository: PpeRepository(widget.repository.api), user: widget.auth.user, manage: manage)));
+          appRoute<void>((_) => PpeScreen(repository: PpeRepository(widget.repository.api), user: widget.auth.user, manage: manage)));
       _dashboard.currentState?.reload();
     } else if (n.kind == 'handover_posted') {
-      await Navigator.push(context, MaterialPageRoute<void>(builder: (_) => HandoversScreen(repository: HandoversRepository(widget.repository.api))));
+      await Navigator.push(context, appRoute<void>((_) => HandoversScreen(repository: HandoversRepository(widget.repository.api))));
     } else if (n.incidentId != null) {
-      await Navigator.push(context, MaterialPageRoute<void>(builder: (_) => IncidentDetailScreen(repository: widget.repository, incidentId: n.incidentId!)));
+      await Navigator.push(context, appRoute<void>((_) => IncidentDetailScreen(repository: widget.repository, incidentId: n.incidentId!)));
       _dashboard.currentState?.reload();
     }
   }
 
   /// Le formulaire s'ouvre depuis l'élément touché : bouton « + » ou carte violette.
   Future<void> _newReport(BuildContext from, {double radius = 26}) async {
-    await openFrom<void>(from, (_) => NewIncidentScreen(repository: widget.repository, outbox: _outbox, mySites: widget.auth.user?.siteIds ?? const {}), radius: radius);
+    await openFrom<void>(from, (_) => NewIncidentScreen(repository: widget.repository, outbox: _outbox, mySites: widget.auth.user?.siteIds ?? const {}), radius: radius, modal: true);
     _dashboard.currentState?.reload();
   }
 
@@ -150,6 +204,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               unread: _unread,
               onNew: _newReport,
               onBell: () => setState(() => _tab = 2),
+              onProfile: () => setState(() => _tab = 3),
             ),
           1 => ActionsScreen(key: _actionsKey, repository: _actions),
           2 => NotificationsScreen(
@@ -162,7 +217,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         },
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
-      floatingActionButton: Builder(
+      floatingActionButton: isIos ? null : Builder(
         builder: (from) => Pressable(
         onTap: () => _newReport(from, radius: 33),
         scale: 0.9,
@@ -173,14 +228,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           decoration: BoxDecoration(
             gradient: SafeLensGradients.brand,
             shape: BoxShape.circle,
-            border: Border.all(color: Colors.white, width: 5),
+            border: Border.all(color: SafeLensColors.card, width: 5),
             boxShadow: SafeLensShadows.glow(SafeLensColors.orange),
           ),
-          child: const Icon(Icons.add_rounded, color: Colors.white, size: 32),
+          child: const AppIcon(Icons.add_rounded, color: Colors.white, size: 32),
         ),
         ),
       ).animate().scale(delay: 300.ms, duration: 500.ms, curve: Curves.easeOutBack),
-      bottomNavigationBar: _BottomBar(index: _tab, unread: _unread, onChanged: (i) => setState(() => _tab = i)),
+      bottomNavigationBar: isIos
+          ? _GlassTabBar(index: _tab, unread: _unread, onChanged: (i) => setState(() => _tab = i), onNew: _newReport)
+          : _BottomBar(index: _tab, unread: _unread, onChanged: (i) => setState(() => _tab = i)),
     );
   }
 }
@@ -215,7 +272,7 @@ class _BottomBar extends StatelessWidget {
                 scale: on ? 1.12 : 1,
                 duration: const Duration(milliseconds: 350),
                 curve: Curves.easeOutBack,
-                child: Icon(on ? active : icon, color: on ? SafeLensColors.orange : SafeLensColors.muted),
+                child: AppIcon(on ? active : icon, color: on ? SafeLensColors.orange : SafeLensColors.muted),
               ),
             ),
             ),
@@ -233,9 +290,9 @@ class _BottomBar extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: SafeLensColors.card,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-        boxShadow: [BoxShadow(color: SafeLensColors.ink.withValues(alpha: 0.1), blurRadius: 30, offset: const Offset(0, -4))],
+        boxShadow: [BoxShadow(color: SafeLensColors.night.withValues(alpha: 0.1), blurRadius: 30, offset: const Offset(0, -4))],
       ),
       child: SafeArea(
         top: false,
@@ -249,6 +306,112 @@ class _BottomBar extends StatelessWidget {
             tab(3, Icons.person_outline_rounded, Icons.person_rounded, tr('Profil')),
           ]),
         ),
+      ),
+    );
+  }
+}
+
+/// Barre d'onglets de l'iPhone : verre flottant, et le « + » à part, sous le pouce.
+class _GlassTabBar extends StatelessWidget {
+  const _GlassTabBar({required this.index, required this.unread, required this.onChanged, required this.onNew});
+
+  final int index;
+  final int unread;
+  final ValueChanged<int> onChanged;
+  final void Function(BuildContext from) onNew;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget tab(int i, IconData icon, IconData active, String label, {int badge = 0}) {
+      final on = i == index;
+      final color = on ? SafeLensColors.accent : SafeLensColors.muted;
+      return Expanded(
+        child: Semantics(
+          button: true,
+          selected: on,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () {
+              HapticFeedback.selectionClick();
+              onChanged(i);
+            },
+            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Badge(
+                isLabelVisible: badge > 0,
+                label: Text(badge > 9 ? '9+' : '$badge'),
+                backgroundColor: SafeLensColors.red,
+                child: AppIcon(on ? active : icon, color: color, size: 25),
+              ),
+              const SizedBox(height: 3),
+              Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 10.5, fontWeight: on ? FontWeight.w600 : FontWeight.w500, color: color)),
+            ]),
+          ),
+        ),
+      );
+    }
+
+    final glass = BoxDecoration(
+      color: SafeLensColors.card.withValues(alpha: SafeLensColors.dark ? 0.72 : 0.78),
+      borderRadius: BorderRadius.circular(31),
+      border: Border.all(color: SafeLensColors.dark ? Colors.white.withValues(alpha: 0.14) : Colors.white.withValues(alpha: 0.9), width: 0.8),
+    );
+    return SafeArea(
+      top: false,
+      minimum: const EdgeInsets.only(bottom: 14),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
+        child: Row(children: [
+          Expanded(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(31),
+                boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: SafeLensColors.dark ? 0.5 : 0.12), blurRadius: 24, offset: const Offset(0, 6))],
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(31),
+                child: BackdropFilter(
+                  filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+                  child: Container(
+                    height: 62,
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    decoration: glass,
+                    child: Row(children: [
+                      tab(0, Icons.home_outlined, Icons.home_rounded, tr('Accueil')),
+                      tab(1, Icons.assignment_turned_in_outlined, Icons.assignment_turned_in_rounded, tr('Actions')),
+                      tab(2, Icons.notifications_none_rounded, Icons.notifications_rounded, tr('Alertes'), badge: unread),
+                      tab(3, Icons.person_outline_rounded, Icons.person_rounded, tr('Profil')),
+                    ]),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Builder(
+            builder: (from) => Semantics(
+              button: true,
+              label: tr('Nouveau signalement'),
+              child: Pressable(
+                scale: 0.92,
+                onTap: () {
+                  HapticFeedback.lightImpact();
+                  onNew(from);
+                },
+                child: Container(
+                  key: const Key('new-report'),
+                  width: 62,
+                  height: 62,
+                  decoration: BoxDecoration(
+                    color: SafeLensColors.action,
+                    shape: BoxShape.circle,
+                    boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.2), blurRadius: 18, offset: const Offset(0, 6))],
+                  ),
+                  child: const AppIcon(Icons.add_rounded, color: Colors.white, size: 30),
+                ),
+              ),
+            ),
+          ),
+        ]),
       ),
     );
   }
@@ -280,6 +443,7 @@ class _Dashboard extends StatefulWidget {
     required this.outbox,
     required this.onNew,
     required this.onBell,
+    required this.onProfile,
     this.unread = 0,
   });
 
@@ -288,6 +452,7 @@ class _Dashboard extends StatefulWidget {
   final Outbox outbox;
   final void Function(BuildContext from) onNew;
   final VoidCallback onBell;
+  final VoidCallback onProfile;
   final int unread;
 
   @override
@@ -295,6 +460,115 @@ class _Dashboard extends StatefulWidget {
 }
 
 class _DashboardState extends State<_Dashboard> {
+  Future<void> _module(Widget screen) async {
+    await Navigator.push(context, appRoute<void>((_) => screen));
+    reload();
+  }
+
+  /// Accueil de l'iPhone : grand titre, carte photo, chiffres, modules en liste, puis les signalements.
+  Widget _iosBody(User? user, {int? thisMonth, int? toFix, int? closed, List<Incident>? shown}) {
+    final api = widget.repository.api;
+    const gap = SliverToBoxAdapter(child: SizedBox(height: 20));
+    Widget box(Widget child) => SliverPadding(padding: const EdgeInsets.symmetric(horizontal: 16), sliver: SliverToBoxAdapter(child: child));
+    return RefreshIndicator.adaptive(
+      onRefresh: reload,
+      edgeOffset: 120,
+      child: CustomScrollView(physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()), slivers: [
+        LargeTitle(
+          title: tr('Accueil'),
+          subtitle: [user?.fullName, user?.role.label].whereType<String>().join(' · '),
+          trailing: GestureDetector(onTap: widget.onProfile, child: _Avatar(name: user?.fullName ?? '?', size: 34)),
+        ),
+        const SliverToBoxAdapter(child: SizedBox(height: 14)),
+        SliverToBoxAdapter(child: _OutboxBanner(outbox: widget.outbox, onSent: reload)),
+        box(Builder(
+          builder: (from) => Semantics(
+            button: true,
+            child: Pressable(
+              scale: 0.98,
+              onTap: () => widget.onNew(from),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(20),
+                child: SizedBox(
+                  height: 168,
+                  child: Stack(fit: StackFit.expand, children: [
+                    const PhotoBackdrop(photo: Photos.pumpjack, dust: Dust.none, parallax: false, overlay: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x330E1636), Color(0xD90E1636)])),
+                    Padding(
+                      padding: const EdgeInsets.all(18),
+                      child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                        Expanded(
+                          child: Column(mainAxisAlignment: MainAxisAlignment.end, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Text(tr('Nouveau signalement'), style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w700)),
+                            const SizedBox(height: 3),
+                            Text(tr('Une photo, une note vocale, et c’est envoyé'), style: const TextStyle(color: Color(0xE6FFFFFF), fontSize: 14.5, height: 1.3)),
+                          ]),
+                        ),
+                        const SizedBox(width: 12),
+                        Container(
+                          width: 48,
+                          height: 48,
+                          decoration: const BoxDecoration(color: SafeLensColors.action, shape: BoxShape.circle),
+                          child: const AppIcon(Icons.add_a_photo_rounded, color: Colors.white, size: 23),
+                        ),
+                      ]),
+                    ),
+                  ]),
+                ),
+              ),
+            ),
+          ),
+        )),
+        gap,
+        box(AppCard(
+          padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
+          child: IntrinsicHeight(
+            child: Row(children: [
+              _Figure(thisMonth, tr('Ce mois'), SafeLensColors.brandViolet),
+              VerticalDivider(width: 1, color: SafeLensColors.line),
+              _Figure(toFix, tr('À corriger'), SafeLensColors.amber),
+              VerticalDivider(width: 1, color: SafeLensColors.line),
+              _Figure(closed, tr('Clôturés'), SafeLensColors.teal),
+            ]),
+          ),
+        )),
+        gap,
+        box(AppGroup(children: [
+          AppRow(key: const Key('tile-inspections'), icon: Icons.checklist_rounded, color: const Color(0xFF34A853), title: tr('Inspections'), onTap: () => _module(InspectionsScreen(repository: InspectionsRepository(api)))),
+          AppRow(key: const Key('tile-permits'), icon: Icons.assignment_rounded, color: SafeLensColors.action, title: tr('Permis'), badge: _permitsTodo, onTap: () => _module(PermitsScreen(repository: PermitsRepository(api), mySites: user?.siteIds ?? const {}))),
+          AppRow(key: const Key('tile-ppe'), icon: Icons.health_and_safety_rounded, color: const Color(0xFF1784E0), title: tr('EPI'), badge: _ppeTodo, onTap: () => _module(PpeScreen(repository: PpeRepository(api), user: user))),
+          AppRow(key: const Key('tile-handover'), icon: Icons.record_voice_over_rounded, color: SafeLensColors.brandViolet, title: tr('Passation'), onTap: () => _module(HandoversScreen(repository: HandoversRepository(api)))),
+        ])),
+        const SliverToBoxAdapter(child: SizedBox(height: 28)),
+        box(SectionTitle(tr('Mes signalements'), action: _items == null ? null : tr('{0} au total', [_items!.length]))),
+        const SliverToBoxAdapter(child: SizedBox(height: 12)),
+        box(AppSegmented<_Filter>(segments: {for (final f in _Filter.values) f: f.label}, value: _filter, onChanged: (f) => setState(() => _filter = f))),
+        const SliverToBoxAdapter(child: SizedBox(height: 12)),
+        if (_error != null)
+          SliverToBoxAdapter(child: EmptyState(icon: Icons.wifi_off_rounded, text: _error!, action: tr('Réessayer'), onAction: reload))
+        else if (shown == null)
+          const SliverToBoxAdapter(child: SkeletonList(height: 88))
+        else if (shown.isEmpty)
+          SliverToBoxAdapter(
+            child: EmptyState(
+              icon: Icons.inbox_outlined,
+              text: _filter == _Filter.all ? tr('Aucun signalement pour l’instant.\nAppuyez sur « + » pour en créer un.') : tr('Rien dans cette catégorie.'),
+            ),
+          )
+        else
+          box(AppGroup(inset: 88, children: [
+            for (final i in shown)
+              _IosReport(
+                incident: i,
+                imageUrl: i.photos.isEmpty ? null : api.absolute(i.photos.first.url),
+                headers: _headers,
+                onTap: () => _open(i),
+              ),
+          ])),
+        const SliverToBoxAdapter(child: SizedBox(height: 130)),
+      ]),
+    );
+  }
+
   List<Incident>? _items;
   String? _error;
   Map<String, String> _headers = const {};
@@ -341,7 +615,7 @@ class _DashboardState extends State<_Dashboard> {
   Future<void> _open(Incident i) async {
     await Navigator.push(
       context,
-      MaterialPageRoute<void>(builder: (_) => IncidentDetailScreen(repository: widget.repository, incidentId: i.id, preview: i, headers: _headers)),
+      appRoute<void>((_) => IncidentDetailScreen(repository: widget.repository, incidentId: i.id, preview: i, headers: _headers)),
     );
     reload();
   }
@@ -355,8 +629,9 @@ class _DashboardState extends State<_Dashboard> {
     final toFix = items?.where((i) => i.status == IncidentStatus.returned).length;
     final closed = items?.where((i) => i.status == IncidentStatus.closed).length;
     final shown = items?.where(_filter.keep).toList();
+    if (isIos) return _iosBody(user, thisMonth: thisMonth, toFix: toFix, closed: closed, shown: shown);
 
-    return RefreshIndicator(
+    return RefreshIndicator.adaptive(
       onRefresh: reload,
       color: SafeLensColors.orange,
       edgeOffset: 40,
@@ -381,7 +656,7 @@ class _DashboardState extends State<_Dashboard> {
                             Text(user?.fullName ?? '',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w800)),
+                                style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w700)),
                           ]),
                         ),
                         Pressable(
@@ -394,7 +669,7 @@ class _DashboardState extends State<_Dashboard> {
                         padding: const EdgeInsets.fromLTRB(10, 6, 12, 6),
                         decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.22), borderRadius: BorderRadius.circular(999)),
                         child: Row(mainAxisSize: MainAxisSize.min, children: [
-                          const Icon(Icons.badge_outlined, color: Colors.white, size: 15),
+                          const AppIcon(Icons.badge_outlined, color: Colors.white, size: 15),
                           const SizedBox(width: 6),
                           Text(user?.role.label ?? '', style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w600)),
                         ]),
@@ -430,7 +705,7 @@ class _DashboardState extends State<_Dashboard> {
               child: Container(
                 padding: const EdgeInsets.all(18),
                 decoration: BoxDecoration(
-                  gradient: SafeLensGradients.ai,
+                  gradient: SafeLensGradients.violet,
                   borderRadius: BorderRadius.circular(26),
                   boxShadow: SafeLensShadows.glow(SafeLensColors.violet),
                 ),
@@ -438,17 +713,17 @@ class _DashboardState extends State<_Dashboard> {
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.2), borderRadius: BorderRadius.circular(18)),
-                    child: const Icon(Icons.auto_awesome, color: Colors.white, size: 26),
-                  ).animate(onPlay: (c) => c.repeat()).shimmer(delay: 1800.ms, duration: 1200.ms, color: Colors.white54),
+                    child: const AppIcon(Icons.add_a_photo_rounded, color: Colors.white, size: 26),
+                  ),
                   const SizedBox(width: 14),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(tr('Nouveau signalement'), style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w800)),
+                      Text(tr('Nouveau signalement'), style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w700)),
                       const SizedBox(height: 2),
-                      Text(tr('Photo + voix : l’IA rédige pour vous'), style: const TextStyle(color: Colors.white, fontSize: 12.5)),
+                      Text(tr('Une photo, une note vocale, et c’est envoyé'), style: const TextStyle(color: Colors.white, fontSize: 12.5)),
                     ]),
                   ),
-                  const Icon(Icons.chevron_right_rounded, color: Colors.white),
+                  const AppIcon(Icons.chevron_right_rounded, color: Colors.white),
                 ]),
               ),
               ),
@@ -538,13 +813,13 @@ class _DashboardState extends State<_Dashboard> {
                         duration: const Duration(milliseconds: 220),
                         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                         decoration: BoxDecoration(
-                          color: f == _filter ? SafeLensColors.ink : Colors.white,
+                          color: f == _filter ? SafeLensColors.ink : SafeLensColors.card,
                           borderRadius: BorderRadius.circular(999),
                           border: Border.all(color: f == _filter ? SafeLensColors.ink : SafeLensColors.line),
                         ),
                         child: Text(f.label,
                             style: TextStyle(
-                              color: f == _filter ? Colors.white : SafeLensColors.muted,
+                              color: f == _filter ? SafeLensColors.card : SafeLensColors.muted,
                               fontWeight: FontWeight.w700,
                               fontSize: 13,
                             )),
@@ -587,26 +862,46 @@ class _DashboardState extends State<_Dashboard> {
   }
 }
 
+/// Chiffre du tableau de bord de l'iPhone.
+class _Figure extends StatelessWidget {
+  const _Figure(this.value, this.label, this.color);
+
+  final int? value;
+  final String label;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Expanded(
+        child: Column(children: [
+          Text(value == null ? '–' : '$value', style: TextStyle(fontSize: 28, height: 1.1, fontWeight: FontWeight.w700, color: SafeLensColors.readable(color))),
+          const SizedBox(height: 3),
+          Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: SafeLensColors.muted, fontSize: 13)),
+        ]),
+      );
+}
+
 class _Avatar extends StatelessWidget {
-  const _Avatar({required this.name});
+  const _Avatar({required this.name, this.size = 48});
 
   final String name;
+  final double size;
 
   @override
   Widget build(BuildContext context) {
     final initials = name.trim().split(RegExp(r'\s+')).take(2).map((w) => w.isEmpty ? '' : w[0].toUpperCase()).join();
     return Container(
-      width: 48,
-      height: 48,
+      width: size,
+      height: size,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: isIos ? null : Colors.white,
+        gradient: isIos ? SafeLensGradients.hero : null,
         shape: BoxShape.circle,
-        border: Border.all(color: Colors.white.withValues(alpha: 0.6), width: 3),
+        border: isIos ? null : Border.all(color: Colors.white.withValues(alpha: 0.6), width: 3),
       ),
-      child: ShaderMask(
+      child: isIos ? Text(initials, style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: size * 0.38)) : ShaderMask(
         shaderCallback: (r) => SafeLensGradients.hero.createShader(r),
-        child: Text(initials, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 17)),
+        child: Text(initials, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 17)),
       ),
     );
   }
@@ -624,7 +919,7 @@ class _OutboxBanner extends StatelessWidget {
         listenable: outbox,
         builder: (context, _) {
           final n = outbox.pending;
-          if (n == 0) return const SizedBox.shrink();
+          if (n == 0) return outbox.repository.api.online.value ? const SizedBox.shrink() : const _OfflineStrip();
           final refused = outbox.entries.where((e) => e.lastError != null).toList();
           return Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
@@ -638,14 +933,14 @@ class _OutboxBanner extends StatelessWidget {
               ),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
-                  const Icon(Icons.cloud_upload_outlined, color: SafeLensColors.sky),
+                  AppIcon(Icons.cloud_upload_outlined, color: SafeLensColors.readable(SafeLensColors.sky, on: SafeLensColors.softSky)),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(tr('{0} rapport{1} en attente d’envoi', [n, n > 1 ? 's' : '']),
-                        style: const TextStyle(fontWeight: FontWeight.w800)),
+                        style: const TextStyle(fontWeight: FontWeight.w700)),
                   ),
                   outbox.flushing
-                      ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.5))
+                      ? const Spinner()
                       : TextButton(
                           onPressed: () async {
                             final sent = await outbox.flush();
@@ -659,7 +954,7 @@ class _OutboxBanner extends StatelessWidget {
                         ),
                 ]),
                 Text(tr('Enregistrés sans réseau : ils partent automatiquement dès que la connexion revient.'),
-                    style: const TextStyle(color: SafeLensColors.muted, fontSize: 12.5)),
+                    style: TextStyle(color: SafeLensColors.muted, fontSize: 12.5)),
                 for (final e in refused) ...[
                   const SizedBox(height: 6),
                   Text(tr('« {0} » refusé : {1}', [e.draft.title.isEmpty ? 'Sans titre' : e.draft.title, e.lastError]),
@@ -669,6 +964,28 @@ class _OutboxBanner extends StatelessWidget {
             ),
           );
         },
+      );
+}
+
+/// Sans réseau, rien en attente : on dit que signaler reste possible.
+class _OfflineStrip extends StatelessWidget {
+  const _OfflineStrip();
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        key: const Key('offline-strip'),
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        child: Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(color: SafeLensColors.softAmber, borderRadius: BorderRadius.circular(20)),
+          child: Row(children: [
+            AppIcon(Icons.wifi_off_rounded, size: 20, color: SafeLensColors.onAmber),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(tr('Hors ligne. Vous pouvez signaler : tout partira au retour du réseau.'), style: TextStyle(color: SafeLensColors.onAmber, fontWeight: FontWeight.w600, height: 1.3)),
+            ),
+          ]),
+        ),
       );
 }
 
@@ -683,7 +1000,7 @@ class _GlassButton extends StatelessWidget {
         Container(
           padding: const EdgeInsets.all(11),
           decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.22), borderRadius: BorderRadius.circular(16)),
-          child: Icon(icon, color: Colors.white, size: 22),
+          child: AppIcon(icon, color: Colors.white, size: 22),
         ),
         if (count > 0)
           Positioned(
@@ -698,7 +1015,7 @@ class _GlassButton extends StatelessWidget {
                 border: Border.all(color: Colors.white, width: 2),
               ),
               child: Text(count > 9 ? '9+' : '$count',
-                  textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800)),
+                  textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700)),
             ).animate(onPlay: (c) => c.repeat(reverse: true)).scaleXY(end: 1.12, duration: 700.ms),
           ),
       ]);
@@ -726,9 +1043,9 @@ class _Stat extends StatelessWidget {
               duration: const Duration(milliseconds: 900),
               curve: Curves.easeOutCubic,
               builder: (_, v, __) => Text(value == null ? '–' : '${v.round()}',
-                  style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, height: 1.1)),
+                  style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700, height: 1.1)),
             ),
-            Text(label, style: const TextStyle(color: SafeLensColors.muted, fontSize: 12, fontWeight: FontWeight.w500)),
+            Text(label, style: TextStyle(color: SafeLensColors.muted, fontSize: 12, fontWeight: FontWeight.w500)),
           ]),
           // Expanded doit rester l'enfant direct du Row : c'est la carte qu'on anime.
         ).animate(delay: (80 * order).ms).fadeIn(duration: 400.ms).slideY(begin: 0.4, curve: Curves.easeOutCubic),
@@ -763,13 +1080,58 @@ class _ReportCard extends StatelessWidget {
             Text(i.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
             const SizedBox(height: 4),
             Text('${i.reference} · ${formatDateTime(i.occurredAt)}',
-                maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: SafeLensColors.muted, fontSize: 12)),
+                maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: SafeLensColors.muted, fontSize: 12)),
             const SizedBox(height: 8),
             Wrap(spacing: 6, runSpacing: 6, children: [StatusChip(i.status), SeverityChip(i.severity)]),
           ]),
         ),
-        const Icon(Icons.chevron_right_rounded, color: SafeLensColors.muted),
+        AppIcon(Icons.chevron_right_rounded, color: SafeLensColors.muted),
       ]),
+    );
+  }
+}
+
+/// Signalement dans la liste groupée de l'iPhone.
+class _IosReport extends StatelessWidget {
+  const _IosReport({required this.incident, required this.imageUrl, required this.headers, required this.onTap});
+
+  final Incident incident;
+  final String? imageUrl;
+  final Map<String, String> headers;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final i = incident;
+    return InkWell(
+      onTap: onTap,
+      highlightColor: SafeLensColors.line,
+      splashColor: Colors.transparent,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 11, 14, 11),
+        child: Row(children: [
+          Hero(
+            tag: 'incident-photo-${i.id}',
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(10),
+              child: SizedBox(width: 60, height: 60, child: _Thumb(url: imageUrl, headers: headers, incident: i)),
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(i.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16)),
+              const SizedBox(height: 2),
+              Text('${i.reference} · ${formatDateTime(i.occurredAt)}',
+                  maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: SafeLensColors.muted, fontSize: 13)),
+              const SizedBox(height: 7),
+              Wrap(spacing: 6, runSpacing: 6, children: [StatusChip(i.status), SeverityChip(i.severity)]),
+            ]),
+          ),
+          const SizedBox(width: 8),
+          AppIcon(Icons.chevron_right_rounded, color: SafeLensColors.hint, size: 17),
+        ]),
+      ),
     );
   }
 }
@@ -787,7 +1149,7 @@ class _Thumb extends StatelessWidget {
       decoration: BoxDecoration(
         gradient: LinearGradient(colors: [incident.severity.softColor, incident.severity.color.withValues(alpha: 0.35)]),
       ),
-      child: Icon(incident.type.icon, color: incident.severity.color, size: 30),
+      child: AppIcon(incident.type.icon, color: incident.severity.color, size: 30),
     );
     if (url == null) return fallback;
     return Image.network(url!, headers: headers, fit: BoxFit.cover, errorBuilder: (_, __, ___) => fallback);
@@ -800,8 +1162,62 @@ class _Profile extends StatelessWidget {
   final AuthController auth;
   final Outbox outbox;
 
+  /// Des rapports hors ligne seraient perdus : on prévient avant de se déconnecter.
+  Future<void> _logout(BuildContext context) async {
+    if (outbox.pending > 0 &&
+        !await confirmDialog(
+          context,
+          title: tr('Rapports non envoyés'),
+          text: tr('{0} rapport(s) attendent le réseau. Ils seront envoyés à votre prochaine connexion sur ce téléphone.', [outbox.pending]),
+          action: tr('Se déconnecter'),
+          danger: true,
+        )) {
+      return;
+    }
+    auth.logout();
+  }
+
+  Widget _iosBody(BuildContext context) {
+    final u = auth.user;
+    return CustomScrollView(slivers: [
+      LargeTitle(title: tr('Profil')),
+      SliverPadding(
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 130),
+        sliver: SliverList.list(children: [
+          AppGroup(children: [
+            InkWell(
+              key: const Key('account'),
+              onTap: () => Navigator.push(context, appRoute<void>((_) => AccountScreen(auth: auth))),
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Row(children: [
+                  _Avatar(name: u?.fullName ?? '?', size: 58),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(u?.fullName ?? '', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
+                      const SizedBox(height: 2),
+                      Text(tr('Nom, mot de passe, appareils connectés'), style: TextStyle(color: SafeLensColors.muted, fontSize: 13.5)),
+                    ]),
+                  ),
+                  AppIcon(Icons.chevron_right_rounded, color: SafeLensColors.hint, size: 17),
+                ]),
+              ),
+            ),
+            AppRow(icon: Icons.badge_outlined, color: SafeLensColors.brandViolet, title: tr('Rôle'), value: u?.role.label ?? ''),
+          ]),
+          const SizedBox(height: 24),
+          SettingsCards(api: auth.api, onLanguage: (l) => auth.account.setLanguage(l.name).catchError((_) {})),
+          const SizedBox(height: 24),
+          AppGroup(children: [AppRow(icon: Icons.logout_rounded, color: const Color(0xFFD92D45), title: tr('Se déconnecter'), danger: true, onTap: () => _logout(context))]),
+        ]),
+      ),
+    ]);
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (isIos) return _iosBody(context);
     final u = auth.user;
     return ListView(padding: EdgeInsets.zero, children: [
       SizedBox(
@@ -813,7 +1229,7 @@ class _Profile extends StatelessWidget {
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 _Avatar(name: u?.fullName ?? '?').animate().scale(curve: Curves.easeOutBack, duration: 500.ms),
                 const SizedBox(height: 12),
-                Text(u?.fullName ?? '', style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
+                Text(u?.fullName ?? '', style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w700)),
                 Text(u?.email ?? '', style: TextStyle(color: Colors.white.withValues(alpha: 0.85))),
               ]),
             ),
@@ -825,52 +1241,35 @@ class _Profile extends StatelessWidget {
         child: Column(children: [
           AppCard(
             child: Row(children: [
-              const SoftIcon(Icons.badge_outlined, color: SafeLensColors.violet, background: SafeLensColors.softViolet),
+              SoftIcon(Icons.badge_outlined, color: SafeLensColors.violet, background: SafeLensColors.softViolet),
               const SizedBox(width: 12),
-              Expanded(child: Text(tr('Rôle'), style: const TextStyle(color: SafeLensColors.muted))),
+              Expanded(child: Text(tr('Rôle'), style: TextStyle(color: SafeLensColors.muted))),
               Text(u?.role.label ?? '', style: const TextStyle(fontWeight: FontWeight.w700)),
             ]),
           ),
           const SizedBox(height: 12),
           AppCard(
             key: const Key('account'),
-            onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => AccountScreen(auth: auth))),
+            onTap: () => Navigator.push(context, appRoute<void>((_) => AccountScreen(auth: auth))),
             child: Row(children: [
-              const SoftIcon(Icons.manage_accounts_outlined, color: SafeLensColors.orange, background: SafeLensColors.softOrange),
+              SoftIcon(Icons.manage_accounts_outlined, color: SafeLensColors.orange, background: SafeLensColors.softOrange),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(tr('Mon compte'), style: const TextStyle(fontWeight: FontWeight.w700)),
-                  Text(tr('Nom, mot de passe, appareils connectés'), style: const TextStyle(color: SafeLensColors.muted, fontSize: 13)),
+                  Text(tr('Nom, mot de passe, appareils connectés'), style: TextStyle(color: SafeLensColors.muted, fontSize: 13)),
                 ]),
               ),
-              const Icon(Icons.chevron_right_rounded, color: SafeLensColors.muted),
+              AppIcon(Icons.chevron_right_rounded, color: SafeLensColors.muted),
             ]),
           ),
           const SizedBox(height: 12),
-          SettingsCards(onLanguage: (l) => auth.account.setLanguage(l.name).catchError((_) {})),
+          SettingsCards(api: auth.api, onLanguage: (l) => auth.account.setLanguage(l.name).catchError((_) {})),
           const SizedBox(height: 12),
           AppCard(
-            onTap: () async {
-              // Des rapports hors ligne seraient perdus : on prévient avant de se déconnecter.
-              if (outbox.pending > 0) {
-                final ok = await showDialog<bool>(
-                  context: context,
-                  builder: (ctx) => AlertDialog(
-                    title: Text(tr('Rapports non envoyés')),
-                    content: Text(tr('{0} rapport(s) attendent le réseau. Ils seront envoyés à votre prochaine connexion sur ce téléphone.', [outbox.pending])),
-                    actions: [
-                      TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Annuler'))),
-                      TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('Se déconnecter'))),
-                    ],
-                  ),
-                );
-                if (ok != true) return;
-              }
-              auth.logout();
-            },
+            onTap: () => _logout(context),
             child: Row(children: [
-              const SoftIcon(Icons.logout_rounded, color: SafeLensColors.red, background: SafeLensColors.softRed),
+              SoftIcon(Icons.logout_rounded, color: SafeLensColors.red, background: SafeLensColors.softRed),
               const SizedBox(width: 12),
               Expanded(child: Text(tr('Se déconnecter'), style: const TextStyle(fontWeight: FontWeight.w700, color: SafeLensColors.red))),
             ]),
@@ -903,7 +1302,7 @@ class _Tile extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
               decoration: BoxDecoration(color: SafeLensColors.softOrange, borderRadius: BorderRadius.circular(999)),
-              child: Text('$todo', semanticsLabel: tr('{0} à faire', [todo]), style: TextStyle(color: SafeLensColors.readable(SafeLensColors.orange, on: SafeLensColors.softOrange), fontWeight: FontWeight.w800, fontSize: 12.5)),
+              child: Text('$todo', semanticsLabel: tr('{0} à faire', [todo]), style: TextStyle(color: SafeLensColors.readable(SafeLensColors.orange, on: SafeLensColors.softOrange), fontWeight: FontWeight.w700, fontSize: 12.5)),
             ),
         ]),
       );

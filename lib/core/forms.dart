@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'icons.dart';
 
 import 'theme.dart';
 
@@ -46,7 +47,7 @@ class FormError extends StatelessWidget {
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(color: SafeLensColors.softRed, borderRadius: BorderRadius.circular(14)),
                     child: Row(children: [
-                      const Icon(Icons.error_outline_rounded, color: SafeLensColors.red, size: 20),
+                      const AppIcon(Icons.error_outline_rounded, color: SafeLensColors.red, size: 20),
                       const SizedBox(width: 10),
                       Expanded(
                           child: Text(message!,

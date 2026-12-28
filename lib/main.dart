@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'core/icons.dart';
 
 import 'core/i18n.dart';
 import 'core/api_client.dart';
 import 'core/motion.dart';
+import 'core/offline_cache.dart';
+import 'core/server_address.dart';
 import 'core/theme.dart';
 import 'core/token_storage.dart';
 import 'features/auth/auth_controller.dart';
@@ -13,18 +16,22 @@ import 'features/auth/onboarding_screen.dart';
 import 'features/home/home_screen.dart';
 import 'features/incidents/incidents_repository.dart';
 import 'features/incidents/outbox.dart';
+import 'features/offline/voice_packs.dart';
 
 Future<void> main() async {
   // Doit précéder tout appel à un plugin (stockage sécurisé, etc.).
   WidgetsFlutterBinding.ensureInitialized();
   await AppSettings.instance.load();
   final api = ApiClient(tokens: TokenStorage());
+  await ServerAddress().apply(api);
+  await OfflineCache.instance.open();
+  await VoicePacks.instance.open();
   final auth = AuthController(api)..restore();
   final repository = IncidentsRepository(api);
   runApp(SafeLensApp(auth: auth, repository: repository, outbox: Outbox(repository)));
 }
 
-class SafeLensApp extends StatelessWidget {
+class SafeLensApp extends StatefulWidget {
   const SafeLensApp({super.key, required this.auth, required this.repository, this.outbox});
 
   final AuthController auth;
@@ -32,37 +39,91 @@ class SafeLensApp extends StatelessWidget {
   final Outbox? outbox;
 
   @override
-  Widget build(BuildContext context) {
-    final settings = AppSettings.instance;
-    return ListenableBuilder(
-      listenable: settings,
-      builder: (context, _) => MaterialApp(
+  State<SafeLensApp> createState() => _SafeLensAppState();
+}
+
+class _SafeLensAppState extends State<SafeLensApp> with WidgetsBindingObserver {
+  final _settings = AppSettings.instance;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _settings.addListener(_refresh);
+    SafeLensColors.dark = _dark;
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _settings.removeListener(_refresh);
+    super.dispose();
+  }
+
+  bool get _dark => switch (_settings.look) {
+        AppLook.light => false,
+        AppLook.dark => true,
+        AppLook.system => WidgetsBinding.instance.platformDispatcher.platformBrightness == Brightness.dark,
+      };
+
+  /// Le téléphone passe en mode sombre (réglage, ou coucher du soleil).
+  @override
+  void didChangePlatformBrightness() => _refresh();
+
+  void _refresh() {
+    if (!mounted) return;
+    final dark = _dark;
+    if (dark != SafeLensColors.dark) {
+      SafeLensColors.dark = dark;
+      // Les couleurs ne viennent pas d'un widget hérité : on redessine tout, sans perdre ni écran ni saisie.
+      void redraw(Element e) {
+        e.markNeedsBuild();
+        e.visitChildren(redraw);
+      }
+
+      (context as Element).visitChildren(redraw);
+    }
+    setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) => MaterialApp(
         title: 'SafeLens',
         debugShowCheckedModeBanner: false,
-        theme: SafeLensTheme.forField(gloves: settings.gloves),
-        locale: settings.lang.locale,
+        theme: SafeLensTheme.forField(gloves: _settings.gloves),
+        locale: _settings.lang.locale,
         supportedLocales: AppLang.values.map((l) => l.locale).toList(),
         localizationsDelegates: const [
           GlobalMaterialLocalizations.delegate,
           GlobalWidgetsLocalizations.delegate,
           GlobalCupertinoLocalizations.delegate,
         ],
-        // Mode gants : textes 15 % plus grands (les zones tactiles grandissent avec le thème).
         builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(settings.gloves ? 1.15 : 1)),
-          child: AnnotatedRegion<SystemUiOverlayStyle>(value: SystemUiOverlayStyle.dark, child: child!),
+          data: MediaQuery.of(context).copyWith(textScaler: _scale(context)),
+          child: AnnotatedRegion<SystemUiOverlayStyle>(
+            value: SafeLensTheme.statusBar,
+            // Toucher à côté d'un champ ferme le clavier : le pavé numérique de l'iPhone n'a pas de touche « OK ».
+            child: GestureDetector(onTap: () => FocusManager.instance.primaryFocus?.unfocus(), child: child!),
+          ),
         ),
         home: ListenableBuilder(
-          key: ValueKey(settings.lang), // la langue change : tous les écrans se reconstruisent
-          listenable: auth,
-          builder: (context, _) => switch (auth.status) {
+          key: ValueKey(_settings.lang), // la langue change : tous les écrans se reconstruisent
+          listenable: widget.auth,
+          builder: (context, _) => switch (widget.auth.status) {
             AuthStatus.unknown => const _Splash(),
-            AuthStatus.authenticated => HomeScreen(auth: auth, repository: repository, outbox: outbox),
-            AuthStatus.unauthenticated => _SignedOut(auth: auth),
+            AuthStatus.authenticated => HomeScreen(auth: widget.auth, repository: widget.repository, outbox: widget.outbox),
+            AuthStatus.unauthenticated => _SignedOut(auth: widget.auth),
           },
         ),
-      ),
-    );
+      );
+
+  /// Mode gants : textes 15 % plus grands. L'iPhone suit aussi « Taille du texte » des réglages, dans une limite
+  /// que les écrans supportent.
+  TextScaler _scale(BuildContext context) {
+    final gloves = _settings.gloves ? 1.15 : 1.0;
+    if (!isIos) return TextScaler.linear(gloves);
+    final system = MediaQuery.textScalerOf(context).scale(16) / 16;
+    return TextScaler.linear((system * gloves).clamp(0.9, 1.25));
   }
 }
 
@@ -129,7 +190,7 @@ class _SplashState extends State<_Splash> {
               duration: const Duration(milliseconds: 700),
               curve: Curves.easeOutBack,
               builder: (_, v, child) => Transform.scale(scale: v, child: child),
-              child: const Icon(Icons.verified_user_rounded, color: Colors.white, size: 72),
+              child: const AppIcon(Icons.verified_user_rounded, color: Colors.white, size: 72),
             ),
           ),
         ),

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import 'adaptive.dart';
 import 'i18n.dart';
 import 'theme.dart';
 
@@ -98,7 +99,7 @@ class _PhotoBackdropState extends State<PhotoBackdrop> with SingleTickerProvider
     return RepaintBoundary(
       child: ClipRect(
         child: Stack(fit: StackFit.expand, children: [
-          const ColoredBox(color: SafeLensColors.ink),
+          const ColoredBox(color: SafeLensColors.night),
           AnimatedBuilder(
             animation: Listenable.merge([_c, if (_scroll != null) _scroll]),
             child: image,
@@ -183,8 +184,10 @@ class SafeLensPageTransitions extends PageTransitionsBuilder {
 }
 
 /// Ouvre une page « depuis » la carte touchée : la carte s'agrandit jusqu'à remplir l'écran, et l'inverse au retour.
-Future<T?> openFrom<T>(BuildContext card, WidgetBuilder builder, {double radius = 22, Color color = SafeLensColors.background}) {
+Future<T?> openFrom<T>(BuildContext card, WidgetBuilder builder, {double radius = 22, bool modal = false}) {
   final nav = Navigator.of(card);
+  // iPhone : transition du système, avec le retour en glissant depuis le bord.
+  if (isIos) return nav.push<T>(appRoute<T>(builder, modal: modal));
   final box = card.findRenderObject();
   final root = nav.overlay?.context.findRenderObject();
   if (Motion.reduced(card) || box is! RenderBox || !box.hasSize || root is! RenderBox) {
@@ -195,7 +198,7 @@ Future<T?> openFrom<T>(BuildContext card, WidgetBuilder builder, {double radius 
     transitionDuration: const Duration(milliseconds: 440),
     reverseTransitionDuration: const Duration(milliseconds: 320),
     pageBuilder: (context, _, __) => builder(context),
-    transitionsBuilder: (_, a, __, child) => _GrowFrom(animation: a, from: from, radius: radius, color: color, child: child),
+    transitionsBuilder: (_, a, __, child) => _GrowFrom(animation: a, from: from, radius: radius, color: SafeLensColors.background, child: child),
   ));
 }
 
@@ -218,7 +221,7 @@ class _GrowFrom extends StatelessWidget {
             builder: (_, page) {
               final t = Curves.easeInOutCubicEmphasized.transform(animation.value);
               return Stack(children: [
-                Positioned.fill(child: IgnorePointer(child: ColoredBox(color: SafeLensColors.ink.withValues(alpha: 0.28 * t)))),
+                Positioned.fill(child: IgnorePointer(child: ColoredBox(color: SafeLensColors.night.withValues(alpha: 0.28 * t)))),
                 Positioned.fromRect(
                   rect: Rect.lerp(from, full, t)!,
                   child: ClipRRect(

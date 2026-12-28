@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/api_client.dart';
+import '../../core/offline_cache.dart';
 import '../../core/i18n.dart';
 import '../auth/user.dart';
 
@@ -157,7 +158,7 @@ class PpeRepository {
   Future<List<PpeItem>> catalog() async =>
       ((await api.get('/ppe/catalog'))['items'] as List? ?? const []).map((j) => PpeItem.fromJson(j as Map<String, dynamic>)).toList();
 
-  Future<List<PpeIssue>> mine() async => (await api.getList('/ppe/mine')).map((j) => PpeIssue.fromJson(j as Map<String, dynamic>)).toList();
+  Future<List<PpeIssue>> mine() async => (await OfflineCache.instance.through('ppe', () => api.getList('/ppe/mine'))).map((j) => PpeIssue.fromJson(j as Map<String, dynamic>)).toList();
   Future<PpeOverview> overview() async => PpeOverview.fromJson(await api.get('/ppe/overview'));
 
   Future<PpeIssue> request(Map<String, dynamic> body) async => PpeIssue.fromJson(await api.post('/ppe/requests', body));

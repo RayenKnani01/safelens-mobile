@@ -5,6 +5,7 @@ import '../../core/i18n.dart';
 
 import '../../core/api_client.dart';
 import '../../core/device.dart';
+import '../../core/offline_cache.dart';
 import 'account_api.dart';
 import 'user.dart';
 
@@ -17,9 +18,12 @@ class AuthController extends ChangeNotifier {
   }
 
   final ApiClient _api;
+  ApiClient get api => _api;
 
   /// Écrans de compte (demande, mot de passe oublié, réglages).
   late final account = AccountApi(_api);
+
+  static const _me = 'me';
 
   AuthStatus status = AuthStatus.unknown;
   User? user;
@@ -32,7 +36,13 @@ class AuthController extends ChangeNotifier {
         _set(AuthStatus.unauthenticated);
         return;
       }
-      user = User.fromJson(await _api.get('/auth/me'));
+      // Profil déjà connu : on entre tout de suite, avec ou sans réseau, et le serveur confirme ensuite.
+      final known = await OfflineCache.instance.read<Map<String, dynamic>>(_me);
+      if (known != null) {
+        user = User.fromJson(known);
+        _set(AuthStatus.authenticated);
+      }
+      user = User.fromJson(await OfflineCache.instance.through(_me, () => _api.get('/auth/me')));
       _set(AuthStatus.authenticated);
     } on ApiException catch (e) {
       // Hors ligne ou serveur en panne : on garde la session, l'inspecteur doit pouvoir travailler sans réseau.
@@ -87,12 +97,14 @@ class AuthController extends ChangeNotifier {
 
   Future<void> _enter(Map<String, dynamic> res) async {
     await _api.tokens.write(res['accessToken'] as String);
-    final me = User.fromJson(await _api.get('/auth/me'));
+    final json = await _api.get('/auth/me');
+    final me = User.fromJson(json);
     if (!mobileRoles.contains(me.role)) {
       await logout();
       throw ApiException(tr('Ce compte utilise le back-office web SafeLens.'), statusCode: 403);
     }
     user = me;
+    await OfflineCache.instance.put(_me, json);
     _set(AuthStatus.authenticated);
   }
 
@@ -113,6 +125,7 @@ class AuthController extends ChangeNotifier {
 
   Future<void> _forget() async {
     await _api.tokens.clear().catchError((_) {});
+    await OfflineCache.instance.clear();
     user = null;
     _set(AuthStatus.unauthenticated);
   }

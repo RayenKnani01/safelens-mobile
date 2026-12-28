@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import 'i18n_permits.dart';
+import 'i18n_phone.dart';
 import 'i18n_ppe.dart';
 
 /// Langues de l'interface. Le français est la langue source (les clés de [tr] sont les textes français).
@@ -13,6 +14,9 @@ extension AppLangX on AppLang {
   bool get rtl => this == AppLang.ar;
 }
 
+/// Clair, sombre, ou comme le téléphone.
+enum AppLook { system, light, dark }
+
 /// Langue choisie (gardée sur le téléphone) et préférences d'ergonomie terrain.
 class AppSettings extends ChangeNotifier {
   AppSettings._();
@@ -20,21 +24,27 @@ class AppSettings extends ChangeNotifier {
   static final instance = AppSettings._();
   static const _langKey = 'safelens.lang';
   static const _glovesKey = 'safelens.gloves';
+  static const _lookKey = 'safelens.look';
   final _storage = const FlutterSecureStorage();
 
   AppLang _lang = AppLang.fr;
   bool _gloves = false;
+  AppLook _look = AppLook.system;
 
   AppLang get lang => _lang;
 
   /// Mode gants : boutons et textes plus grands, pour le terrain.
   bool get gloves => _gloves;
 
+  AppLook get look => _look;
+
   Future<void> load() async {
     try {
       final l = await _storage.read(key: _langKey);
       _lang = AppLang.values.firstWhere((x) => x.name == l, orElse: () => AppLang.fr);
       _gloves = await _storage.read(key: _glovesKey) == '1';
+      final k = await _storage.read(key: _lookKey);
+      _look = AppLook.values.firstWhere((x) => x.name == k, orElse: () => AppLook.system);
     } catch (_) {}
     notifyListeners();
   }
@@ -55,11 +65,20 @@ class AppSettings extends ChangeNotifier {
     } catch (_) {}
   }
 
+  Future<void> setLook(AppLook l) async {
+    _look = l;
+    notifyListeners();
+    try {
+      await _storage.write(key: _lookKey, value: l.name);
+    } catch (_) {}
+  }
+
   /// Pour les tests.
   @visibleForTesting
   void reset() {
     _lang = AppLang.fr;
     _gloves = false;
+    _look = AppLook.system;
   }
 }
 
@@ -106,15 +125,28 @@ final _serverPatterns = [
 /// Textes français → (arabe, anglais).
 const Map<String, (String, String)> _table = {
   ...permitTexts,
+  ...phoneTexts,
   ...ppeTexts,
+  'Serveur': ('الخادم', 'Server'),
+  'Serveur : {0}': ('الخادم: {0}', 'Server: {0}'),
+  'Choisir le serveur': ('اختيار الخادم', 'Choose the server'),
+  'L’ordinateur où SafeLens est installé.': ('الحاسوب الذي ثُبّت عليه SafeLens.', 'The computer where SafeLens is installed.'),
+  'Chercher sur ce Wi-Fi': ('البحث على شبكة Wi-Fi هذه', 'Search this Wi-Fi'),
+  'Recherche…': ('جارٍ البحث…', 'Searching…'),
+  'Ou saisissez l’adresse affichée au démarrage du serveur :': ('أو أدخل العنوان الظاهر عند تشغيل الخادم:', 'Or type the address shown when the server starts:'),
+  'Adresse du serveur': ('عنوان الخادم', 'Server address'),
+  'Adresse incorrecte. Exemple : 192.168.1.20': ('عنوان غير صحيح. مثال: 192.168.1.20', 'Wrong address. Example: 192.168.1.20'),
+  'SafeLens ne répond pas à cette adresse.': ('لا يستجيب SafeLens على هذا العنوان.', 'SafeLens does not answer at this address.'),
+  'Aucun serveur trouvé. L’ordinateur et le téléphone doivent être sur le même Wi-Fi, et SafeLens démarré. Sur iPhone, acceptez l’accès au réseau local, puis réessayez.': (
+    'لم يُعثر على خادم. يجب أن يكون الحاسوب والهاتف على نفس شبكة Wi-Fi وأن يكون SafeLens مشغّلًا. على iPhone اسمح بالوصول إلى الشبكة المحلية ثم أعد المحاولة.',
+    'No server found. The computer and the phone must be on the same Wi-Fi, with SafeLens started. On iPhone, allow local network access, then try again.'
+  ),
   'OK': ('سليم', 'OK'),
   'Départ de feu repéré': ('رُصد بداية حريق', 'Fire spotted'),
   'Fumée repérée': ('رُصد دخان', 'Smoke spotted'),
   'Déversement repéré': ('رُصد انسكاب', 'Spill spotted'),
   'Agent sans casque': ('عامل بدون خوذة', 'Worker without a helmet'),
   'Agent sans gilet': ('عامل بدون سترة', 'Worker without a vest'),
-  'Rien de repéré sur cette photo.': ('لم يُرصد شيء في هذه الصورة.', 'Nothing spotted on this photo.'),
-  'Repéré sur le téléphone, sans réseau': ('رُصد على الهاتف دون شبكة', 'Spotted on the phone, no network needed'),
   'Langue de l’application': ('لغة التطبيق', 'App language'),
   'Mode gants': ('وضع القفازات', 'Gloves mode'),
   'Boutons et textes plus grands, contraste renforcé': ('أزرار ونصوص أكبر وتباين أقوى', 'Bigger buttons and text, stronger contrast'),
@@ -125,14 +157,10 @@ const Map<String, (String, String)> _table = {
   'Action validée par le superviseur. Merci !': ('صادق المشرف على الإجراء. شكرًا!', 'The supervisor approved this action. Thank you!'),
   'Actions': ('الإجراءات', 'Actions'),
   'Actions en cours': ('إجراءات جارية', 'Actions in progress'),
-  'Actions immédiates suggérées': ('إجراءات فورية مقترحة', 'Suggested immediate actions'),
   'Administrateur': ('مسؤول النظام', 'Administrator'),
   'Afficher': ('عرض', 'Show'),
-  'Ajoutez une photo ou une note vocale : l’IA proposera le titre, le type, la gravité et la description.': ('أضف صورة أو ملاحظة صوتية: سيقترح الذكاء الاصطناعي العنوان والنوع والخطورة والوصف.', 'Add a photo or a voice note: the AI will suggest the title, type, severity and description.'),
   'Ajoutez une photo preuve': ('أضف صورة إثبات', 'Add a proof photo'),
   'Alertes': ('التنبيهات', 'Alerts'),
-  'Analyse IA': ('تحليل الذكاء الاصطناعي', 'AI analysis'),
-  'Analyse impossible : {0}': ('تعذّر التحليل: {0}', 'Analysis failed: {0}'),
   'Annuler': ('إلغاء', 'Cancel'),
   'Appuyez pour parler': ('اضغط للتحدث', 'Tap to speak'),
   'Arabe, français ou anglais : la note est transcrite et le rapport est rédigé automatiquement.': ('بالعربية أو الفرنسية أو الإنجليزية: تُفرَّغ الملاحظة ويُكتب التقرير تلقائيًا.', 'Arabic, French or English: the note is transcribed and the report is written for you.'),
@@ -143,6 +171,7 @@ const Map<String, (String, String)> _table = {
   'Aucune action ne vous est confiée.': ('لا توجد إجراءات مسندة إليك.', 'No action is assigned to you.'),
   'Aucune description.': ('لا يوجد وصف.', 'No description.'),
   'Aucune notification pour l’instant.': ('لا توجد إشعارات حاليًا.', 'No notifications yet.'),
+  'Aucun son enregistré. Réessayez.': ('لم يُسجَّل أي صوت. أعد المحاولة.', 'No sound was recorded. Try again.'),
   'Autorisez le micro dans les réglages du téléphone.': ('اسمح باستخدام الميكروفون من إعدادات الهاتف.', 'Allow the microphone in the phone settings.'),
   'Autre': ('أخرى', 'Other'),
   'Bon retour !': ('مرحبًا بعودتك!', 'Welcome back!'),
@@ -172,7 +201,6 @@ const Map<String, (String, String)> _table = {
   'Corriger': ('تصحيح', 'Fix'),
   'Corriger la description': ('تصحيح الوصف', 'Fix the description'),
   'Critique': ('حرجة', 'Critical'),
-  'Dangers repérés': ('الأخطار المرصودة', 'Hazards found'),
   'Date': ('التاريخ', 'Date'),
   'Description': ('الوصف', 'Description'),
   'Direction': ('الإدارة', 'Management'),
@@ -180,12 +208,10 @@ const Map<String, (String, String)> _table = {
   'Décrivez ce que vous voyez, puis appuyez sur stop.': ('صف ما تراه ثم اضغط على إيقاف.', 'Describe what you see, then tap stop.'),
   'Décrivez le danger avec vos mots.': ('صف الخطر بكلماتك.', 'Describe the hazard in your own words.'),
   'Détails': ('التفاصيل', 'Details'),
-  'Détection sur les photos pas encore disponible : proposition basée sur la note vocale.': ('الكشف في الصور غير متاح بعد: الاقتراح مبني على الملاحظة الصوتية.', 'Photo detection not available yet: suggestion based on the voice note.'),
   'Déversement': ('انسكاب', 'Spill'),
   'E-mail professionnel': ('البريد الإلكتروني المهني', 'Work email'),
   'EPI manquant': ('غياب معدات الوقاية', 'Missing PPE'),
   'Effacer': ('مسح', 'Clear'),
-  'Elle est transcrite automatiquement.': ('تُفرَّغ تلقائيًا.', 'It is transcribed automatically.'),
   'En retard': ('متأخر', 'Late'),
   'En vérification': ('قيد التحقق', 'Under review'),
   'English': ('English', 'English'),
@@ -202,11 +228,9 @@ const Map<String, (String, String)> _table = {
   'Envoyés': ('المُرسلة', 'Sent'),
   'Erreur {0}': ('خطأ {0}', 'Error {0}'),
   'Ex. : Fuite sur la pompe P-102': ('مثال: تسرب في المضخة P-102', 'E.g. Leak on pump P-102'),
-  'Facultatif : l’IA ou la note vocale la rempliront': ('اختياري: سيملؤه الذكاء الاصطناعي أو الملاحظة الصوتية', 'Optional: the AI or the voice note will fill it'),
   'Faible': ('منخفضة', 'Low'),
   'Fermer': ('إغلاق', 'Close'),
   'Feu': ('حريق', 'Fire'),
-  'Fin de l’analyse IA…': ('إنهاء تحليل الذكاء الاصطناعي…', 'Finishing the AI analysis…'),
   'Flammes': ('لهب', 'Flames'),
   'Français': ('Français', 'Français'),
   'Fuite': ('تسرب', 'Leak'),
@@ -214,16 +238,11 @@ const Map<String, (String, String)> _table = {
   'GPS désactivé : activez la localisation': ('نظام تحديد المواقع معطّل: فعّل الموقع', 'GPS off: turn on location'),
   'Gilet': ('سترة', 'Vest'),
   'Gravité': ('الخطورة', 'Severity'),
-  'IA indisponible pour le moment : remplissez le formulaire, il sera envoyé normalement.': ('الذكاء الاصطناعي غير متاح حاليًا: املأ النموذج وسيُرسل بشكل عادي.', 'AI unavailable right now: fill in the form, it will be sent normally.'),
   'Inspecteur': ('مفتش', 'Inspector'),
   'Inspectez.\nSignalez.\nProtégez.': ('افحص.\nأبلِغ.\nاحمِ.', 'Inspect.\nReport.\nProtect.'),
   'Le superviseur a renvoyé ce rapport.': ('أعاد المشرف هذا التقرير.', 'The supervisor sent this report back.'),
-  'Les champs marqués « IA » ont été complétés : vérifiez-les et corrigez si besoin.': ('تم ملء الحقول المعلَّمة « IA »: راجعها وصحّحها عند الحاجة.', 'Fields marked « AI » were filled in: check them and fix if needed.'),
   'Lieu': ('المكان', 'Place'),
-  'L’IA a complété le rapport : vérifiez les champs marqués « IA », puis envoyez.': ('أكمل الذكاء الاصطناعي التقرير: راجع الحقول المعلَّمة « IA » ثم أرسل.', 'The AI completed the report: check the fields marked « AI », then send.'),
-  'L’IA analyse vos photos et votre note…': ('يحلّل الذكاء الاصطناعي صورك وملاحظتك…', 'The AI is analysing your photos and note…'),
-  'L’IA va proposer un titre…': ('سيقترح الذكاء الاصطناعي عنوانًا…', 'The AI will suggest a title…'),
-  'L’analyse n’a pas abouti : remplissez le formulaire, ou réessayez.': ('لم يكتمل التحليل: املأ النموذج أو أعد المحاولة.', 'The analysis did not finish: fill in the form, or try again.'),
+  'L’enregistrement n’a pas démarré. Réessayez.': ('لم يبدأ التسجيل. أعد المحاولة.', 'The recording did not start. Try again.'),
   'Ma position': ('موقعي', 'My location'),
   'Masquer': ('إخفاء', 'Hide'),
   'Mes actions': ('إجراءاتي', 'My actions'),
@@ -238,14 +257,10 @@ const Map<String, (String, String)> _table = {
   'Offshore': ('بحري', 'Offshore'),
   'OpenStreetMap contributors': ('OpenStreetMap contributors', 'OpenStreetMap contributors'),
   'Parlez dans\nvotre langue.': ('تحدّث\nبلغتك.', 'Speak in\nyour language.'),
-  'Pas dans votre note, à compléter : {0}': ('غير مذكور في ملاحظتك، يُرجى الإكمال: {0}', 'Not in your note, to complete: {0}'),
   'Pas de réseau : rapport enregistré sur le téléphone, envoi automatique au retour de la connexion.': ('لا توجد شبكة: حُفظ التقرير على الهاتف وسيُرسل تلقائيًا عند عودة الاتصال.', 'No network: report saved on the phone, sent automatically when the connection is back.'),
-  'Pas trouvé dans votre note : à compléter': ('غير موجود في ملاحظتك: يُرجى الإكمال', 'Not found in your note: please complete'),
   'Passer': ('تخطٍّ', 'Skip'),
   'Personne': ('شخص', 'Person'),
   'Photo': ('صورة', 'Photo'),
-  'Photo + voix : l’IA rédige pour vous': ('صورة + صوت: الذكاء الاصطناعي يكتب عنك', 'Photo + voice: the AI writes it for you'),
-  'Photo + voix, l’IA s’occupe du reste': ('صورة + صوت، والذكاء الاصطناعي يتكفّل بالباقي', 'Photo + voice, the AI does the rest'),
   'Photographier le résultat': ('صوّر النتيجة', 'Photograph the result'),
   'Photos': ('الصور', 'Photos'),
   'Position GPS': ('الموقع الجغرافي', 'GPS position'),
@@ -253,27 +268,20 @@ const Map<String, (String, String)> _table = {
   'Position indisponible (facultatif)': ('الموقع غير متاح (اختياري)', 'Location unavailable (optional)'),
   'Position non utilisée': ('لم يُستخدم الموقع', 'Location not used'),
   'Position refusée (facultatif)': ('تم رفض الموقع (اختياري)', 'Location denied (optional)'),
-  'Pourquoi cette gravité': ('لماذا هذه الخطورة', 'Why this severity'),
   'Prendre une photo': ('التقاط صورة', 'Take a photo'),
   'Presque-accident': ('حادث وشيك', 'Near miss'),
   'Preuve de réalisation': ('إثبات الإنجاز', 'Proof of completion'),
   'Preuve envoyée{0}. En attente de vérification.': ('أُرسل الإثبات{0}. في انتظار التحقق.', 'Proof sent{0}. Waiting for review.'),
   'Profil': ('الملف الشخصي', 'Profile'),
-  'Proposé par l’IA : modifiable': ('مقترح من الذكاء الاصطناعي: قابل للتعديل', 'Suggested by the AI: editable'),
   'Précisions :': ('توضيحات:', 'Details:'),
-  'Précisions demandées': ('توضيحات مطلوبة', 'Questions to answer'),
-  'Préparation…': ('جارٍ التحضير…', 'Preparing…'),
   'Raffinerie': ('مصفاة', 'Refinery'),
   'Rapport renvoyé au superviseur': ('أُعيد إرسال التقرير إلى المشرف', 'Report sent back to the supervisor'),
-  'Rapport rédigé par l’IA': ('تقرير كتبه الذكاء الاصطناعي', 'Report written by the AI'),
   'Rapports non envoyés': ('تقارير غير مُرسلة', 'Unsent reports'),
   'Recherche de la position…': ('جارٍ تحديد الموقع…', 'Finding your location…'),
-  'Reconnu dans votre note': ('تم التعرّف عليه في ملاحظتك', 'Recognised in your note'),
   'Renvoyer au superviseur': ('إعادة الإرسال إلى المشرف', 'Send back to the supervisor'),
   'Responsable HSE': ('مسؤول الصحة والسلامة والبيئة', 'HSE manager'),
   'Retour': ('رجوع', 'Back'),
   'Rien dans cette catégorie.': ('لا شيء في هذه الفئة.', 'Nothing in this category.'),
-  'Rien à faire pour l’instant 🎉': ('لا شيء للقيام به حاليًا 🎉', 'Nothing to do for now 🎉'),
   'Réessayer': ('إعادة المحاولة', 'Retry'),
   'Rôle': ('الدور', 'Role'),
   'SAFELENS · ETAP': ('SAFELENS · ETAP', 'SAFELENS · ETAP'),
@@ -304,11 +312,9 @@ const Map<String, (String, String)> _table = {
   'Transcription impossible.': ('تعذّر التفريغ.', 'Transcription failed.'),
   'Transcription non disponible.': ('التفريغ غير متاح.', 'Transcription not available.'),
   'Type': ('النوع', 'Type'),
-  'Une photo, une note vocale : l’IA détecte les dangers et rédige le rapport pour vous.': ('صورة وملاحظة صوتية: يكشف الذكاء الاصطناعي الأخطار ويكتب التقرير عنك.', 'A photo, a voice note: the AI spots hazards and writes the report for you.'),
   'Usine gaz': ('مصنع غاز', 'Gas plant'),
   'Validé': ('مُعتمد', 'Approved'),
   'Validée': ('مُعتمدة', 'Approved'),
-  'Vous pouvez continuer à remplir le formulaire.': ('يمكنك متابعة ملء النموذج.', 'You can keep filling in the form.'),
   'Zone, unité, équipement': ('المنطقة، الوحدة، المعدّة', 'Area, unit, equipment'),
   'du plus proche': ('من الأقرب', 'nearest first'),
   'en quelques secondes': ('في ثوانٍ', 'in seconds'),
@@ -335,7 +341,6 @@ const Map<String, (String, String)> _table = {
   'Électrique': ('كهربائي', 'Electrical'),
   'Élevée': ('مرتفعة', 'High'),
   'à l’instant': ('الآن', 'just now'),
-  '✦ Proposée par l’IA': ('✦ اقترحها الذكاء الاصطناعي', '✦ Suggested by the AI'),
   // Sprint 8 : inspections et passations
   'Quelle check-list ?': ('أي قائمة تفتيش؟', 'Which checklist?'),
   '{0} points': ('{0} نقاط', '{0} items'),
@@ -344,7 +349,6 @@ const Map<String, (String, String)> _table = {
   'Envoi des photos en cours…': ('جارٍ إرسال الصور…', 'Uploading photos…'),
   'Photo de l’écart': ('صورة المخالفة', 'Photo of the issue'),
   'Changer': ('تغيير', 'Change'),
-  'Repéré sur les photos sans réseau : {0}. À compléter par l’inspecteur.': ('رُصد في الصور دون اتصال: {0}. يُكمله المفتش.', 'Spotted on the photos offline: {0}. To be completed by the inspector.'),
   'Passation de poste': ('تسليم المناوبة', 'Shift handover'),
   'Ma passation': ('تسليمي', 'My handover'),
   'Aucune passation pour l’instant.': ('لا يوجد تسليم حتى الآن.', 'No handover yet.'),
@@ -355,7 +359,6 @@ const Map<String, (String, String)> _table = {
   '✓ Lu': ('✓ مقروء', '✓ Read'),
   'Accuser réception': ('تأكيد الاستلام', 'Acknowledge'),
   'Ma passation de poste': ('تسليم مناوبتي', 'My shift handover'),
-  'Dites ce qui est en cours, les risques et ce qui reste à faire. L’IA en fait un résumé pour l’équipe suivante.': ('اذكر ما هو قيد التنفيذ والمخاطر وما تبقى. يلخّصه الذكاء الاصطناعي للفريق التالي.', 'Say what is in progress, the risks and what is left to do. The AI summarises it for the next shift.'),
   'Inspections': ('التفتيشات', 'Inspections'),
   'Passation': ('التسليم', 'Handover'),
   'Conforme': ('مطابق', 'Compliant'),
@@ -382,7 +385,6 @@ const Map<String, (String, String)> _table = {
   'Ce que l’équipe précédente vous laisse': ('ما تركه لكم الفريق السابق', 'What the previous shift leaves you'),
   '{0} à faire': ('{0} للإنجاز', '{0} to do'),
   'Passation envoyée': ('أُرسل التسليم', 'Handover sent'),
-  'L’IA prépare le résumé pour l’équipe suivante.': ('يُعدّ الذكاء الاصطناعي الملخص للفريق التالي.', 'The AI is preparing the summary for the next shift.'),
   'Inspection envoyée': ('أُرسل التفتيش', 'Inspection sent'),
   'Tout est conforme': ('كل شيء مطابق', 'All compliant'),
   '{0} incident(s) ouvert(s)': ('فُتح {0} حادث', '{0} incident(s) opened'),
