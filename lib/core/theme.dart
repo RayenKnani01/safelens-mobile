@@ -30,8 +30,12 @@ class SafeLensColors {
   /// Fond d'un bouton principal de l'iPhone : texte blanc lisible dans les deux modes.
   static const action = Color(0xFFCB4209);
 
+  /// Onglet choisi, sur la pastille de la barre de verre.
+  static Color get onLens => dark ? const Color(0xFFFFA678) : const Color(0xFFAD3604);
+  static Color get lens => dark ? const Color(0x2EFFFFFF) : const Color(0x14000000);
+
   /// Action irréversible, en texte sur le verre : lisible dans les deux modes.
-  static Color get stop => dark ? const Color(0xFFFF8088) : const Color(0xFFB4162F);
+  static Color get stop => dark ? const Color(0xFFFF9AA0) : const Color(0xFFA3122A);
 
   static Color _pick(Color light, Color darkAndroid, Color lightIos, Color darkIos) =>
       isIos ? (dark ? darkIos : lightIos) : (dark ? darkAndroid : light);

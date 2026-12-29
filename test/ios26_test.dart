@@ -191,6 +191,10 @@ void main() {
           if (thick) expect(ratio(SafeLensColors.stop, Color.alphaBlend(SafeLensColors.field, glass)), greaterThanOrEqualTo(4.5), reason: 'action irréversible, sombre $dark, sur $under');
         }
       }
+      for (final under in [SafeLensColors.background, SafeLensColors.card]) {
+        final tab = Color.alphaBlend(SafeLensColors.lens, Color.alphaBlend(Glass.fill(thick: false, solid: false), under));
+        expect(ratio(SafeLensColors.onLens, tab), greaterThanOrEqualTo(4.5), reason: 'onglet choisi, sombre $dark, sur $under');
+      }
     }
     SafeLensColors.dark = false;
     debugDefaultTargetPlatformOverride = null;
@@ -254,7 +258,7 @@ void main() {
   });
 
   ios('feuille détachée des bords, au-dessus du clavier', (t) async {
-    await show(t, Scaffold(body: Builder(builder: (c) => TextButton(onPressed: () => openSheet<void>(c, const SheetBody(title: 'Refuser', children: [TextField(), SizedBox(height: 40)])), child: const Text('ouvrir')))));
+    await show(t, Scaffold(body: Center(child: Builder(builder: (c) => TextButton(onPressed: () => openSheet<void>(c, const SheetBody(title: 'Refuser', children: [TextField(), SizedBox(height: 40)])), child: const Text('ouvrir'))))));
     await t.tap(find.text('ouvrir'));
     await t.pumpAndSettle();
     var sheet = t.getRect(find.descendant(of: find.byType(GlassSheet), matching: find.byType(Glass)));
@@ -275,7 +279,7 @@ void main() {
       t.platformDispatcher.textScaleFactorTestValue = 1.25;
       addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
       bool? got;
-      await show(t, Scaffold(body: Builder(builder: (c) => TextButton(onPressed: () async => got = await confirmDialog(c, title: tr('Fausse alerte ?'), text: tr('L’alerte s’arrête pour tout le monde.'), action: tr('C’est une fausse alerte'), danger: true), child: const Text('ouvrir')))),
+      await show(t, Scaffold(body: Center(child: Builder(builder: (c) => TextButton(onPressed: () async => got = await confirmDialog(c, title: tr('Fausse alerte ?'), text: tr('L’alerte s’arrête pour tout le monde.'), action: tr('C’est une fausse alerte'), danger: true), child: const Text('ouvrir'))))),
           dir: lang.rtl ? TextDirection.rtl : TextDirection.ltr);
       await t.tap(find.text('ouvrir'));
       await t.pumpAndSettle();

@@ -33,7 +33,7 @@ class Glass extends StatelessWidget {
   static Color fill({required bool thick, required bool solid}) {
     final dark = SafeLensColors.dark;
     final base = dark ? (thick ? const Color(0xFF1C1C1E) : const Color(0xFF232326)) : (thick ? const Color(0xFFF7F7FA) : Colors.white);
-    return solid ? base : base.withValues(alpha: thick ? (dark ? 0.86 : 0.88) : (dark ? 0.66 : 0.72));
+    return solid ? base : base.withValues(alpha: thick ? (dark ? 0.9 : 0.88) : (dark ? 0.7 : 0.72));
   }
 
   /// Couleurs renforcées de 60 % : le flou seul donnerait un gris terne.

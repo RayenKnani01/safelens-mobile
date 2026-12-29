@@ -490,11 +490,11 @@ class _GlassTabBarState extends State<_GlassTabBar> with SingleTickerProviderSta
       index: widget.index,
       onChanged: widget.onChanged,
       lens: DecoratedBox(
-        decoration: BoxDecoration(color: SafeLensColors.dark ? const Color(0x2EFFFFFF) : const Color(0x14000000), borderRadius: BorderRadius.circular(999)),
+        decoration: BoxDecoration(color: SafeLensColors.lens, borderRadius: BorderRadius.circular(999)),
       ),
       builder: (_, i, near) {
         final (off, on, label, badge) = tabs[i];
-        final color = Color.lerp(SafeLensColors.ink, SafeLensColors.accent, near)!;
+        final color = Color.lerp(SafeLensColors.ink, SafeLensColors.onLens, near)!;
         return Column(mainAxisAlignment: MainAxisAlignment.center, children: [
           icon(near > 0.5 ? on : off, color, badge),
           const SizedBox(height: 2),
@@ -551,7 +551,7 @@ class _GlassTabBarState extends State<_GlassTabBar> with SingleTickerProviderSta
                                   key: const Key('expand-tabs'),
                                   behavior: HitTestBehavior.opaque,
                                   onTap: widget.onExpand,
-                                  child: Center(child: icon(active, SafeLensColors.accent, badge)),
+                                  child: Center(child: icon(active, SafeLensColors.onLens, badge)),
                                 ),
                               ),
                             ),
