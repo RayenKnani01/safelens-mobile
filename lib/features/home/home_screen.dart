@@ -252,7 +252,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         await Navigator.push(context, appRoute<bool>((_) => ActionDetailScreen(repository: _actions, action: a)));
         _actionsKey.currentState?.reload();
       } catch (e) {
-        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorText(e))));
       }
     } else if (n.kind.startsWith('inspection_')) {
       final repo = InspectionsRepository(widget.repository.api);
@@ -265,7 +265,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         if (!mounted) return;
         await Navigator.push(context, appRoute<bool>((_) => InspectionFormScreen(repository: repo, inspection: i)));
       } catch (e) {
-        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorText(e))));
       }
     } else if (n.kind.startsWith('emergency_') && n.targetId != null) {
       await _openEmergency(n.targetId!);
@@ -787,7 +787,7 @@ class _DashboardState extends State<_Dashboard> {
         });
       }
     } catch (e) {
-      if (mounted) setState(() => _error = '$e');
+      if (mounted) setState(() => _error = errorText(e));
     }
     final me = widget.auth.user;
     if (me != null && reviews(me)) {

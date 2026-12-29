@@ -41,7 +41,7 @@ class NotificationsScreenState extends State<NotificationsScreen> {
         });
       }
     } catch (e) {
-      if (mounted) setState(() => _error = '$e');
+      if (mounted) setState(() => _error = errorText(e));
     }
   }
 

@@ -39,7 +39,7 @@ class _OfflineScreenState extends State<OfflineScreen> {
       await _packs.refresh(widget.api);
       await OfflineCache.instance.put('sites', await widget.api.getList('/sites'));
     } catch (e) {
-      if (!isNetworkError(e)) _error = '$e';
+      if (!isNetworkError(e)) _error = errorText(e);
     }
     final sites = await OfflineCache.instance.read<List<dynamic>>('sites');
     final at = await OfflineCache.instance.savedAt('sites');
@@ -56,7 +56,7 @@ class _OfflineScreenState extends State<OfflineScreen> {
     try {
       await _packs.download(widget.api, p);
     } catch (e) {
-      if (mounted) setState(() => _error = '$e');
+      if (mounted) setState(() => _error = errorText(e));
     }
   }
 

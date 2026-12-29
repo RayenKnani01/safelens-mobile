@@ -74,7 +74,7 @@ class _PpeScreenState extends State<PpeScreen> {
       await action();
       await _load();
     } catch (e) {
-      if (mounted) _snack('$e');
+      if (mounted) _snack(errorText(e));
     } finally {
       if (mounted) setState(() => _busy = null);
     }

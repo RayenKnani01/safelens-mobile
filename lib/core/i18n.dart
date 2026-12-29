@@ -95,6 +95,13 @@ String tr(String fr, [List<Object?> args = const []]) {
   return s;
 }
 
+/// Erreur montrée à l'utilisateur. Une réponse que l'application ne sait pas lire ne lui dirait rien : le détail va dans le journal.
+String errorText(Object e) {
+  if (e is! Error && e is! FormatException) return '$e';
+  debugPrint('Réponse illisible : $e${e is Error ? '\n${e.stackTrace}' : ''}');
+  return tr('L’application n’a pas compris la réponse du serveur. Réessayez, ou mettez-la à jour.');
+}
+
 /// Traduit une réponse du serveur, toujours en français, dont certaines contiennent un nombre.
 String trServer(String message) {
   if (AppSettings.instance.lang == AppLang.fr || _table.containsKey(message)) return tr(message);

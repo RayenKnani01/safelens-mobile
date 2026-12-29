@@ -60,7 +60,7 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
         });
       }
     } catch (e) {
-      if (mounted) setState(() => _error = '$e');
+      if (mounted) setState(() => _error = errorText(e));
     }
   }
 
@@ -164,7 +164,7 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
       await widget.repository.addPhoto(p.id, x.path, before: !p.started);
       await _load();
     } catch (e) {
-      if (mounted) _snack('$e');
+      if (mounted) _snack(errorText(e));
     } finally {
       if (mounted) setState(() => _uploading = false);
     }

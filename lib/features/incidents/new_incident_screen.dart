@@ -393,7 +393,7 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
       if (isNetworkError(e)) {
         await _fillHere();
       } else if (mounted) {
-        setState(() => _aiError = '$e');
+        setState(() => _aiError = errorText(e));
       }
     } finally {
       if (mounted) setState(() => _analyzing = false);
@@ -539,7 +539,7 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
       if (mounted) Navigator.pop(context, incident);
     } catch (e) {
       if (widget.outbox != null && isNetworkError(e)) return await _keep();
-      if (mounted) setState(() => _error = '$e\nVos données sont conservées : appuyez à nouveau sur Envoyer.');
+      if (mounted) setState(() => _error = '${errorText(e)}\n${tr('Vos données sont conservées : appuyez à nouveau sur Envoyer.')}');
     } finally {
       if (mounted) setState(() => _sending = false);
     }

@@ -48,7 +48,7 @@ class _InspectionsScreenState extends State<InspectionsScreen> {
         });
       }
     } catch (e) {
-      if (mounted) setState(() => _error = '$e');
+      if (mounted) setState(() => _error = errorText(e));
     }
   }
 
@@ -89,7 +89,7 @@ class _InspectionsScreenState extends State<InspectionsScreen> {
       await _open(i);
       _load();
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text('$e')));
+      messenger.showSnackBar(SnackBar(content: Text(errorText(e))));
     }
   }
 
@@ -240,7 +240,7 @@ class _InspectionFormScreenState extends State<InspectionFormScreen> {
     } catch (e) {
       if (mounted) {
         setState(() => _photos.remove(key));
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorText(e))));
       }
     } finally {
       if (mounted) setState(() => _uploading.remove(key));
@@ -305,7 +305,7 @@ class _InspectionFormScreenState extends State<InspectionFormScreen> {
       );
       if (mounted) Navigator.pop(context, true);
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorText(e))));
     } finally {
       if (mounted) setState(() => _sending = false);
     }

@@ -56,7 +56,7 @@ class _PermitsScreenState extends State<PermitsScreen> {
         });
       }
     } catch (e) {
-      if (mounted) setState(() => _error = '$e');
+      if (mounted) setState(() => _error = errorText(e));
     }
   }
 

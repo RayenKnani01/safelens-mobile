@@ -64,4 +64,6 @@ const Map<String, (String, String)> phoneTexts = {
   '{0} % de {1}': ('{0} % من {1}', '{0}% of {1}'),
   'Sur ce téléphone · {0}': ('على هذا الهاتف · {0}', 'On this phone · {0}'),
   'Afficher les onglets': ('إظهار علامات التبويب', 'Show the tabs'),
+  'L’application n’a pas compris la réponse du serveur. Réessayez, ou mettez-la à jour.': ('لم يفهم التطبيق ردّ الخادم. حاول مرة أخرى أو حدّث التطبيق.', 'The app did not understand the server’s answer. Try again, or update the app.'),
+  'Vos données sont conservées : appuyez à nouveau sur Envoyer.': ('بياناتك محفوظة: اضغط على «إرسال» مرة أخرى.', 'Your data is kept: tap Send again.'),
 };

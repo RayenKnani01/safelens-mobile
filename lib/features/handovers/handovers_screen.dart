@@ -100,7 +100,7 @@ class _HandoversScreenState extends State<HandoversScreen> {
         });
       }
     } catch (e) {
-      if (mounted) setState(() => _error = '$e');
+      if (mounted) setState(() => _error = errorText(e));
     }
   }
 
@@ -123,7 +123,7 @@ class _HandoversScreenState extends State<HandoversScreen> {
       final n = await widget.repository.ack(h.id);
       setState(() => _items = [for (final x in _items!) x.id == n.id ? n : x]);
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorText(e))));
     }
   }
 
@@ -237,7 +237,7 @@ class _RecordSheetState extends State<_RecordSheet> {
     } catch (e) {
       if (mounted) {
         setState(() => _sending = false);
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorText(e))));
       }
     }
   }

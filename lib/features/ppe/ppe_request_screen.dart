@@ -63,7 +63,7 @@ class _PpeRequestScreenState extends State<PpeRequestScreen> with FormRunner {
         _site = widget.replaces == null ? siteToSuggest(sites, widget.mySites) : sites.where((s) => s.id == widget.replaces!.siteId).firstOrNull;
       });
     } catch (e) {
-      if (mounted) setState(() => _loadError = '$e');
+      if (mounted) setState(() => _loadError = errorText(e));
     }
   }
 

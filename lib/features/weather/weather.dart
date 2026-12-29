@@ -131,7 +131,7 @@ class HourWeather {
         humidity = _i(j['humidity']),
         gust = _d(j['gust']),
         visibility = (j['visibility'] as num?)?.toDouble(),
-        work = _i((j['work'] as Map?)?['moderate'] ?? 60),
+        work = _i(j['work'] is Map ? (j['work'] as Map)['moderate'] : j['work'] ?? 60), // un nombre, avec les anciens serveurs
         levels = {Hazard.heat: _i(j['heat']), Hazard.wind: _i(j['windLevel']), Hazard.sand: _i(j['sand'])};
 
   final DateTime at;

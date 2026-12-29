@@ -52,7 +52,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
         _error = null;
       });
     } catch (e) {
-      if (mounted) setState(() => _error = '$e');
+      if (mounted) setState(() => _error = errorText(e));
     }
   }
 
@@ -288,7 +288,7 @@ class _ActionSheetState extends State<_ActionSheet> with FormRunner {
         _who ??= all.where((p) => p.id == widget.incident.reporterId).firstOrNull?.id;
       });
     } catch (e) {
-      if (mounted) setState(() => error = '$e');
+      if (mounted) setState(() => error = errorText(e));
     }
   }
 

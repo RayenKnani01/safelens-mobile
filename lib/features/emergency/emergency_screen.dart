@@ -69,7 +69,7 @@ class _EmergencyScreenState extends State<EmergencyScreen> with FormRunner {
       if (unsent != null) await widget.center.answer(widget.id, unsent, fix: _me);
       _show(await _repo.get(widget.id));
     } catch (e) {
-      if (mounted) setState(() => _loadError = '$e');
+      if (mounted) setState(() => _loadError = errorText(e));
     }
   }
 

@@ -69,7 +69,7 @@ class _IncidentDetailScreenState extends State<IncidentDetailScreen> {
       }
       await _loadActions();
     } catch (e) {
-      if (mounted) setState(() => _error = '$e');
+      if (mounted) setState(() => _error = errorText(e));
     }
   }
 
@@ -103,7 +103,7 @@ class _IncidentDetailScreenState extends State<IncidentDetailScreen> {
       try {
         next = await widget.repository.transition(i.id, to);
       } catch (e) {
-        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorText(e))));
       } finally {
         if (mounted) setState(() => _busy = false);
       }

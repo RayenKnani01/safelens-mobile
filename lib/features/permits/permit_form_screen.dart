@@ -73,7 +73,7 @@ class _PermitFormScreenState extends State<PermitFormScreen> with FormRunner {
         _site ??= siteToSuggest(sites, widget.mySites);
       });
     } catch (e) {
-      if (mounted) setState(() => _loadError = '$e');
+      if (mounted) setState(() => _loadError = errorText(e));
     }
   }
 

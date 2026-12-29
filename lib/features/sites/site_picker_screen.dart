@@ -66,7 +66,7 @@ class _SitePickerScreenState extends State<SitePickerScreen> with TickerProvider
         _selected = s.where((x) => x.id == widget.selectedId).firstOrNull;
       });
     } catch (e) {
-      if (mounted) setState(() => _error = '$e');
+      if (mounted) setState(() => _error = errorText(e));
     }
   }
 

@@ -49,7 +49,7 @@ class _WeatherScreenState extends State<WeatherScreen> {
         _error = null;
       });
     } catch (e) {
-      if (mounted) setState(() => _error = '$e'.replaceFirst('Exception: ', ''));
+      if (mounted) setState(() => _error = errorText(e));
     }
   }
 
