@@ -113,7 +113,7 @@ class SafeLensGradients {
   static const photoPetrol = LinearGradient(
     begin: AlignmentDirectional.topStart,
     end: AlignmentDirectional.bottomEnd,
-    colors: [Color(0xE6082E39), Color(0xB314505F), Color(0x802A8092)],
+    colors: [Color(0xE60B3C49), Color(0xB31C2B33), Color(0x8C243640)],
   );
 
   /// Photo plein écran avec le texte en bas.
