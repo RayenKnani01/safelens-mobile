@@ -234,7 +234,7 @@ class ActionsCard extends StatelessWidget {
               OutlinedButton.icon(
                 key: const Key('add-action'),
                 onPressed: onAdd,
-                style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48), foregroundColor: SafeLensColors.ink, side: BorderSide(color: SafeLensColors.line, width: 1.5)),
+                style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48), foregroundColor: SafeLensColors.ink, side: isIos ? BorderSide.none : BorderSide(color: SafeLensColors.line, width: 1.5)),
                 icon: const AppIcon(Icons.add_rounded, size: 20),
                 label: Text(tr('Assigner une action')),
               ),

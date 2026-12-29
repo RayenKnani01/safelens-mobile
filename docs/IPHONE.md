@@ -54,3 +54,10 @@ Le derja n'a pas été mesuré.
 - L'application s'ouvre pendant **7 jours**. Ensuite, recommencez l'étape 2.3 avec le même fichier et le même identifiant, sans supprimer l'application : les rapports gardés hors ligne restent.
 - Trois applications installées de cette façon au plus.
 - Pas d'App Store ni de TestFlight : il faut le programme Apple payant (99 $ par an).
+
+## Dessin et gestes (iOS 26)
+
+- Barres, boutons, feuilles et menus en « verre » : `lib/core/glass.dart`, `bars.dart`, `adaptive.dart`. Flutter dessine lui-même ce verre (flou, couleurs renforcées, reflet) : c'est une imitation du Liquid Glass d'Apple, sans la réfraction.
+- Barre d'onglets et choix parmi 2 à 4 : la pastille se touche ou se fait glisser (`lens_row.dart`).
+- Les ressorts sont dans `motion.dart` : pas de rebond sur ce qui apparaît seul, un léger rebond sur ce que le doigt a lancé.
+- Réglages › Accessibilité, à essayer sur le téléphone : « Réduire les animations », « Réduire la transparence », « Augmenter le contraste ». Taille du texte : Réglages › Luminosité et affichage.

@@ -115,18 +115,19 @@ class _TopBarState extends State<TopBar> {
 }
 
 /// Boutons du bas d'une page. Sur l'iPhone, pas de barre : le contenu s'efface derrière eux.
-/// [bar] : fond de la barre sur Android, s'il y en a un.
+/// [bar] : fond de la barre sur Android, s'il y en a un. [rise] : hauteur du fondu au-dessus des boutons.
 class BottomActions extends StatelessWidget {
-  const BottomActions({super.key, required this.child, this.bar});
+  const BottomActions({super.key, required this.child, this.bar, this.rise = 26});
 
   final Widget child;
   final Decoration? bar;
+  final double rise;
 
   @override
   Widget build(BuildContext context) {
     if (!isIos) return bar == null ? child : DecoratedBox(decoration: bar!, child: child);
     return Stack(clipBehavior: Clip.none, children: [
-      const Positioned(left: 0, right: 0, top: -26, bottom: 0, child: _BottomVeil()),
+      Positioned(left: 0, right: 0, top: -rise, bottom: 0, child: const _BottomVeil()),
       child,
     ]);
   }

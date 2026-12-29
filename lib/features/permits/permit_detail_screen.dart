@@ -282,7 +282,7 @@ class _MoveButton extends StatelessWidget {
   Widget build(BuildContext context) => OutlinedButton.icon(
         key: const Key('move'),
         onPressed: onTap,
-        style: OutlinedButton.styleFrom(backgroundColor: SafeLensColors.card, foregroundColor: SafeLensColors.ink, minimumSize: const Size.fromHeight(48), side: BorderSide(color: SafeLensColors.line)),
+        style: OutlinedButton.styleFrom(backgroundColor: SafeLensColors.card, foregroundColor: SafeLensColors.ink, minimumSize: const Size.fromHeight(48), side: isIos ? BorderSide.none : BorderSide(color: SafeLensColors.line)),
         icon: const AppIcon(Icons.edit_calendar_rounded, size: 19),
         label: Text(tr('Changer les horaires')),
       );

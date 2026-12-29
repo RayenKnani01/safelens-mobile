@@ -298,7 +298,7 @@ class _ActionDetailScreenState extends State<ActionDetailScreen> {
                 child: OutlinedButton(
                   key: const Key('reject-action'),
                   onPressed: _busy ? null : _reject,
-                  style: OutlinedButton.styleFrom(minimumSize: Size.fromHeight(isIos ? 50 : 56), padding: const EdgeInsets.symmetric(horizontal: 8), foregroundColor: SafeLensColors.ink, side: BorderSide(color: SafeLensColors.line, width: 1.5)),
+                  style: OutlinedButton.styleFrom(minimumSize: Size.fromHeight(isIos ? 52 : 56), padding: const EdgeInsets.symmetric(horizontal: 8), foregroundColor: SafeLensColors.ink, side: isIos ? BorderSide.none : BorderSide(color: SafeLensColors.line, width: 1.5)),
                   child: Text(tr('À refaire'), textAlign: TextAlign.center),
                 ),
               ),
