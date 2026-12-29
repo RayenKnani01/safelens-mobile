@@ -16,9 +16,26 @@ workflows:
       cache_paths:
         - $HOME/.pub-cache
         - $HOME/Library/Caches/CocoaPods
+        # Les fiches déjà reçues ne sont plus redemandées au serveur de CocoaPods.
+        - $HOME/.cocoapods
     scripts:
       - name: Dépendances
         script: flutter pub get
+      - name: Bibliothèques iPhone
+        # Le serveur de CocoaPods refuse parfois les Mac partagés, et CocoaPods abandonne aussitôt : on réessaie.
+        # Toute autre erreur arrête la compilation tout de suite, pour ne pas dépenser les minutes gratuites.
+        script: |
+          #!/usr/bin/env bash
+          set -o pipefail
+          log=/tmp/cocoapods.log
+          for essai in 1 2 3 4 5; do
+            flutter build ios --config-only --release --no-codesign 2>&1 | tee "$log" && exit 0
+            echo; echo "=== Essai $essai raté. La raison :"
+            grep -F '[!]' "$log" | cut -c1-400 | sort -u | head -5
+            grep -qE "CDN: |couldn't be downloaded|Too Many Requests|timed out|Could not resolve host|Connection reset" "$log" || exit 1
+            [ "$essai" -lt 5 ] && { echo "=== Serveur de CocoaPods indisponible : nouvel essai dans $((essai * 30)) s"; sleep $((essai * 30)); }
+          done
+          exit 1
       - name: Application iPhone
         script: flutter build ios --release --no-codesign
       - name: TensorFlow Lite est bien dans l'application
@@ -34,3 +51,4 @@ workflows:
     artifacts:
       - build/ipa/SafeLens.ipa
       - /tmp/xcodebuild_logs/*.log
+      - /tmp/cocoapods.log
