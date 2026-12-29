@@ -38,7 +38,18 @@ class Avatar extends StatelessWidget {
           child: p == null
               ? initials
               : ClipOval(
-                  child: Image.memory(p, width: size, height: size, cacheWidth: (size * MediaQuery.devicePixelRatioOf(context)).round(), fit: BoxFit.cover, gaplessPlayback: true, errorBuilder: (_, __, ___) => initials),
+                  child: Image.memory(
+                    p,
+                    width: size,
+                    height: size,
+                    // Même taille partout : l'image déjà lue sert à tous les écrans, sans cercle vide en changeant d'onglet.
+                    cacheWidth: 256,
+                    fit: BoxFit.cover,
+                    filterQuality: FilterQuality.medium,
+                    gaplessPlayback: true,
+                    frameBuilder: (_, image, frame, __) => frame == null ? Center(child: initials) : image,
+                    errorBuilder: (_, __, ___) => Center(child: initials),
+                  ),
                 ),
         ),
       ),

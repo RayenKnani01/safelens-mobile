@@ -529,6 +529,7 @@ void main() {
     await shoot(t, '72-accueil-photo', HomeScreen(key: UniqueKey(), auth: withPhoto(), repository: _Reports(false), syncEvery: const Duration(days: 1)), before: decoded);
     await shoot(t, '73-profil-photo', HomeScreen(key: UniqueKey(), auth: withPhoto(), repository: _Reports(false), syncEvery: const Duration(days: 1)), before: () async {
       await t.tap(find.text('Profil'));
+      await tick();
       await decoded();
     });
     if (iphone) {
