@@ -107,7 +107,7 @@ class _ReviewCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final i = incident;
-    final Widget blank = ColoredBox(color: i.type.color.withValues(alpha: 0.12), child: Center(child: AppIcon(i.type.icon, color: i.type.color, size: 26)));
+    final Widget blank = ColoredBox(color: i.severity.color.withValues(alpha: 0.12), child: Center(child: AppIcon(i.type.icon, color: i.severity.color, size: 26)));
     return AppCard(
       key: Key('review-${i.id}'),
       onTap: onTap,
