@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../core/i18n.dart';
 
 import '../../core/theme.dart';
+import '../weather/weather.dart';
 
 enum IncidentStatus { draft, submitted, returned, approved, actionsInProgress, verification, closed }
 
@@ -287,6 +288,7 @@ class Incident {
     this.lng,
     this.siteId,
     this.siteName,
+    this.weather,
   });
 
   factory Incident.fromJson(Map<String, dynamic> j) {
@@ -311,6 +313,7 @@ class Incident {
           .map((t) => IncidentStatusX.parse((t as Map<String, dynamic>)['to'] as String?))
           .toList(),
       canEdit: (j['canEdit'] as bool?) ?? false,
+      weather: j['weather'] is Map<String, dynamic> ? HourWeather.fromJson(j['weather'] as Map<String, dynamic>) : null,
       aiDraft: AiDraft.fromJson(j['aiDraft'] as Map<String, dynamic>?),
     );
   }
@@ -332,6 +335,9 @@ class Incident {
   final List<HistoryEntry> history;
   final List<IncidentStatus> allowedTransitions;
   final bool canEdit;
+
+  /// Météo à cet endroit, à l'heure de l'incident ; null si elle n'est pas connue.
+  final HourWeather? weather;
   final AiDraft aiDraft;
 
   /// Texte de la note vocale, s'il est disponible.

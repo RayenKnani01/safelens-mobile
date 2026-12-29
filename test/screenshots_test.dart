@@ -31,6 +31,7 @@ import 'package:safelens_mobile/features/emergency/sos_screen.dart';
 import 'package:safelens_mobile/features/handovers/handovers_screen.dart';
 import 'package:safelens_mobile/features/home/home_screen.dart';
 import 'package:safelens_mobile/features/incidents/incident.dart';
+import 'package:safelens_mobile/features/incidents/incident_detail_screen.dart';
 import 'package:safelens_mobile/features/incidents/incidents_repository.dart';
 import 'package:safelens_mobile/features/incidents/new_incident_screen.dart';
 import 'package:safelens_mobile/features/inspections/inspections_screen.dart';
@@ -47,6 +48,8 @@ import 'package:safelens_mobile/features/ppe/ppe.dart';
 import 'package:safelens_mobile/features/ppe/ppe_request_screen.dart';
 import 'package:safelens_mobile/features/ppe/ppe_screen.dart';
 import 'package:safelens_mobile/features/sites/site.dart';
+import 'package:safelens_mobile/features/weather/weather.dart';
+import 'package:safelens_mobile/features/weather/weather_screen.dart';
 
 import 'accounts_test.dart' show FakeApi, goodCode, meJson;
 import 'emergency_test.dart' show EmergencyApi, emergencyJson, here, nowhere, person, personJson;
@@ -55,6 +58,7 @@ import 'incidents_test.dart' show incidentJson;
 import 'outbox_actions_test.dart' show FakeActions, actionJson;
 import 'permits_test.dart' show PermitApi, gasJson, hotWork, permitJson;
 import 'ppe_test.dart' show PpeApi, bossApi, myPpe, userOf;
+import 'weather_test.dart' show WeatherApi, WeatherReports, at, episodeJson, hourJson, siteWeatherJson;
 
 /// Captures des écrans sans lancer l'application (rapport de stage, contrôle visuel).
 ///
@@ -416,7 +420,32 @@ void main() {
       await tick();
     });
     await t.pumpWidget(const SizedBox());
+    // Météo
+    final stormy = episodeJson('wind', 2, from: 13, to: 19, effect: 'stop');
+    final sky = WeatherApi(sites: [siteWeatherJson(), siteWeatherJson(id: 's2', name: 'Terminal de La Skhira', level: 0), siteWeatherJson(id: 's3', name: 'Champ d’Oued Zar', level: 2)]);
+    WeatherScreen weather(WeatherApi api) => WeatherScreen(key: UniqueKey(), repository: WeatherRepository(api), mySites: const {'s1', 's2'});
+    await shoot(t, '43-meteo', weather(sky));
+    await shoot(t, '44-meteo-demain', weather(sky), before: () async {
+      await t.tap(find.byKey(const Key('day-1')));
+      await tick();
+      await t.drag(find.byType(Scrollable).first, const Offset(0, -420));
+      await tick();
+    });
+    await shoot(t, '45-tableau-meteo', HomeScreen(key: UniqueKey(), auth: AuthController(_at(sky))..user = person(sites: const {'s1', 's3'}), repository: WeatherReports(sky), syncEvery: const Duration(days: 1)));
+    final windy = WeatherApi(permit: permitJson(type: 'height', title: 'Peinture du garde-corps du bac T-101', can: ['start', 'reschedule'], weather: [stormy]))
+      ..check = {
+        'known': true, 'until': null, 'risks': [stormy],
+        'better': {'from': at(6, 1).toUtc().toIso8601String(), 'to': at(13, 1).toUtc().toIso8601String(), 'clear': true},
+      };
+    await shoot(t, '46-permis-vent', PermitDetailScreen(key: UniqueKey(), repository: PermitsRepository(windy), permitId: 'p1'));
+    await shoot(t, '47-permis-horaires', PermitDetailScreen(key: UniqueKey(), repository: PermitsRepository(windy), permitId: 'p1'), before: () async {
+      await t.tap(find.byKey(const Key('move')));
+      await tick();
+    });
+    await t.pumpWidget(const SizedBox());
+    await shoot(t, '48-incident-meteo', IncidentDetailScreen(key: UniqueKey(), repository: WeatherReports(sky, {...incidentJson(), 'weather': hourJson(14, 41.6, heat: 3, gust: 33)}), incidentId: 'i1'));
     AppSettings.instance.setLang(AppLang.ar).ignore();
+    await shoot(t, '49-meteo-ar', Directionality(textDirection: TextDirection.rtl, child: weather(sky)));
     await shoot(t, '27-permis-ar', Directionality(textDirection: TextDirection.rtl, child: permitScreen(stopped)));
     await shoot(t, '20-demande-ar', Directionality(textDirection: TextDirection.rtl, child: RegisterScreen(key: UniqueKey(), account: signedIn().account)));
     AppSettings.instance.reset();

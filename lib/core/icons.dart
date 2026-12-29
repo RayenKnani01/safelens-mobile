@@ -153,6 +153,9 @@ class AppIcon extends StatelessWidget {
     Icons.bolt_rounded: CupertinoIcons.bolt_fill,
     Icons.bolt_outlined: CupertinoIcons.bolt,
     Icons.air_rounded: CupertinoIcons.wind,
+    Icons.thermostat_rounded: CupertinoIcons.thermometer_sun,
+    Icons.grain_rounded: CupertinoIcons.sun_dust,
+    Icons.wb_sunny_rounded: CupertinoIcons.sun_max_fill,
     Icons.build_rounded: CupertinoIcons.wrench_fill,
     Icons.sensors_rounded: CupertinoIcons.antenna_radiowaves_left_right,
   };

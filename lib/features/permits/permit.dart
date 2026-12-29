@@ -5,6 +5,7 @@ import '../../core/offline_cache.dart';
 import '../../core/i18n.dart';
 import '../../core/image_type.dart';
 import '../../core/theme.dart';
+import '../weather/weather.dart';
 
 enum PermitStatus { requested, hseReview, approved, active, suspended, expired, handedBack, closed, rejected, cancelled }
 
@@ -73,6 +74,7 @@ String permitEventLabel(String event) => tr(switch (event) {
       'handed_back' => 'Zone rendue',
       'hand_back_refused' => 'Zone refusée, à remettre en état',
       'closed' => 'Permis clos',
+      'rescheduled' => 'Horaires changés',
       _ => event,
     });
 
@@ -222,6 +224,7 @@ class Permit {
         incidents = [
           for (final i in _maps(j['openIncidents'])) (id: i['id'] as String, reference: i['reference'] as String, title: i['title'] as String),
         ],
+        weather = _maps(j['weather']).map(Episode.fromJson).toList(),
         _can = {for (final e in ((j['can'] as Map?) ?? const {}).entries) if (e.value == true) e.key as String};
 
   final String id, reference, type, title, description, siteId, place, company, isolations;
@@ -241,6 +244,9 @@ class Permit {
   final List<PermitPhoto> photos;
   final List<PermitConflict> conflicts;
   final List<({String id, String reference, String title})> incidents;
+
+  /// Chaleur, vent ou sable prévus pendant ce travail.
+  final List<Episode> weather;
   final Set<String> _can;
 
   /// Ce que le serveur permet à la personne connectée : approve, start, suspend…
@@ -304,6 +310,8 @@ class PermitsRepository {
   Future<Permit> cancel(String id, String comment) => _post(id, 'cancel', {if (comment.isNotEmpty) 'comment': comment});
   Future<Permit> suspend(String id, String reason) => _post(id, 'suspend', {'reason': reason});
   Future<Permit> resume(String id, String comment) => _post(id, 'resume', {if (comment.isNotEmpty) 'comment': comment});
+  Future<Permit> reschedule(String id, DateTime from, DateTime to, String comment) => _post(
+      id, 'reschedule', {'startAt': from.toUtc().toIso8601String(), 'endAt': to.toUtc().toIso8601String(), if (comment.isNotEmpty) 'comment': comment});
   Future<Permit> gasTest(String id, Map<Gas, double> v) => _post(id, 'gas-tests', {for (final e in v.entries) e.key.name: e.value});
   Future<Permit> start(String id, CheckAnswers a) => _post(id, 'start', {'checks': _answers(a)});
   Future<Permit> handBack(String id, CheckAnswers a) => _post(id, 'hand-back', {'checks': _answers(a)});

@@ -11,6 +11,8 @@ import '../../core/theme.dart';
 import '../../core/ui.dart';
 import '../sites/site.dart';
 import '../sites/site_picker_screen.dart';
+import '../weather/weather.dart';
+import '../weather/weather_widgets.dart';
 import 'permit.dart';
 
 /// Demander un permis : le type d'abord, puis où, quand et avec qui.
@@ -43,6 +45,7 @@ class _PermitFormScreenState extends State<PermitFormScreen> with FormRunner {
   Site? _site;
   DateTime? _start; // null : tout de suite
   int _hours = 4;
+  late final _weather = WeatherRepository(widget.repository.api);
 
   @override
   void initState() {
@@ -209,6 +212,15 @@ class _PermitFormScreenState extends State<PermitFormScreen> with FormRunner {
         value: _hours,
         onChanged: (h) => setState(() => _hours = h),
       ),
+      if (_site != null)
+        SlotWeather(
+          repository: _weather,
+          type: rule.type,
+          siteId: _site!.id,
+          from: start,
+          to: end,
+          onPick: (s) => setState(() => _start = s.from),
+        ),
       _Title(tr('Avec qui ?')),
       Text(tr('Vous êtes le responsable des travaux. Ajoutez les personnes qui entrent dans la zone.'), style: TextStyle(color: SafeLensColors.muted, height: 1.4)),
       const SizedBox(height: 10),
