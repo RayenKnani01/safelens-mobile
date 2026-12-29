@@ -296,6 +296,7 @@ class SafeLensTheme {
           backgroundColor: ios ? SafeLensColors.field : null,
           minimumSize: ios ? Size(64, gloves ? 60 : 48) : null,
           side: ios ? BorderSide.none : BorderSide(color: line),
+          textStyle: ios ? TextStyle(fontFamily: font, fontSize: 16.5, fontWeight: FontWeight.w600) : null,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(SafeLensRadius.button)),
         ),
       ),

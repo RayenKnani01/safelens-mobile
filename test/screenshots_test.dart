@@ -520,12 +520,8 @@ void main() {
         await tick();
       });
       await t.pumpWidget(const SizedBox());
-      await shoot(t, '64-question', home(), before: () async {
-        await t.tap(find.text('Profil'));
-        await tick();
-        await t.drag(find.byType(Scrollable).first, const Offset(0, -500));
-        await tick();
-        await t.tap(find.text('Se déconnecter'));
+      await shoot(t, '64-question', Scaffold(appBar: const TopBar(title: 'Urgence'), body: Builder(builder: (c) => TextButton(onPressed: () => confirmDialog(c, title: 'Fausse alerte ?', text: 'L’alerte s’arrête pour tout le monde.', action: 'Arrêter', danger: true), child: const Text('go')))), before: () async {
+        await t.tap(find.text('go'));
         await tick();
       });
       await t.pumpWidget(const SizedBox());

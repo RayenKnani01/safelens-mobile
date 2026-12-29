@@ -312,7 +312,7 @@ class _Ask extends StatelessWidget {
               child: Container(
                 constraints: const BoxConstraints(minHeight: 66),
                 padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-                decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(16)),
+                decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(isIos ? 999 : 16)),
                 child: Row(children: [
                   AppIcon(s.icon, color: Colors.white, size: 26),
                   const SizedBox(width: 14),
@@ -604,7 +604,7 @@ class EmergencyBanner extends StatelessWidget {
           onTap: onTap,
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(18), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.28), blurRadius: 20, offset: const Offset(0, 6))]),
+            decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(isIos ? 28 : 18), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.28), blurRadius: 20, offset: const Offset(0, 6))]),
             child: Row(children: [
               AppIcon(icon, color: Colors.white, size: 24),
               const SizedBox(width: 12),

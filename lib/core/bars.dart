@@ -213,7 +213,7 @@ class _LargeTitle extends SliverPersistentHeaderDelegate {
         return SizedBox(
           height: c.maxHeight,
           child: Stack(clipBehavior: Clip.none, children: [
-            if (under > 0) Positioned(left: 0, right: 0, top: 0, child: EdgeFade(height: minExtent + 16, solid: 0.72, opacity: under)),
+            if (under > 0) Positioned(left: 0, right: 0, top: 0, child: EdgeFade(height: minExtent + 22, solid: (top + (inline ? 52 : 42)) / (minExtent + 22), opacity: under)),
             PositionedDirectional(
               start: 20,
               end: 20,

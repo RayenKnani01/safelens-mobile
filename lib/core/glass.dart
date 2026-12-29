@@ -194,7 +194,7 @@ class EdgeFade extends StatelessWidget {
             gradient: LinearGradient(
               begin: bottom ? Alignment.bottomCenter : Alignment.topCenter,
               end: bottom ? Alignment.topCenter : Alignment.bottomCenter,
-              colors: [c.withValues(alpha: 0.97 * opacity), c.withValues(alpha: 0.9 * opacity), c.withValues(alpha: 0)],
+              colors: [c.withValues(alpha: 0.985 * opacity), c.withValues(alpha: 0.96 * opacity), c.withValues(alpha: 0)],
               stops: [0, solid, 1],
             ),
           ),

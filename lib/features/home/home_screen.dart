@@ -84,12 +84,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         _reading = false;
       });
 
-  bool _onScroll(UserScrollNotification n) {
+  ScrollDirection _heading = ScrollDirection.idle;
+
+  /// Repli en descendant, retour dès qu'on remonte ou en haut de la page. Jamais avec des gants : la cible serait trop petite.
+  bool _onScroll(ScrollNotification n) {
     if (!isIos || n.metrics.axis != Axis.vertical || AppSettings.instance.gloves) return false;
-    final reading = switch (n.direction) {
-      ScrollDirection.reverse => n.metrics.extentBefore > 24 && n.metrics.extentAfter > 60,
+    if (n is UserScrollNotification) _heading = n.direction;
+    final reading = switch (_heading) {
+      ScrollDirection.reverse => n.metrics.extentBefore > 40 && (_reading || n.metrics.extentAfter > 40),
       ScrollDirection.forward => false,
-      ScrollDirection.idle => _reading && n.metrics.extentBefore > 24,
+      ScrollDirection.idle => _reading && n.metrics.extentBefore > 40,
     };
     if (reading != _reading) setState(() => _reading = reading);
     return false;
@@ -301,7 +305,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     return Scaffold(
       extendBody: true,
       body: Builder(builder: (context) => Stack(children: [
-        Positioned.fill(child: NotificationListener<UserScrollNotification>(onNotification: _onScroll, child: AnimatedSwitcher(
+        Positioned.fill(child: NotificationListener<ScrollNotification>(onNotification: _onScroll, child: AnimatedSwitcher(
         duration: const Duration(milliseconds: 300),
         child: switch (_tab) {
           0 => _Dashboard(
@@ -498,7 +502,10 @@ class _GlassTabBarState extends State<_GlassTabBar> with SingleTickerProviderSta
         return Column(mainAxisAlignment: MainAxisAlignment.center, children: [
           icon(near > 0.5 ? on : off, color, badge),
           const SizedBox(height: 2),
-          Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 10.5, letterSpacing: 0, fontWeight: near > 0.5 ? FontWeight.w700 : FontWeight.w600, color: color)),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 5),
+            child: FittedBox(fit: BoxFit.scaleDown, child: Text(label, maxLines: 1, style: TextStyle(fontSize: 10.5, letterSpacing: 0, fontWeight: near > 0.5 ? FontWeight.w700 : FontWeight.w600, color: color))),
+          ),
         ]);
       },
     );

@@ -13,6 +13,9 @@ import 'package:safelens_mobile/core/photo_view.dart';
 import 'package:safelens_mobile/core/sheets.dart';
 import 'package:safelens_mobile/core/theme.dart';
 import 'package:safelens_mobile/core/ui.dart';
+import 'package:safelens_mobile/features/home/home_screen.dart';
+
+import 'look_test.dart' show Reports, signedIn;
 
 /// Gestes et réglages d'accessibilité de l'iPhone (iOS 26), à la taille d'un iPhone 15.
 void main() {
@@ -304,6 +307,55 @@ void main() {
     await t.pumpAndSettle();
     expect(find.byType(EdgeFade), findsNothing);
   });
+
+  Widget home() => HomeScreen(auth: signedIn(), repository: Reports(), syncEvery: const Duration(days: 1));
+
+  ios('la barre d’onglets se replie en lisant, revient en remontant ou au toucher', (t) async {
+    await show(t, home());
+    await t.pump(const Duration(seconds: 1));
+    final list = find.byType(CustomScrollView);
+    double bar() => t.getSize(find.ancestor(of: find.byType(LensRow, skipOffstage: false).last, matching: find.byType(Glass)).first).width;
+    final folded = find.byKey(const Key('expand-tabs'));
+    final full = bar();
+    expect(folded, findsNothing);
+    await t.drag(list, const Offset(0, -160));
+    await t.pump(const Duration(seconds: 1));
+    await t.pump(const Duration(seconds: 1));
+    expect(folded, findsOneWidget);
+    expect(t.getSize(folded).width, lessThan(full / 3));
+    await t.tap(folded);
+    await t.pump(const Duration(seconds: 1));
+    await t.pump(const Duration(seconds: 1));
+    expect(folded, findsNothing);
+    expect(bar(), closeTo(full, 0.5));
+    await t.tap(find.text('Actions'));
+    await t.pump(const Duration(seconds: 1));
+    expect(find.text('Mes actions'), findsOneWidget);
+  });
+
+  ios('avec des gants, la barre d’onglets reste entière', (t) async {
+    AppSettings.instance.setGloves(true).ignore();
+    await show(t, home());
+    await t.pump(const Duration(seconds: 1));
+    await t.drag(find.byType(CustomScrollView), const Offset(0, -160));
+    await t.pump(const Duration(seconds: 1));
+    expect(find.byKey(const Key('expand-tabs')), findsNothing);
+  });
+
+  for (final lang in AppLang.values) {
+    ios('accueil et profil en grand texte, sans débordement (${lang.name})', (t) async {
+      AppSettings.instance.setLang(lang).ignore();
+      t.platformDispatcher.textScaleFactorTestValue = 1.25;
+      addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+      await show(t, home(), dir: lang.rtl ? TextDirection.rtl : TextDirection.ltr);
+      await t.pump(const Duration(seconds: 1));
+      expect(t.takeException(), isNull);
+      await t.tap(find.text(tr('Profil')));
+      await t.pump(const Duration(seconds: 1));
+      expect(t.takeException(), isNull);
+      expect(find.byKey(const Key('look-picker')), findsOneWidget);
+    });
+  }
 
   test('espace entre les lettres : celui d’Apple, zéro en arabe et sur Android', () {
     expect(SafeLensTheme.tracking(17), 0);
