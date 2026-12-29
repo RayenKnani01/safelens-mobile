@@ -36,6 +36,7 @@ const Map<String, (String, String)> phoneTexts = {
   'Impossible d’ouvrir le navigateur.': ('تعذّر فتح المتصفح.', 'Could not open the browser.'),
   'Ce téléphone est relié': ('هذا الهاتف مرتبط', 'This phone is linked'),
   'Il sonne même quand DerrickSafe est fermé. Gardez l’icône Alertes : la supprimer arrête tout.': ('يرن حتى عندما يكون DerrickSafe مغلقًا. احتفظ بأيقونة التنبيهات: حذفها يوقف كل شيء.', 'It rings even when DerrickSafe is closed. Keep the Alerts icon: deleting it stops everything.'),
+  'Il sonne même quand DerrickSafe est fermé.': ('يرن حتى عندما يكون DerrickSafe مغلقًا.', 'It rings even when DerrickSafe is closed.'),
   'Téléphone': ('هاتف', 'Phone'),
   'Ce téléphone, relié le {0}': ('هذا الهاتف، رُبط في {0}', 'This phone, linked on {0}'),
   'Relié le {0}': ('رُبط في {0}', 'Linked on {0}'),

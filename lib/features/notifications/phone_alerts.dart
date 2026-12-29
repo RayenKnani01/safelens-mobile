@@ -172,7 +172,7 @@ class _PhoneAlertsScreenState extends State<PhoneAlertsScreen> with FormRunner, 
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(tr('Ce téléphone est relié'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
               const SizedBox(height: 2),
-              Text(tr('Il sonne même quand DerrickSafe est fermé. Gardez l’icône Alertes : la supprimer arrête tout.'), style: TextStyle(color: SafeLensColors.muted, height: 1.35)),
+              Text(tr(isIos ? 'Il sonne même quand DerrickSafe est fermé. Gardez l’icône Alertes : la supprimer arrête tout.' : 'Il sonne même quand DerrickSafe est fermé.'), style: TextStyle(color: SafeLensColors.muted, height: 1.35)),
             ]),
           ),
         ]),
@@ -217,7 +217,12 @@ class _PhoneAlertsScreenState extends State<PhoneAlertsScreen> with FormRunner, 
               if (action != null)
                 Padding(
                   padding: const EdgeInsets.only(top: 10),
-                  child: FilledButton.icon(key: const Key('open-page'), onPressed: onAction, icon: const AppIcon(Icons.open_in_new_rounded, size: 18, color: Colors.white), label: Text(action)),
+                  child: FilledButton.icon(
+                      key: const Key('open-page'),
+                      style: FilledButton.styleFrom(backgroundColor: SafeLensColors.action),
+                      onPressed: onAction,
+                      icon: const AppIcon(Icons.open_in_new_rounded, size: 18, color: Colors.white),
+                      label: Text(action)),
                 ),
             ]),
           ),
