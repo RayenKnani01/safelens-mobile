@@ -293,19 +293,41 @@ void main() {
     });
   }
 
-  ios('grand titre : il passe sous la barre, puis réapparaît en petit au centre', (t) async {
-    await show(t, Scaffold(body: CustomScrollView(physics: const BouncingScrollPhysics(), slivers: [const LargeTitle(title: 'Inspections', subtitle: '3 à faire'), SliverList.builder(itemCount: 40, itemBuilder: (_, i) => SizedBox(height: 60, child: Text('ligne $i')))])));
+  Widget long() => Scaffold(body: CustomScrollView(physics: const BouncingScrollPhysics(), slivers: [const LargeTitle(title: 'Inspections', subtitle: '3 à faire'), SliverList.builder(itemCount: 40, itemBuilder: (_, i) => SizedBox(height: 60, child: Text('ligne $i')))]));
+
+  ios('page ouverte : le grand titre passe sous la barre et réapparaît en petit ; retour par le bouton', (t) async {
+    await show(t, Scaffold(body: Center(child: Builder(builder: (c) => TextButton(onPressed: () => Navigator.push(c, appRoute<void>((_) => long())), child: const Text('ouvrir'))))));
+    await t.tap(find.text('ouvrir'));
+    await t.pumpAndSettle();
     expect(find.text('Inspections'), findsOneWidget);
     expect(find.byType(EdgeFade), findsNothing);
+    final back = find.byType(GlassButton);
+    expect(t.getSize(back), const Size(44, 44));
     await t.drag(find.text('ligne 4'), const Offset(0, -400));
     await t.pumpAndSettle();
     expect(find.byType(EdgeFade), findsOneWidget);
-    expect(find.text('Inspections'), findsNWidgets(2));
-    await t.drag(find.text('ligne 12'), const Offset(0, 900));
+    final small = find.text('Inspections').evaluate().map((e) => t.getCenter(find.byElementPredicate((x) => x == e)).dx);
+    expect(small, contains(closeTo(393 / 2, 2)), reason: 'au centre');
+    await t.drag(find.text('ligne 12'), const Offset(0, 900)); // tiré au-delà du haut
     await t.pump(const Duration(milliseconds: 16));
     expect(t.takeException(), isNull);
     await t.pumpAndSettle();
     expect(find.byType(EdgeFade), findsNothing);
+    await t.tap(back);
+    await t.pumpAndSettle();
+    expect(find.text('ouvrir'), findsOneWidget);
+  });
+
+  ios('onglet : le grand titre partage la ligne des boutons et y reste', (t) async {
+    await show(t, long());
+    final y = t.getCenter(find.text('Inspections')).dy;
+    expect(y, inInclusiveRange(59, 59 + 54));
+    expect(find.byType(GlassButton), findsNothing);
+    await t.drag(find.text('ligne 4'), const Offset(0, -400));
+    await t.pumpAndSettle();
+    expect(find.text('Inspections'), findsOneWidget);
+    expect(t.getCenter(find.text('Inspections')).dy, closeTo(y, 0.5));
+    expect(find.byType(EdgeFade), findsOneWidget);
   });
 
   Widget home() => HomeScreen(auth: signedIn(), repository: Reports(), syncEvery: const Duration(days: 1));
@@ -328,9 +350,9 @@ void main() {
     await t.pump(const Duration(seconds: 1));
     expect(folded, findsNothing);
     expect(bar(), closeTo(full, 0.5));
-    await t.tap(find.text('Actions'));
+    await t.tap(find.text('Profil'));
     await t.pump(const Duration(seconds: 1));
-    expect(find.text('Mes actions'), findsOneWidget);
+    expect(find.byKey(const Key('look-picker')), findsOneWidget);
   });
 
   ios('avec des gants, la barre d’onglets reste entière', (t) async {

@@ -676,15 +676,16 @@ class _DashboardState extends State<_Dashboard> {
               onTap: () => widget.onNew(from),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(SafeLensRadius.card),
-                child: SizedBox(
-                  height: 168,
-                  child: Stack(fit: StackFit.expand, children: [
-                    const PhotoBackdrop(photo: Photos.pumpjack, dust: Dust.none, parallax: false, overlay: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x33181A1E), Color(0xE60E262E)])),
+                // Au moins 168 : la carte grandit avec « Taille du texte » de l'iPhone.
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 168),
+                  child: Stack(alignment: Alignment.bottomCenter, children: [
+                    const Positioned.fill(child: PhotoBackdrop(photo: Photos.pumpjack, dust: Dust.none, parallax: false, overlay: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x33181A1E), Color(0xE60E262E)]))),
                     Padding(
                       padding: const EdgeInsets.all(18),
                       child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
                         Expanded(
-                          child: Column(mainAxisAlignment: MainAxisAlignment.end, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
                             Text(tr('Nouveau signalement'), style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w700)),
                             const SizedBox(height: 3),
                             Text(tr('Une photo, une note vocale, et c’est envoyé'), style: const TextStyle(color: Color(0xE6FFFFFF), fontSize: 14.5, height: 1.3)),
