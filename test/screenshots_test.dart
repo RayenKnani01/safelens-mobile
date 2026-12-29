@@ -567,6 +567,7 @@ void main() {
     await shoot(t, '20-demande-ar', Directionality(textDirection: TextDirection.rtl, child: RegisterScreen(key: UniqueKey(), account: signedIn().account)));
     AppSettings.instance.reset();
     await t.pumpWidget(const SizedBox());
+    await tick();
     debugDisableShadows = true;
     SafeLensColors.dark = false;
     debugDefaultTargetPlatformOverride = null;
