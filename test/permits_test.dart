@@ -28,6 +28,7 @@ Map<String, dynamic> permitJson({
   List<Map<String, dynamic>> gasTests = const [],
   List<Map<String, dynamic>> events = const [],
   String checked = '',
+  List<Map<String, dynamic>> weather = const [],
 }) =>
     {
       'id': id,
@@ -63,6 +64,7 @@ Map<String, dynamic> permitJson({
       'photos': [],
       'conflicts': conflicts,
       'openIncidents': [],
+      'weather': weather,
       'can': {for (final a in can) a: true},
     };
 

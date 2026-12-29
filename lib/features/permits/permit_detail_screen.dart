@@ -12,6 +12,7 @@ import '../../core/sheets.dart';
 import '../../core/success.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
+import '../weather/weather_widgets.dart';
 import 'permit.dart';
 import 'permit_steps.dart';
 
@@ -96,6 +97,8 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
   Future<void> _cancel(Permit p) async => _apply(
       await askText(context, title: tr('Annuler le permis'), label: tr('Motif'), danger: true, action: tr('Annuler ce permis'), onSend: (t) => widget.repository.cancel(p.id, t)),
       notice: tr('Permis annulé'));
+
+  Future<void> _move(Permit p) async => _apply(await askReschedule(context, p, widget.repository), notice: tr('Horaires changés'));
 
   Future<void> _stop(Permit p) async {
     HapticFeedback.heavyImpact();
@@ -203,6 +206,10 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
             sliver: SliverList.list(children: [
               _StatusCard(permit: p, now: now),
               if (_error != null) Padding(padding: const EdgeInsets.only(top: 10), child: Text(_error!, style: TextStyle(color: SafeLensColors.muted))),
+              if (p.weather.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                WorkWeather(p.weather, action: p.can('reschedule') ? _MoveButton(onTap: () => _move(p)) : null),
+              ],
               if (clash.isNotEmpty) ...[const SizedBox(height: 12), _Conflicts(clash)],
               if (p.incidents.isNotEmpty) ...[
                 const SizedBox(height: 12),
@@ -234,6 +241,11 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
               ],
               const SizedBox(height: 12),
               _Section(tr('Signatures et suivi'), [for (final e in p.events.reversed) _EventRow(e)]),
+              if (p.can('reschedule') && p.weather.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: TextButton(key: const Key('move'), onPressed: () => _move(p), child: Text(tr('Changer les horaires'))),
+                ),
               if (p.can('cancel'))
                 Padding(
                   padding: const EdgeInsets.only(top: 8),
@@ -260,6 +272,20 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
             ),
     );
   }
+}
+
+class _MoveButton extends StatelessWidget {
+  const _MoveButton({required this.onTap});
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => OutlinedButton.icon(
+        key: const Key('move'),
+        onPressed: onTap,
+        style: OutlinedButton.styleFrom(backgroundColor: SafeLensColors.card, foregroundColor: SafeLensColors.ink, minimumSize: const Size.fromHeight(48), side: BorderSide(color: SafeLensColors.line)),
+        icon: const AppIcon(Icons.edit_calendar_rounded, size: 19),
+        label: Text(tr('Changer les horaires')),
+      );
 }
 
 class _StopButton extends StatelessWidget {
