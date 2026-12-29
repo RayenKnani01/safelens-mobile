@@ -505,7 +505,7 @@ void main() {
     await t.pumpWidget(const SizedBox());
     await shoot(t, '55-preuve', ActionDetailScreen(key: UniqueKey(), repository: ActionsRepository(_at(ReviewApi())), action: CorrectiveAction.fromJson(doneAction())));
     if (iphone) {
-      Widget home() => HomeScreen(key: UniqueKey(), auth: _auth(), repository: _Reports(true), syncEvery: const Duration(days: 1));
+      Widget home() => HomeScreen(key: UniqueKey(), auth: _auth(), repository: _Reports(false), syncEvery: const Duration(days: 1));
       await shoot(t, '60-barre-repliee', home(), before: () async {
         await t.drag(find.byType(Scrollable).first, const Offset(0, -330));
         await tick();
@@ -515,7 +515,7 @@ void main() {
         await t.drag(find.byType(Scrollable).last, const Offset(0, -260));
         await tick();
       });
-      await shoot(t, '63-menu', NewIncidentScreen(key: UniqueKey(), repository: _Reports(true), outbox: Outbox(_Reports(true))), before: () async {
+      await shoot(t, '63-menu', NewIncidentScreen(key: UniqueKey(), repository: _Reports(false), locate: false, detector: () async => null, picker: _Picker(null)), before: () async {
         await t.tap(find.byKey(const Key('add-photo')));
         await tick();
       });
@@ -536,7 +536,7 @@ void main() {
       await t.pumpWidget(const SizedBox());
     }
     AppSettings.instance.setLang(AppLang.ar).ignore();
-    if (iphone) await shoot(t, '66-accueil-ar', Directionality(textDirection: TextDirection.rtl, child: HomeScreen(key: UniqueKey(), auth: _auth(), repository: _Reports(true), syncEvery: const Duration(days: 1))));
+    if (iphone) await shoot(t, '66-accueil-ar', Directionality(textDirection: TextDirection.rtl, child: HomeScreen(key: UniqueKey(), auth: _auth(), repository: _Reports(false), syncEvery: const Duration(days: 1))));
     await shoot(t, '49-meteo-ar', Directionality(textDirection: TextDirection.rtl, child: weather(sky)));
     await shoot(t, '27-permis-ar', Directionality(textDirection: TextDirection.rtl, child: permitScreen(stopped)));
     await shoot(t, '20-demande-ar', Directionality(textDirection: TextDirection.rtl, child: RegisterScreen(key: UniqueKey(), account: signedIn().account)));
