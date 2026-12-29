@@ -236,7 +236,8 @@ void main() {
     await t.enterText(find.byKey(const Key('move-comment')), 'Vent l’après-midi');
     await t.tap(find.byKey(const Key('move-send')));
     await wait(t);
-    expect(api.posts.single, ('/permits/p1/reschedule', {'startAt': _iso(from), 'endAt': _iso(to), 'comment': 'Vent l’après-midi'}));
+    expect(api.posts.single.$1, '/permits/p1/reschedule');
+    expect(api.posts.single.$2, {'startAt': _iso(from), 'endAt': _iso(to), 'comment': 'Vent l’après-midi'});
     expect(find.byKey(const Key('move-send')), findsNothing);
   });
 

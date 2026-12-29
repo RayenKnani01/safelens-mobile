@@ -105,9 +105,10 @@ class _WeatherScreenState extends State<WeatherScreen> {
           PhotoAppBar(title: tr('Météo du site'), subtitle: s?.name ?? own.where((x) => x.siteId == _id).firstOrNull?.name ?? tr('Chargement…'), photo: Photos.dunes),
           if (_sites.length > 1)
             SliverToBoxAdapter(
-              child: SizedBox(
-                height: 58,
-                child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.fromLTRB(16, 14, 8, 4), children: [
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.fromLTRB(16, 10, 8, 0),
+                child: Row(children: [
                   for (final x in own)
                     Padding(
                       padding: const EdgeInsetsDirectional.only(end: 8),
@@ -138,9 +139,9 @@ class _WeatherScreenState extends State<WeatherScreen> {
         _Banner(Icons.wifi_off_rounded, tr('Prévision trop ancienne : fiez-vous à la météo sur place.'), SafeLensColors.softRed, SafeLensColors.readable(SafeLensColors.red, on: SafeLensColors.softRed)),
       if (now != null && !info.old) _Now(now),
       const SizedBox(height: 12),
-      SizedBox(
-        height: 92,
-        child: ListView(scrollDirection: Axis.horizontal, children: [
+      SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(children: [
           for (final (i, d) in s.days.indexed)
             Padding(padding: const EdgeInsetsDirectional.only(end: 8), child: _DayTab(key: Key('day-$i'), day: d, selected: identical(d, day), onTap: () => setState(() => _day = i))),
         ]),
@@ -162,9 +163,10 @@ class _WeatherScreenState extends State<WeatherScreen> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: SectionTitle(tr('Heure par heure'))),
             const SizedBox(height: 12),
-            SizedBox(
-              height: 132,
-              child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 12), children: [for (final h in hours) _HourColumn(h)]),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Row(children: [for (final h in hours) _HourColumn(h)]),
             ),
           ]),
         ),
@@ -314,7 +316,7 @@ class _HourColumn extends StatelessWidget {
       label: '${hourOf(h.at)}, ${h.temp.round()}°, ${levelLabel(h.level)}',
       excludeSemantics: true,
       child: Container(
-        width: 50,
+        constraints: const BoxConstraints(minWidth: 50),
         margin: const EdgeInsets.symmetric(horizontal: 2),
         child: Column(children: [
           Text(hourOf(h.at), style: TextStyle(color: SafeLensColors.muted, fontSize: 12)),
