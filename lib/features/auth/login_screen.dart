@@ -172,8 +172,8 @@ class _LoginScreenState extends State<LoginScreen> with FormRunner {
                   padding: const EdgeInsets.fromLTRB(24, 28, 24, 0),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Row(children: [
-                      const BrandLogo(height: 58).animate().fadeIn(duration: 500.ms).slideX(begin: -0.08, curve: Curves.easeOut),
-                      const Spacer(),
+                      Expanded(child: const BrandLogo(height: 58).animate().fadeIn(duration: 500.ms).slideX(begin: -0.08, curve: Curves.easeOut)),
+                      const SizedBox(width: 12),
                       _LangMenu(),
                     ]),
                     const SizedBox(height: 22),
