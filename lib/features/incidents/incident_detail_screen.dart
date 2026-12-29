@@ -7,12 +7,16 @@ import '../../core/i18n.dart';
 import '../../core/api_client.dart';
 import '../../core/sheets.dart';
 import '../../core/theme.dart';
+import '../../core/photo_view.dart';
 import '../../core/ui.dart';
+import '../actions/actions_screen.dart';
+import '../actions/corrective_action.dart';
 import '../permits/permit.dart' show number;
 import '../weather/weather.dart';
 import '../weather/weather_widgets.dart';
 import 'incident.dart';
 import 'incidents_repository.dart';
+import 'review.dart';
 import 'widgets/badges.dart';
 
 class IncidentDetailScreen extends StatefulWidget {
@@ -42,6 +46,8 @@ class _IncidentDetailScreenState extends State<IncidentDetailScreen> {
   String? _error;
   bool _busy = false;
   late Map<String, String> _headers = widget.headers;
+  late final _actionsApi = ActionsRepository(widget.repository.api);
+  List<CorrectiveAction>? _actions;
 
   @override
   void initState() {
@@ -60,9 +66,71 @@ class _IncidentDetailScreenState extends State<IncidentDetailScreen> {
           _error = null;
         });
       }
+      await _loadActions();
     } catch (e) {
       if (mounted) setState(() => _error = '$e');
     }
+  }
+
+  /// Étapes où des actions correctives existent.
+  static const _withActions = {IncidentStatus.approved, IncidentStatus.actionsInProgress, IncidentStatus.verification, IncidentStatus.closed};
+
+  Future<void> _loadActions() async {
+    if (!_withActions.contains(_incident?.status)) return;
+    try {
+      final l = await _actionsApi.forIncident(widget.incidentId);
+      if (mounted) setState(() => _actions = l);
+    } catch (_) {} // hors ligne : le rapport reste lisible sans elles
+  }
+
+  /// Valider, renvoyer, lancer les actions, vérifier, clôturer.
+  Future<void> _decide(IncidentStatus to) async {
+    final i = _incident!;
+    if (i.status == IncidentStatus.approved && to == IncidentStatus.actionsInProgress) return _assign();
+    Incident? next;
+    if (DecisionBar.isStepBack(i, to) || to == IncidentStatus.closed) {
+      next = await askText<Incident>(context,
+          title: DecisionBar.label(i, to),
+          hint: '${i.reference} · ${i.title}',
+          label: to == IncidentStatus.closed ? tr('Remarque') : to == IncidentStatus.returned ? tr('Ce que le déclarant doit corriger') : tr('Ce qui reste à faire'),
+          required: DecisionBar.isStepBack(i, to),
+          quick: to == IncidentStatus.returned ? const ['Ajouter une photo', 'Préciser le lieu', 'Description trop courte'] : const [],
+          action: DecisionBar.label(i, to),
+          onSend: (t) => widget.repository.transition(i.id, to, comment: t.isEmpty ? null : t));
+    } else {
+      setState(() => _busy = true);
+      try {
+        next = await widget.repository.transition(i.id, to);
+      } catch (e) {
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+      } finally {
+        if (mounted) setState(() => _busy = false);
+      }
+    }
+    if (next == null || !mounted) return;
+    setState(() => _incident = next);
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(switch (to) {
+      IncidentStatus.approved => tr('Rapport validé. Assignez maintenant une action.'),
+      IncidentStatus.returned => tr('Rapport renvoyé au déclarant'),
+      IncidentStatus.closed => tr('Incident clôturé'),
+      _ => next.status.label,
+    })));
+    await _loadActions();
+  }
+
+  Future<void> _assign() async {
+    final i = _incident!;
+    final done = {for (final a in _actions ?? const <CorrectiveAction>[]) a.title};
+    final ok = await askAction(context, incident: i, repository: _actionsApi, ideas: i.aiDraft.actions.where((a) => !done.contains(a)).toList());
+    if (!ok || !mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Action assignée'))));
+    await _load(); // le rapport passe en « actions en cours »
+  }
+
+  Future<void> _openAction(CorrectiveAction a) async {
+    final changed = await Navigator.push(context, appRoute<bool>((_) => ActionDetailScreen(repository: _actionsApi, action: a)));
+    if (changed == true && mounted) await _load();
   }
 
   Future<void> _resubmit() async {
@@ -116,6 +184,9 @@ class _IncidentDetailScreenState extends State<IncidentDetailScreen> {
     }
     final photo = i.photos.isEmpty ? null : widget.repository.api.absolute(i.photos.first.url);
     final canSend = i.allowedTransitions.contains(IncidentStatus.submitted);
+    final decisions = DecisionBar.of(i);
+    // Rien à décider tant qu'une action n'est pas réalisée : le serveur refuserait la vérification.
+    final waiting = i.status == IncidentStatus.actionsInProgress && (_actions?.any((a) => a.status == ActionStatus.open) ?? true);
     return Scaffold(
       body: RefreshIndicator.adaptive(
         onRefresh: _load,
@@ -166,6 +237,14 @@ class _IncidentDetailScreenState extends State<IncidentDetailScreen> {
                         style: const TextStyle(color: Colors.white, fontSize: 24, height: 1.2, fontWeight: FontWeight.w700)),
                   ]).animate().fadeIn(delay: 200.ms).slideY(begin: 0.2),
                 ),
+                if (photo != null)
+                  Positioned.fill(
+                    child: Semantics(
+                      button: true,
+                      label: tr('Agrandir la photo'),
+                      child: GestureDetector(key: const Key('open-photo'), behavior: HitTestBehavior.opaque, onTap: () => openPhoto(context, photo, _headers)),
+                    ),
+                  ),
               ]),
             ),
           ),
@@ -252,11 +331,14 @@ class _IncidentDetailScreenState extends State<IncidentDetailScreen> {
                     scrollDirection: Axis.horizontal,
                     itemCount: i.photos.length - 1,
                     separatorBuilder: (_, __) => const SizedBox(width: 10),
-                    itemBuilder: (_, n) => ClipRRect(
-                      borderRadius: BorderRadius.circular(18),
-                      child: Image.network(widget.repository.api.absolute(i.photos[n + 1].url),
-                          headers: _headers, width: 140, height: 110, fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => Container(width: 140, color: SafeLensColors.line)),
+                    itemBuilder: (_, n) => GestureDetector(
+                      onTap: () => openPhoto(context, widget.repository.api.absolute(i.photos[n + 1].url), _headers),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(18),
+                        child: Image.network(widget.repository.api.absolute(i.photos[n + 1].url),
+                            headers: _headers, width: 140, height: 110, fit: BoxFit.cover,
+                            errorBuilder: (_, __, ___) => Container(width: 140, color: SafeLensColors.line)),
+                      ),
                     ),
                   ),
                 ),
@@ -268,6 +350,8 @@ class _IncidentDetailScreenState extends State<IncidentDetailScreen> {
                 trailing: i.canEdit ? IconButton(tooltip: tr('Corriger'), onPressed: _editDescription, icon: const AppIcon(Icons.edit_outlined)) : null,
                 child: Text(i.description.isEmpty ? tr('Aucune description.') : i.description, style: const TextStyle(height: 1.45)),
               ),
+              if (_actions != null && _withActions.contains(i.status))
+                ActionsCard(actions: _actions!, onOpen: _openAction, onAdd: const {IncidentStatus.actionsInProgress, IncidentStatus.verification}.contains(i.status) && decisions.isNotEmpty ? _assign : null),
               for (final a in i.audios)
                 _Card(
                   title: tr('Note vocale'),
@@ -306,7 +390,9 @@ class _IncidentDetailScreenState extends State<IncidentDetailScreen> {
                 ),
               ),
             )
-          : null,
+          : decisions.isNotEmpty && !waiting
+              ? DecisionBar(incident: i, busy: _busy, onDecide: _decide)
+              : null,
     );
   }
 }
@@ -345,7 +431,7 @@ class _Fact extends StatelessWidget {
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(label, style: TextStyle(color: SafeLensColors.muted, fontSize: 11.5)),
-                Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+                FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: Text(value, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13))),
               ]),
             ),
           ]),

@@ -8,6 +8,7 @@ import '../../core/icons.dart';
 
 import '../../core/i18n.dart';
 import '../../core/motion.dart';
+import '../../core/photo_view.dart';
 import '../../core/success.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
@@ -254,7 +255,10 @@ class _InspectionFormScreenState extends State<InspectionFormScreen> {
             ? FutureBuilder<Map<String, String>>(
                 future: widget.repository.api.authHeaders(),
                 builder: (_, h) => h.hasData
-                    ? Image.network(widget.repository.api.absolute(p), headers: h.data, width: 72, height: 72, fit: BoxFit.cover)
+                    ? GestureDetector(
+                        onTap: () => openPhoto(context, widget.repository.api.absolute(p), h.data!),
+                        child: Image.network(widget.repository.api.absolute(p), headers: h.data, width: 72, height: 72, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(width: 72, height: 72, color: SafeLensColors.line)),
+                      )
                     : const SizedBox(width: 72, height: 72),
               )
             : Image.file(File(p), width: 72, height: 72, fit: BoxFit.cover);

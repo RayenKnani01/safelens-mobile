@@ -5,6 +5,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../../core/api_client.dart';
 import '../../core/offline_cache.dart';
+import '../auth/user.dart';
 import 'incident.dart';
 
 /// Langue parlée dans la note vocale : indiquée à Whisper pour une transcription fiable.
@@ -154,6 +155,14 @@ class IncidentsRepository {
   }
 
   Future<Incident> get(String id) async => Incident.fromJson(await api.get('/incidents/$id'));
+
+  /// Rapports qui attendent une décision : ceux de ses sites pour un superviseur, tous pour le responsable HSE.
+  Future<({List<Incident> items, int total})> toReview(User u, {int limit = 50}) async {
+    final hse = u.role == Role.hseManager;
+    final r = await api.get('/incidents?status=submitted,approved${hse ? ',verification' : ''}${!hse && u.siteIds.isNotEmpty ? '&mySites=true' : ''}&limit=$limit');
+    final items = ((r['items'] as List?) ?? const []).map((j) => Incident.fromJson(j as Map<String, dynamic>)).toList();
+    return (items: items, total: (r['total'] as num?)?.toInt() ?? items.length);
+  }
 
   Future<Incident> transition(String id, IncidentStatus to, {String? comment}) async =>
       Incident.fromJson(await api.post('/incidents/$id/transitions', {'to': to.api, 'comment': comment}));

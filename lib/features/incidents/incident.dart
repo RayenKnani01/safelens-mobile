@@ -289,6 +289,9 @@ class Incident {
     this.siteId,
     this.siteName,
     this.weather,
+    this.reporterId,
+    this.reporterName,
+    this.commentFor = const {},
   });
 
   factory Incident.fromJson(Map<String, dynamic> j) {
@@ -312,6 +315,12 @@ class Incident {
       allowedTransitions: ((j['allowedTransitions'] as List?) ?? const [])
           .map((t) => IncidentStatusX.parse((t as Map<String, dynamic>)['to'] as String?))
           .toList(),
+      commentFor: {
+        for (final t in ((j['allowedTransitions'] as List?) ?? const []).cast<Map<String, dynamic>>())
+          if (t['commentRequired'] == true) IncidentStatusX.parse(t['to'] as String?),
+      },
+      reporterId: (j['reporter'] as Map<String, dynamic>?)?['id'] as String?,
+      reporterName: (j['reporter'] as Map<String, dynamic>?)?['fullName'] as String?,
       canEdit: (j['canEdit'] as bool?) ?? false,
       weather: j['weather'] is Map<String, dynamic> ? HourWeather.fromJson(j['weather'] as Map<String, dynamic>) : null,
       aiDraft: AiDraft.fromJson(j['aiDraft'] as Map<String, dynamic>?),
@@ -334,6 +343,10 @@ class Incident {
   final List<MediaItem> media;
   final List<HistoryEntry> history;
   final List<IncidentStatus> allowedTransitions;
+
+  /// Décisions à expliquer (renvoyer, rouvrir).
+  final Set<IncidentStatus> commentFor;
+  final String? reporterId, reporterName;
   final bool canEdit;
 
   /// Météo à cet endroit, à l'heure de l'incident ; null si elle n'est pas connue.

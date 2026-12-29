@@ -4,9 +4,12 @@ import '../../core/i18n.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:image_picker/image_picker.dart';
+import '../../core/api_client.dart';
 import '../../core/icons.dart';
 
 import '../../core/motion.dart';
+import '../../core/photo_view.dart';
+import '../../core/sheets.dart';
 import '../../core/success.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
@@ -212,6 +215,33 @@ class _ActionDetailScreenState extends State<ActionDetailScreen> {
     }
   }
 
+  Future<void> _accept() async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await widget.repository.verify(widget.action.id, accepted: true);
+      if (mounted) Navigator.pop(context, true);
+    } catch (e) {
+      if (mounted) setState(() => _error = '$e');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _reject() async {
+    final a = await askText<CorrectiveAction>(context,
+        title: tr('Action à refaire'),
+        hint: widget.action.title,
+        label: tr('Ce qui reste à faire'),
+        required: true,
+        quick: const ['Photo pas assez claire', 'Travail incomplet', 'Le danger est toujours là'],
+        action: tr('Renvoyer'),
+        onSend: (t) => widget.repository.verify(widget.action.id, accepted: false, comment: t));
+    if (a != null && mounted) Navigator.pop(context, true);
+  }
+
   @override
   Widget build(BuildContext context) {
     final a = widget.action;
@@ -228,6 +258,7 @@ class _ActionDetailScreenState extends State<ActionDetailScreen> {
             _Line(Icons.event_outlined, tr('Échéance : {0}', [formatDay(a.dueDate)]), color: a.overdue ? SafeLensColors.red : null),
             _Line(Icons.report_gmailerrorred_outlined, a.incidentTitle),
             _Line(Icons.place_outlined, [a.siteName, a.place].whereType<String>().where((s) => s.isNotEmpty).join(' · ')),
+            if (!a.canComplete && a.assignee != null) _Line(Icons.assignment_ind_outlined, tr('Confiée à {0}', [a.assignee])),
             if (a.createdBy != null) _Line(Icons.person_outline, tr('Assignée par {0}', [a.createdBy])),
           ]),
         ),
@@ -240,16 +271,42 @@ class _ActionDetailScreenState extends State<ActionDetailScreen> {
           ),
         ],
         const SizedBox(height: 18),
-        if (!a.canComplete)
+        if (!a.canComplete) ...[
+          if (a.proofUrl != null) ...[
+            SectionTitle(tr('Preuve de réalisation')),
+            const SizedBox(height: 10),
+            _Proof(api: widget.repository.api, path: a.proofUrl!),
+            const SizedBox(height: 12),
+          ],
           AppCard(
             child: Text(
-              a.status == ActionStatus.done
-                  ? tr('Preuve envoyée{0}. En attente de vérification.', [a.completionNote.isEmpty ? '' : ' : « ${a.completionNote} »'])
-                  : tr('Action validée par le superviseur. Merci !'),
-              style: TextStyle(color: SafeLensColors.muted),
+              switch (a.status) {
+                ActionStatus.open => tr('{0} doit encore la réaliser.', [a.assignee ?? '—']),
+                ActionStatus.done when a.canVerify => a.completionNote.isEmpty ? tr('{0} a terminé, sans remarque.', [a.assignee ?? '—']) : '${a.assignee ?? '—'} : « ${a.completionNote} »',
+                ActionStatus.done => tr('Preuve envoyée{0}. En attente de vérification.', [a.completionNote.isEmpty ? '' : ' : « ${a.completionNote} »']),
+                ActionStatus.verified => tr('Action validée par le superviseur. Merci !'),
+              },
+              style: TextStyle(color: a.canVerify ? SafeLensColors.ink : SafeLensColors.muted, height: 1.4),
             ),
-          )
-        else ...[
+          ),
+          if (a.canVerify) ...[
+            if (_error != null) Padding(padding: const EdgeInsets.only(top: 10), child: Text(_error!, style: const TextStyle(color: SafeLensColors.red))),
+            const SizedBox(height: 18),
+            Row(children: [
+              Expanded(
+                flex: 2,
+                child: OutlinedButton(
+                  key: const Key('reject-action'),
+                  onPressed: _busy ? null : _reject,
+                  style: OutlinedButton.styleFrom(minimumSize: Size.fromHeight(isIos ? 50 : 56), padding: const EdgeInsets.symmetric(horizontal: 8), foregroundColor: SafeLensColors.ink, side: BorderSide(color: SafeLensColors.line, width: 1.5)),
+                  child: Text(tr('À refaire'), textAlign: TextAlign.center),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(flex: 3, child: GradientButton(key: const Key('verify-action'), label: tr('Valider l’action'), icon: Icons.check_rounded, busy: _busy, onPressed: _accept)),
+            ]),
+          ],
+        ] else ...[
           SectionTitle(tr('Preuve de réalisation')),
           const SizedBox(height: 10),
           Pressable(
@@ -301,6 +358,36 @@ class _ActionDetailScreenState extends State<ActionDetailScreen> {
       ]),
     );
   }
+}
+
+/// Photo du travail terminé.
+class _Proof extends StatelessWidget {
+  const _Proof({required this.api, required this.path});
+  final ApiClient api;
+  final String path;
+
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+        borderRadius: BorderRadius.circular(SafeLensRadius.card),
+        child: SizedBox(
+          key: const Key('proof'),
+          height: 240,
+          child: FutureBuilder<Map<String, String>>(
+            future: api.authHeaders(),
+            builder: (_, h) => !h.hasData
+                ? ColoredBox(color: SafeLensColors.line)
+                : Semantics(
+                    button: true,
+                    label: tr('Agrandir la photo'),
+                    child: GestureDetector(
+                      onTap: () => openPhoto(context, api.absolute(path), h.data!),
+                      child: Image.network(api.absolute(path), headers: h.data, fit: BoxFit.cover, width: double.infinity,
+                          errorBuilder: (_, __, ___) => ColoredBox(color: SafeLensColors.line, child: Center(child: AppIcon(Icons.image_not_supported_outlined, color: SafeLensColors.muted, size: 34)))),
+                    ),
+                  ),
+          ),
+        ),
+      );
 }
 
 class _Line extends StatelessWidget {
