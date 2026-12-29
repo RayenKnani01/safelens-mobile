@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../core/i18n.dart';
 
 import '../../core/theme.dart';
+import '../weather/weather.dart';
 
 enum IncidentStatus { draft, submitted, returned, approved, actionsInProgress, verification, closed }
 
