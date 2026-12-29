@@ -187,7 +187,7 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
     final p = _p;
     if (p == null) {
       return Scaffold(
-        appBar: AppBar(title: Text(tr('Permis de travail'))),
+        appBar: TopBar(title: tr('Permis de travail')),
         body: _error != null ? EmptyState(icon: Icons.wifi_off_rounded, text: _error!, photo: Photos.platform, action: tr('Réessayer'), onAction: _load) : const SkeletonList(),
       );
     }

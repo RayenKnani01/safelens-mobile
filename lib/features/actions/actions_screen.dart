@@ -2,7 +2,7 @@ import 'dart:io';
 import '../../core/i18n.dart';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_animate/flutter_animate.dart';
+import '../../core/animate.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../core/api_client.dart';
 import '../../core/icons.dart';
@@ -246,7 +246,7 @@ class _ActionDetailScreenState extends State<ActionDetailScreen> {
   Widget build(BuildContext context) {
     final a = widget.action;
     return Scaffold(
-      appBar: AppBar(title: Text(a.incidentReference)),
+      appBar: TopBar(title: a.incidentReference),
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 32), children: [
         AppCard(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

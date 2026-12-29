@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_animate/flutter_animate.dart';
+import 'animate.dart';
 import 'icons.dart';
 
 import 'theme.dart';

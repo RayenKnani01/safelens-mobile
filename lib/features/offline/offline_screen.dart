@@ -68,7 +68,7 @@ class _OfflineScreenState extends State<OfflineScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text(tr('Mode hors ligne'))),
+        appBar: TopBar(title: tr('Mode hors ligne')),
         body: ListenableBuilder(
           listenable: _packs,
           builder: (context, _) => ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 32), children: [

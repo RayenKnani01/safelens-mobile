@@ -5,6 +5,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'core/i18n.dart';
 import 'core/api_client.dart';
 import 'core/brand.dart';
+import 'core/glass.dart';
 import 'core/motion.dart';
 import 'core/offline_cache.dart';
 import 'core/server_address.dart';
@@ -51,6 +52,7 @@ class _SafeLensAppState extends State<SafeLensApp> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     _settings.addListener(_refresh);
     SafeLensColors.dark = _dark;
+    Transparency.refresh();
   }
 
   @override
@@ -69,6 +71,15 @@ class _SafeLensAppState extends State<SafeLensApp> with WidgetsBindingObserver {
   /// Le téléphone passe en mode sombre (réglage, ou coucher du soleil).
   @override
   void didChangePlatformBrightness() => _refresh();
+
+  /// « Réduire les animations » change pendant que l'application est ouverte.
+  @override
+  void didChangeAccessibilityFeatures() => mounted ? setState(() {}) : null;
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) Transparency.refresh();
+  }
 
   void _refresh() {
     if (!mounted) return;
@@ -99,7 +110,8 @@ class _SafeLensAppState extends State<SafeLensApp> with WidgetsBindingObserver {
           GlobalCupertinoLocalizations.delegate,
         ],
         builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(context).copyWith(textScaler: _scale(context)),
+          // Un seul réglage pour tous les écrans, celui de l'iPhone compris.
+          data: MediaQuery.of(context).copyWith(textScaler: _scale(context), disableAnimations: Motion.reduced(context)),
           child: AnnotatedRegion<SystemUiOverlayStyle>(
             value: SafeLensTheme.statusBar,
             // Toucher à côté d'un champ ferme le clavier : le pavé numérique de l'iPhone n'a pas de touche « OK ».
@@ -186,9 +198,9 @@ class _SplashState extends State<_Splash> {
           decoration: const BoxDecoration(gradient: SafeLensGradients.hero),
           child: Center(
             child: TweenAnimationBuilder<double>(
-              tween: Tween(begin: 0.7, end: 1),
-              duration: const Duration(milliseconds: 700),
-              curve: Curves.easeOutBack,
+              tween: Tween(begin: Motion.still ? 1 : 0.85, end: 1),
+              duration: const Duration(milliseconds: 500),
+              curve: Curves.easeOutCubic,
               builder: (_, v, child) => Transform.scale(scale: v, child: child),
               child: const BrandSymbol(size: 132),
             ),

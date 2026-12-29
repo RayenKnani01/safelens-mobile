@@ -3,13 +3,16 @@ import 'dart:math' as math;
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_animate/flutter_animate.dart';
+import 'animate.dart';
 import 'icons.dart';
 
 import 'adaptive.dart';
+import 'bars.dart';
 import 'i18n.dart';
 import 'motion.dart';
 import 'theme.dart';
+
+export 'bars.dart';
 
 /// Réduit légèrement l'élément pendant l'appui : retour tactile fluide.
 class Pressable extends StatefulWidget {
@@ -39,7 +42,7 @@ class _PressableState extends State<Pressable> {
         onTap: widget.onTap,
         child: AnimatedScale(
           scale: _down ? widget.scale : 1,
-          duration: const Duration(milliseconds: 120),
+          duration: const Duration(milliseconds: 100),
           curve: Curves.easeOut,
           child: widget.child,
         ),
@@ -83,7 +86,7 @@ class GradientButton extends StatelessWidget {
           opacity: onPressed == null && !busy ? 0.5 : 1,
           duration: const Duration(milliseconds: 200),
           child: Container(
-            height: isIos ? 50 : 56,
+            height: isIos ? 52 : 56,
             decoration: BoxDecoration(
               gradient: isIos ? null : gradient,
               color: isIos ? (glow == SafeLensColors.red ? const Color(0xFFD92D45) : SafeLensColors.action) : null,
@@ -129,11 +132,9 @@ class AppCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final box = Container(
       padding: padding,
-      decoration: BoxDecoration(
-        color: SafeLensColors.card,
-        borderRadius: BorderRadius.circular(isIos ? math.min(radius, SafeLensRadius.card) : radius),
-        boxShadow: SafeLensShadows.card,
-      ),
+      decoration: isIos
+          ? ShapeDecoration(color: SafeLensColors.card, shape: RoundedSuperellipseBorder(borderRadius: BorderRadius.circular(radius < 20 ? radius : SafeLensRadius.card)))
+          : BoxDecoration(color: SafeLensColors.card, borderRadius: BorderRadius.circular(radius), boxShadow: SafeLensShadows.card),
       child: child,
     );
     return onTap == null ? box : Pressable(onTap: onTap, scale: 0.98, child: box);
@@ -317,41 +318,9 @@ class PhotoAppBar extends StatelessWidget {
       );
 }
 
-/// Barre à grand titre d'iOS : le titre rétrécit au défilement, sur un fond flouté.
-class LargeTitle extends StatelessWidget {
-  const LargeTitle({super.key, required this.title, this.subtitle, this.trailing});
-
-  final String title;
-  final String? subtitle;
-  final Widget? trailing;
-
-  @override
-  Widget build(BuildContext context) => CupertinoSliverNavigationBar(
-        largeTitle: Text(title),
-        transitionBetweenRoutes: false,
-        stretch: true,
-        backgroundColor: SafeLensColors.background.withValues(alpha: 0.8),
-        border: null,
-        trailing: trailing,
-        bottomMode: subtitle == null ? null : NavigationBarBottomMode.automatic,
-        bottom: subtitle == null
-            ? null
-            : PreferredSize(
-                preferredSize: const Size.fromHeight(28),
-                child: Align(
-                  alignment: AlignmentDirectional.topStart,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: Text(subtitle!, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: SafeLensColors.muted, fontSize: 15)),
-                  ),
-                ),
-              ),
-      );
-}
-
 /// Liste groupée d'iOS : une seule carte, les lignes séparées par un trait.
 class AppGroup extends StatelessWidget {
-  const AppGroup({super.key, required this.children, this.inset = 58, this.footer});
+  const AppGroup({super.key, required this.children, this.inset = 60, this.footer});
 
   final List<Widget> children;
 
@@ -361,7 +330,7 @@ class AppGroup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        ClipRRect(
+        ClipRSuperellipse(
           borderRadius: BorderRadius.circular(SafeLensRadius.card),
           child: Material(
             color: SafeLensColors.card,
@@ -402,9 +371,9 @@ class AppRow extends StatelessWidget {
       highlightColor: SafeLensColors.line,
       splashColor: Colors.transparent,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 50),
+        constraints: const BoxConstraints(minHeight: 54),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
           child: Row(children: [
             if (icon != null) ...[
               Container(
@@ -465,7 +434,7 @@ class SkeletonList extends StatelessWidget {
           height: height,
           margin: const EdgeInsets.only(bottom: 12),
           padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(color: SafeLensColors.card, borderRadius: BorderRadius.circular(22), boxShadow: SafeLensShadows.card),
+          decoration: BoxDecoration(color: SafeLensColors.card, borderRadius: BorderRadius.circular(isIos ? SafeLensRadius.card : 22), boxShadow: SafeLensShadows.card),
           child: Row(children: [
             Container(
                 width: height - 28,
@@ -538,7 +507,7 @@ class EmptyState extends StatelessWidget {
                   : badge,
             ),
           ]),
-        ).animate().scale(begin: const Offset(0.85, 0.85), duration: 450.ms, curve: Curves.easeOutBack).fadeIn(),
+        ).animate().scale(begin: const Offset(0.85, 0.85), duration: 350.ms, curve: Curves.easeOutCubic).fadeIn(),
         const SizedBox(height: 14),
         Text(text, textAlign: TextAlign.center, style: TextStyle(color: SafeLensColors.muted, height: 1.45)),
         if (action != null) TextButton(onPressed: onAction, child: Text(action!)),

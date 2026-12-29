@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/i18n.dart';
 import '../../core/icons.dart';
 import '../../core/motion.dart';
+import '../../core/sheets.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
 import '../permits/permit.dart' show hourText, dayText, number;
@@ -63,12 +64,9 @@ class _WeatherScreenState extends State<WeatherScreen> {
   }
 
   Future<void> _others() async {
-    final id = await showModalBottomSheet<String>(
-      context: context,
-      useSafeArea: true,
-      isScrollControlled: true,
-      backgroundColor: SafeLensColors.sheet,
-      builder: (ctx) => ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(16, 20, 16, 24), children: [
+    final id = await showAppSheet<String>(
+      context,
+      (ctx) => ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(16, 20, 16, 24), children: [
         Text(tr('Choisir le site'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
         const SizedBox(height: 14),
         for (final s in [..._sites]..sort((a, b) => b.today - a.today))

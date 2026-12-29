@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_animate/flutter_animate.dart';
+import '../../core/animate.dart';
 import '../../core/adaptive.dart';
 import '../../core/icons.dart';
 

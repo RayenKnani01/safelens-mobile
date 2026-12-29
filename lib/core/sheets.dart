@@ -1,19 +1,36 @@
 import 'package:flutter/material.dart';
 import 'icons.dart';
 
+import 'adaptive.dart';
 import 'forms.dart';
 import 'i18n.dart';
 import 'theme.dart';
 import 'ui.dart';
 
 /// Panneau du bas : titre, contenu, bouton. Il reste ouvert si le serveur refuse, avec la raison.
-Future<T?> openSheet<T>(BuildContext context, Widget child) => showModalBottomSheet<T>(
+Future<T?> openSheet<T>(BuildContext context, Widget child) => showAppSheet<T>(context, (_) => child);
+
+/// Panneau du bas. Sur l'iPhone, une feuille de verre détachée des bords, dont l'arrondi suit celui de l'écran.
+Future<T?> showAppSheet<T>(BuildContext context, WidgetBuilder builder) {
+  if (!isIos) {
+    return showModalBottomSheet<T>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: SafeLensColors.sheet,
-      builder: (ctx) => Padding(padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom), child: child),
+      builder: (ctx) => Padding(padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom), child: builder(ctx)),
     );
+  }
+  return showModalBottomSheet<T>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    elevation: 0,
+    backgroundColor: Colors.transparent,
+    barrierColor: glassBarrier,
+    builder: (ctx) => GlassSheet(child: Builder(builder: builder)),
+  );
+}
 
 class SheetBody extends StatelessWidget {
   const SheetBody({super.key, required this.title, this.hint, required this.children});
@@ -24,7 +41,7 @@ class SheetBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SingleChildScrollView(
-        padding: EdgeInsets.fromLTRB(20, isIos ? 0 : 20, 20, 20),
+        padding: EdgeInsets.fromLTRB(20, isIos ? 6 : 20, 20, 20),
         child: SafeArea(
           top: false,
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [

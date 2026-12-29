@@ -183,7 +183,7 @@ class _FormPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text(title)),
+        appBar: TopBar(title: title),
         body: Form(
           key: formKey,
           child: ListView(padding: const EdgeInsets.all(16), children: [

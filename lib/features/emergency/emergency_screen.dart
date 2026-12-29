@@ -167,7 +167,7 @@ class _EmergencyScreenState extends State<EmergencyScreen> with FormRunner {
     final e = _e;
     if (e == null) {
       return Scaffold(
-        appBar: AppBar(title: Text(tr('Urgence'))),
+        appBar: TopBar(title: tr('Urgence')),
         body: _loadError == null ? const SkeletonList() : EmptyState(icon: Icons.wifi_off_rounded, text: _loadError!, photo: Photos.platform, action: tr('Réessayer'), onAction: _load),
       );
     }
@@ -180,14 +180,7 @@ class _EmergencyScreenState extends State<EmergencyScreen> with FormRunner {
     final mine = unsent ?? e.mine;
     final starter = e.sos && e.startedById == widget.user?.id;
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: e.tone,
-        foregroundColor: Colors.white,
-        iconTheme: const IconThemeData(color: Colors.white),
-        systemOverlayStyle: SystemUiOverlayStyle.light,
-        titleTextStyle: Theme.of(context).appBarTheme.titleTextStyle?.copyWith(color: Colors.white),
-        title: Text(e.title),
-      ),
+      appBar: TopBar(title: e.title, color: e.tone),
       body: ListView(padding: EdgeInsets.zero, children: [
         _Header(emergency: e),
         Padding(

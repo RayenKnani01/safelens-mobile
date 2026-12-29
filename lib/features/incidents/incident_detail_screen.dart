@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_animate/flutter_animate.dart';
+import '../../core/animate.dart';
 import '../../core/adaptive.dart';
+import '../../core/glass.dart';
 import '../../core/icons.dart';
 import '../../core/i18n.dart';
 
@@ -174,7 +175,7 @@ class _IncidentDetailScreenState extends State<IncidentDetailScreen> {
     final i = _incident;
     if (i == null) {
       return Scaffold(
-        appBar: AppBar(),
+        appBar: const TopBar(),
         body: Center(
           child: _error == null
               ? const Spinner(size: 32)
@@ -198,10 +199,13 @@ class _IncidentDetailScreenState extends State<IncidentDetailScreen> {
             stretch: true,
             backgroundColor: SafeLensColors.night,
             foregroundColor: Colors.white,
-            leading: Padding(
-              padding: const EdgeInsets.all(8),
-              child: _RoundButton(icon: Icons.arrow_back_rounded, onTap: () => Navigator.pop(context)),
-            ),
+            leadingWidth: isIos ? 68 : null,
+            leading: isIos
+                ? Center(child: GlassButton(icon: Icons.arrow_back_rounded, label: MaterialLocalizations.of(context).backButtonTooltip, onTap: () => Navigator.pop(context)))
+                : Padding(
+                    padding: const EdgeInsets.all(8),
+                    child: _RoundButton(icon: Icons.arrow_back_rounded, onTap: () => Navigator.pop(context)),
+                  ),
             title: Text(i.reference, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
             flexibleSpace: FlexibleSpaceBar(
               stretchModes: const [StretchMode.zoomBackground],

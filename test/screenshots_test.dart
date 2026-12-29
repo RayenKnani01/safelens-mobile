@@ -246,10 +246,11 @@ void main() {
     AppSettings.instance.reset();
     SafeLensColors.dark = _mode.endsWith('dark');
     if (_mode.startsWith('ios')) debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    final iphone = _mode.startsWith('ios'); // iPhone 15 : 393 × 852 points
     t.view
-      ..physicalSize = const Size(412 * 2.0, 892 * 2.0)
+      ..physicalSize = iphone ? const Size(393 * 2.0, 852 * 2.0) : const Size(412 * 2.0, 892 * 2.0)
       ..devicePixelRatio = 2
-      ..padding = const FakeViewPadding(top: 48 * 2.0, bottom: 20 * 2.0);
+      ..padding = iphone ? const FakeViewPadding(top: 59 * 2.0, bottom: 34 * 2.0) : const FakeViewPadding(top: 48 * 2.0, bottom: 20 * 2.0);
     addTearDown(t.view.reset);
     await t.runAsync(_fonts);
     // Le micro n'existe pas dans les tests.

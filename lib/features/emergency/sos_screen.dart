@@ -33,8 +33,8 @@ class SosPill extends StatelessWidget {
           key: const Key('sos'),
           onTap: onTap,
           child: Container(
-            height: isIos ? 34 : 44,
-            padding: const EdgeInsets.symmetric(horizontal: 14),
+            height: 44,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
             alignment: Alignment.center,
             decoration: BoxDecoration(color: emergencyRed, borderRadius: BorderRadius.circular(999), border: isIos ? null : Border.all(color: Colors.white.withValues(alpha: 0.7), width: 1.5)),
             child: const Text('SOS', style: TextStyle(color: Colors.white, fontSize: 15, height: 1.1, fontWeight: FontWeight.w800, letterSpacing: 0.6)),
@@ -172,7 +172,7 @@ class _SosScreenState extends State<SosScreen> with FormRunner {
     final s = _site;
     final leads = s != null && (widget.user?.decidesOn(s.id) ?? false);
     return Scaffold(
-      appBar: AppBar(title: Text(tr('Urgence'))),
+      appBar: TopBar(title: tr('Urgence')),
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 32), children: [
         if (p == null) ...[
           if (_center.active.isNotEmpty) ...[

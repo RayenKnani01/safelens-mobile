@@ -140,7 +140,7 @@ class _PermitFormScreenState extends State<PermitFormScreen> with FormRunner {
   Widget build(BuildContext context) {
     final rules = _rules;
     return Scaffold(
-      appBar: AppBar(title: Text(tr('Demander un permis'))),
+      appBar: TopBar(title: tr('Demander un permis')),
       body: rules == null
           ? (_loadError == null
               ? const SkeletonList(count: 5)

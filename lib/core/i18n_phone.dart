@@ -63,4 +63,5 @@ const Map<String, (String, String)> phoneTexts = {
   'Serveur injoignable : connectez-vous pour voir les langues.': ('تعذّر الوصول إلى الخادم: اتصل لرؤية اللغات.', 'Server unreachable: connect to see the languages.'),
   '{0} % de {1}': ('{0} % من {1}', '{0}% of {1}'),
   'Sur ce téléphone · {0}': ('على هذا الهاتف · {0}', 'On this phone · {0}'),
+  'Afficher les onglets': ('إظهار علامات التبويب', 'Show the tabs'),
 };

@@ -1,10 +1,13 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
+import 'glass.dart';
 import 'i18n.dart';
 import 'icons.dart';
+import 'lens_row.dart';
+import 'motion.dart';
 import 'theme.dart';
+import 'ui.dart';
 
 /// Commandes qui prennent la forme de la plateforme : Apple sur iPhone, Material ailleurs.
 
@@ -12,51 +15,152 @@ import 'theme.dart';
 Route<T> appRoute<T>(WidgetBuilder builder, {bool modal = false}) =>
     isIos ? CupertinoPageRoute<T>(builder: builder, fullscreenDialog: modal) : MaterialPageRoute<T>(builder: builder, fullscreenDialog: modal);
 
+/// Voile derrière une feuille, un menu ou une question. Léger : le verre laisse voir d'où l'on vient.
+Color get glassBarrier => Colors.black.withValues(alpha: SafeLensColors.dark ? 0.5 : 0.24);
+
+/// Ouverture d'un élément de verre : ressort sans rebond ; un simple fondu si le téléphone demande moins d'animations.
+/// [from] : le point d'où il sort et où il retourne.
+class _Emerge extends StatelessWidget {
+  const _Emerge({required this.animation, required this.child, this.from = Alignment.center, this.small = 0.9});
+
+  final Animation<double> animation;
+  final Alignment from;
+  final double small;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final fade = FadeTransition(opacity: animation.drive(CurveTween(curve: const Interval(0, 0.45, curve: Curves.easeOut))), child: child);
+    if (Motion.reduced(context)) return fade;
+    return ScaleTransition(alignment: from, scale: animation.drive(CurveTween(curve: const SpringCurve())).drive(Tween(begin: small, end: 1)), child: fade);
+  }
+}
+
 /// Question avec Annuler et une action.
 Future<bool> confirmDialog(BuildContext context, {required String title, required String text, required String action, bool danger = false}) async {
-  final ok = await showAdaptiveDialog<bool>(
-    context: context,
-    builder: (ctx) => isIos
-        ? CupertinoAlertDialog(
-            title: Text(title),
-            content: Padding(padding: const EdgeInsets.only(top: 4), child: Text(text)),
-            actions: [
-              CupertinoDialogAction(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Annuler'))),
-              CupertinoDialogAction(
-                key: const Key('confirm'),
-                isDefaultAction: !danger,
-                isDestructiveAction: danger,
-                onPressed: () => Navigator.pop(ctx, true),
-                child: Text(action),
-              ),
-            ],
-          )
-        : AlertDialog(
-            title: Text(title),
-            content: Text(text),
-            actions: [
-              TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Annuler'))),
-              TextButton(key: const Key('confirm'), onPressed: () => Navigator.pop(ctx, true), child: Text(action)),
-            ],
-          ),
-  );
+  final bool? ok;
+  if (isIos) {
+    ok = await showGeneralDialog<bool>(
+      context: context,
+      barrierColor: glassBarrier,
+      transitionDuration: const Duration(milliseconds: 380),
+      pageBuilder: (ctx, _, __) => GlassAlert(title: title, text: text, action: action, danger: danger),
+      transitionBuilder: (_, a, __, child) => _Emerge(animation: a, child: child),
+    );
+  } else {
+    ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(title),
+        content: Text(text),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Annuler'))),
+          TextButton(key: const Key('confirm'), onPressed: () => Navigator.pop(ctx, true), child: Text(action)),
+        ],
+      ),
+    );
+  }
   return ok ?? false;
+}
+
+/// Question d'iOS 26 : texte aligné au début, deux boutons en gélule.
+class GlassAlert extends StatelessWidget {
+  const GlassAlert({super.key, required this.title, required this.text, required this.action, required this.danger});
+
+  final String title, text, action;
+  final bool danger;
+
+  @override
+  Widget build(BuildContext context) {
+    final cancel = _Capsule(label: tr('Annuler'), onTap: () => Navigator.pop(context, false));
+    final go = _Capsule(key: const Key('confirm'), label: action, danger: danger, main: !danger, onTap: () => Navigator.pop(context, true));
+    final scale = MediaQuery.textScalerOf(context).scale(10) / 10;
+    // Côte à côte si les deux tiennent, sinon l'un sous l'autre, l'action en premier.
+    final side = (action.length > tr('Annuler').length ? action.length : tr('Annuler').length) * scale <= 14;
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(28),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 320),
+          child: Semantics(
+            scopesRoute: true,
+            namesRoute: true,
+            label: title,
+            explicitChildNodes: true,
+            child: Glass(
+              radius: 34,
+              thick: true,
+              child: Material(
+                type: MaterialType.transparency,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 22, 16, 16),
+                  child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    Padding(padding: const EdgeInsets.symmetric(horizontal: 8), child: Text(title, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: SafeLensColors.ink))),
+                    if (text.isNotEmpty)
+                      Flexible(
+                        child: SingleChildScrollView(
+                          padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
+                          child: Text(text, style: TextStyle(fontSize: 16, height: 1.4, color: SafeLensColors.ink.withValues(alpha: 0.82))),
+                        ),
+                      ),
+                    const SizedBox(height: 20),
+                    if (side) Row(spacing: 10, children: [Expanded(child: cancel), Expanded(child: go)]) else ...[go, const SizedBox(height: 8), cancel],
+                  ]),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Bouton en gélule d'une question.
+class _Capsule extends StatelessWidget {
+  const _Capsule({super.key, required this.label, required this.onTap, this.main = false, this.danger = false});
+
+  final String label;
+  final VoidCallback onTap;
+  final bool main, danger;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        button: true,
+        label: label,
+        onTap: onTap,
+        excludeSemantics: true,
+        child: Pressable(
+          onTap: onTap,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 50),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(color: main ? SafeLensColors.action : SafeLensColors.field, borderRadius: BorderRadius.circular(999)),
+            child: Text(label,
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: main ? Colors.white : (danger ? SafeLensColors.stop : SafeLensColors.ink))),
+          ),
+        ),
+      );
 }
 
 typedef Choice<T> = ({T value, String label, IconData? icon});
 
-/// Quelques choix : feuille d'actions sur iPhone, panneau du bas ailleurs.
-Future<T?> chooseAction<T>(BuildContext context, List<Choice<T>> choices, {String? title}) {
+/// Quelques choix : menu de verre sur iPhone, panneau du bas ailleurs.
+/// [from] : le bouton touché ; le menu en sort et y retourne. Sans lui, il monte du bas de l'écran.
+Future<T?> chooseAction<T>(BuildContext context, List<Choice<T>> choices, {String? title, BuildContext? from}) {
   if (isIos) {
-    return showCupertinoModalPopup<T>(
+    final box = from?.findRenderObject(), root = Navigator.of(context).overlay?.context.findRenderObject();
+    final anchor = box is RenderBox && box.hasSize && root is RenderBox ? box.localToGlobal(Offset.zero, ancestor: root) & box.size : null;
+    return showGeneralDialog<T>(
       context: context,
-      builder: (ctx) => CupertinoActionSheet(
-        title: title == null ? null : Text(title),
-        actions: [
-          for (final c in choices) CupertinoActionSheetAction(onPressed: () => Navigator.pop(ctx, c.value), child: Text(c.label)),
-        ],
-        cancelButton: CupertinoActionSheetAction(isDefaultAction: true, onPressed: () => Navigator.pop(ctx), child: Text(tr('Annuler'))),
-      ),
+      barrierDismissible: true,
+      barrierLabel: tr('Annuler'),
+      barrierColor: glassBarrier,
+      transitionDuration: const Duration(milliseconds: 380),
+      pageBuilder: (_, __, ___) => GlassMenu<T>(title: title, choices: choices, cancel: anchor == null),
+      transitionBuilder: (_, a, __, child) => _MenuPlace(animation: a, anchor: anchor, child: child),
     );
   }
   return showModalBottomSheet<T>(
@@ -71,6 +175,122 @@ Future<T?> chooseAction<T>(BuildContext context, List<Choice<T>> choices, {Strin
   );
 }
 
+/// Menu : une icône et un texte par choix.
+class GlassMenu<T> extends StatelessWidget {
+  const GlassMenu({super.key, required this.choices, this.title, this.cancel = false});
+
+  final String? title;
+  final List<Choice<T>> choices;
+  final bool cancel;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget row(String label, IconData? icon, VoidCallback onTap, {bool quiet = false}) => InkWell(
+          onTap: onTap,
+          highlightColor: SafeLensColors.field,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 52),
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+            child: Row(children: [
+              if (icon != null) ...[SizedBox(width: 26, child: AppIcon(icon, size: 21, color: SafeLensColors.ink)), const SizedBox(width: 14)],
+              Expanded(child: Text(label, style: TextStyle(fontSize: 17, fontWeight: quiet ? FontWeight.w600 : FontWeight.w500, color: SafeLensColors.ink))),
+            ]),
+          ),
+        );
+    return Glass(
+      radius: 30,
+      thick: true,
+      child: Material(
+        type: MaterialType.transparency,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            if (title != null) Padding(padding: const EdgeInsets.fromLTRB(20, 10, 20, 6), child: Text(title!, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: SafeLensColors.muted))),
+            for (final c in choices) row(c.label, c.icon, () => Navigator.pop(context, c.value)),
+            if (cancel) ...[
+              Padding(padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6), child: ColoredBox(color: SafeLensColors.line, child: const SizedBox(height: 0.6))),
+              row(tr('Annuler'), null, () => Navigator.pop(context), quiet: true),
+            ],
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// Place le menu contre le bouton touché, dessous s'il y a la place, sinon dessus.
+class _MenuPlace extends StatelessWidget {
+  const _MenuPlace({required this.animation, required this.anchor, required this.child});
+
+  final Animation<double> animation;
+  final Rect? anchor;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final size = MediaQuery.sizeOf(context), safe = MediaQuery.paddingOf(context), a = anchor;
+    if (a == null) {
+      return Align(
+        alignment: Alignment.bottomCenter,
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(8, safe.top + 20, 8, 8 + safe.bottom * 0.4),
+          child: _Emerge(animation: animation, from: Alignment.bottomCenter, child: child),
+        ),
+      );
+    }
+    final width = (size.width - 32).clamp(0.0, 280.0);
+    final under = size.height - safe.bottom - a.bottom, over = a.top - safe.top;
+    final below = under >= 260 || under >= over;
+    final left = (a.center.dx > size.width / 2 ? a.right - width : a.left).clamp(16.0, size.width - 16 - width);
+    return Stack(children: [
+      Positioned(
+        left: left,
+        width: width,
+        top: below ? a.bottom + 8 : null,
+        bottom: below ? null : size.height - a.top + 8,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: (below ? under : over) - 16),
+          child: _Emerge(
+            animation: animation,
+            small: 0.3,
+            from: Alignment((a.center.dx - left) / width * 2 - 1, below ? -1 : 1),
+            child: child,
+          ),
+        ),
+      ),
+    ]);
+  }
+}
+
+/// Feuille de l'iPhone : détachée des bords, au-dessus du clavier, avec une poignée.
+class GlassSheet extends StatelessWidget {
+  const GlassSheet({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final media = MediaQuery.of(context), keyboard = media.viewInsets.bottom;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(8, 0, 8, 8 + keyboard),
+      child: Glass(
+        radius: SafeLensRadius.sheet,
+        thick: true,
+        child: Material(
+          type: MaterialType.transparency,
+          child: MediaQuery(
+            data: media.copyWith(padding: media.padding.copyWith(bottom: keyboard > 0 ? 0 : 6), viewInsets: EdgeInsets.zero),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Container(width: 36, height: 5, margin: const EdgeInsets.fromLTRB(0, 7, 0, 10), decoration: BoxDecoration(color: SafeLensColors.hint.withValues(alpha: 0.6), borderRadius: BorderRadius.circular(9))),
+              Flexible(child: child),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Choix parmi 2 à 4 : contrôle segmenté.
 class AppSegmented<T extends Object> extends StatelessWidget {
   const AppSegmented({super.key, required this.segments, required this.value, required this.onChanged});
@@ -83,28 +303,34 @@ class AppSegmented<T extends Object> extends StatelessWidget {
   Widget build(BuildContext context) {
     final change = onChanged;
     if (isIos) {
-      return SizedBox(
-        width: double.infinity,
-        child: CupertinoSlidingSegmentedControl<T>(
-          groupValue: value,
-          backgroundColor: SafeLensColors.dark ? const Color(0xFF2C2C2E) : const Color(0xFFE4E4E9),
-          thumbColor: SafeLensColors.dark ? const Color(0xFF636366) : Colors.white,
-          disabledChildren: change == null ? segments.keys.toSet() : const {},
-          onValueChanged: (v) {
-            if (v == null || change == null) return;
-            HapticFeedback.selectionClick();
-            change(v);
-          },
-          children: {
-            for (final e in segments.entries)
-              e.key: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 9),
-                child: Text(e.value,
+      final keys = segments.keys.toList(), at = value == null ? -1 : keys.indexOf(value!);
+      return Opacity(
+        opacity: change == null ? 0.5 : 1,
+        child: Container(
+          height: 40 * (MediaQuery.textScalerOf(context).scale(10) / 10).clamp(1.0, 1.3),
+          padding: const EdgeInsets.all(3),
+          decoration: BoxDecoration(color: SafeLensColors.dark ? const Color(0xFF2C2C2E) : const Color(0xFFE4E4E9), borderRadius: BorderRadius.circular(999)),
+          child: LensRow(
+            count: keys.length,
+            index: at < 0 ? null : at,
+            onChanged: change == null ? null : (i) => change(keys[i]),
+            lens: DecoratedBox(
+              decoration: BoxDecoration(
+                color: SafeLensColors.dark ? const Color(0xFF636366) : Colors.white,
+                borderRadius: BorderRadius.circular(999),
+                boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.12), blurRadius: 8, offset: const Offset(0, 2))],
+              ),
+            ),
+            builder: (_, i, near) => Center(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                child: Text(segments[keys[i]]!,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 13.5, fontWeight: e.key == value ? FontWeight.w600 : FontWeight.w500, color: SafeLensColors.ink)),
+                    style: TextStyle(fontSize: 14, fontWeight: near > 0.5 ? FontWeight.w600 : FontWeight.w500, color: SafeLensColors.ink)),
               ),
-          },
+            ),
+          ),
         ),
       );
     }
@@ -204,28 +430,58 @@ class AppSelect<T extends Object> extends StatelessWidget {
 
 /// Panneau du bas avec une roue d'Apple ; vrai si l'utilisateur valide.
 Future<bool> showPickerPanel(BuildContext context, Widget picker) async =>
-    await showCupertinoModalPopup<bool>(
+    await showModalBottomSheet<bool>(
       context: context,
-      builder: (ctx) => Material(
-        color: SafeLensColors.card,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+      elevation: 0,
+      backgroundColor: Colors.transparent,
+      barrierColor: glassBarrier,
+      isScrollControlled: true,
+      enableDrag: false, // glisser fait tourner la roue
+      builder: (ctx) => GlassSheet(
         child: SafeArea(
           top: false,
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              padding: const EdgeInsets.symmetric(horizontal: 14),
               child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                CupertinoButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Annuler'))),
-                CupertinoButton(
-                    key: const Key('picker-ok'), onPressed: () => Navigator.pop(ctx, true), child: Text(tr('Valider'), style: const TextStyle(fontWeight: FontWeight.w600))),
+                DiscButton(icon: Icons.close_rounded, label: tr('Annuler'), onTap: () => Navigator.pop(ctx, false)),
+                DiscButton(key: const Key('picker-ok'), icon: Icons.check_rounded, label: tr('Valider'), main: true, onTap: () => Navigator.pop(ctx, true)),
               ]),
             ),
-            SizedBox(height: 220, child: picker),
+            SizedBox(height: 216, child: picker),
           ]),
         ),
       ),
     ) ??
     false;
+
+/// Bouton rond posé sur une feuille de verre : plein, car deux verres l'un sur l'autre se brouillent.
+class DiscButton extends StatelessWidget {
+  const DiscButton({super.key, required this.icon, required this.label, required this.onTap, this.main = false});
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final bool main;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        button: true,
+        label: label,
+        onTap: onTap,
+        excludeSemantics: true,
+        child: Pressable(
+          onTap: onTap,
+          scale: 0.92,
+          child: Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(color: main ? SafeLensColors.action : SafeLensColors.field, shape: BoxShape.circle),
+            child: AppIcon(icon, size: 20, color: main ? Colors.white : SafeLensColors.ink),
+          ),
+        ),
+      );
+}
 
 /// Date et heure : une seule roue sur iPhone, calendrier puis horloge ailleurs.
 Future<DateTime?> pickDateTime(BuildContext context, {required DateTime initial, required DateTime first, required DateTime last}) async {

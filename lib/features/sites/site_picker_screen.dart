@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_animate/flutter_animate.dart';
+import '../../core/animate.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart' show LatLng;
 import '../../core/adaptive.dart';
@@ -343,7 +343,7 @@ class _Pin extends StatelessWidget {
       scale: selected ? 1.25 : 1,
       alignment: Alignment.bottomCenter,
       duration: const Duration(milliseconds: 300),
-      curve: Curves.easeOutBack,
+      curve: Curves.easeOutCubic,
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         Container(
           width: 42,

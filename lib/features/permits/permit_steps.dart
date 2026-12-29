@@ -219,7 +219,7 @@ class _PermitChecksScreenState extends State<PermitChecksScreen> with FormRunner
     final n = widget.items.length;
     final left = n - _answered;
     return Scaffold(
-      appBar: AppBar(title: Text(widget.title)),
+      appBar: TopBar(title: widget.title),
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 24), children: [
         Text(widget.intro, style: TextStyle(color: SafeLensColors.muted, height: 1.4)),
         const SizedBox(height: 12),

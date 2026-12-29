@@ -40,6 +40,15 @@ class Device {
     }
   }
 
+  /// « Réduire la transparence » de l'iPhone. Faux sur Android, qui n'a pas ce réglage.
+  static Future<bool> reduceTransparency() async {
+    try {
+      return await _channel.invokeMethod<bool>('reduceTransparency') ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// Demande l'accord pour les alertes la première fois ; ensuite, répond sans rien afficher.
   static Future<bool> alertsAllowed() async {
     try {

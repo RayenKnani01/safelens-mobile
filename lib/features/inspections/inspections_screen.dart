@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_animate/flutter_animate.dart';
+import '../../core/animate.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../core/adaptive.dart';
 import '../../core/icons.dart';
@@ -10,6 +10,7 @@ import '../../core/i18n.dart';
 import '../../core/motion.dart';
 import '../../core/photo_view.dart';
 import '../../core/success.dart';
+import '../../core/sheets.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
 import 'inspection.dart';
@@ -63,9 +64,9 @@ class _InspectionsScreenState extends State<InspectionsScreen> {
     try {
       final lists = await widget.repository.checklists();
       if (!mounted) return;
-      final chosen = await showModalBottomSheet<Checklist>(
-        context: context,
-        builder: (_) => SafeArea(
+      final chosen = await showAppSheet<Checklist>(
+        context,
+        (_) => SafeArea(
           child: ListView(shrinkWrap: true, children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
@@ -222,8 +223,8 @@ class _InspectionFormScreenState extends State<InspectionFormScreen> {
     return null;
   }
 
-  Future<void> _takePhoto(String key) async {
-    final source = await chooseAction<ImageSource>(context, [
+  Future<void> _takePhoto(String key, BuildContext from) async {
+    final source = await chooseAction<ImageSource>(context, from: from, [
       (value: ImageSource.camera, label: tr('Prendre une photo'), icon: Icons.photo_camera_rounded),
       (value: ImageSource.gallery, label: tr('Choisir dans la galerie'), icon: Icons.photo_library_rounded),
     ]);
@@ -269,11 +270,13 @@ class _InspectionFormScreenState extends State<InspectionFormScreen> {
         if (p != null) const SizedBox(width: 12),
         if (busy) const Spinner(size: 18),
         if (_editable && !busy)
-          OutlinedButton.icon(
-            key: Key('photo-$key'),
-            onPressed: () => _takePhoto(key),
-            icon: AppIcon(p == null ? Icons.add_a_photo_rounded : Icons.cameraswitch_rounded),
-            label: Text(p == null ? tr('Photo de l’écart') : tr('Changer')),
+          Builder(
+            builder: (from) => OutlinedButton.icon(
+              key: Key('photo-$key'),
+              onPressed: () => _takePhoto(key, from),
+              icon: AppIcon(p == null ? Icons.add_a_photo_rounded : Icons.cameraswitch_rounded),
+              label: Text(p == null ? tr('Photo de l’écart') : tr('Changer')),
+            ),
           ),
       ]),
     );
@@ -313,7 +316,7 @@ class _InspectionFormScreenState extends State<InspectionFormScreen> {
     final insp = widget.inspection;
     final answered = _values.length;
     return Scaffold(
-      appBar: AppBar(title: Text(insp.title)),
+      appBar: TopBar(title: insp.title),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
         children: [

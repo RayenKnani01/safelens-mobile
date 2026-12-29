@@ -97,7 +97,7 @@ class _PpeRequestScreenState extends State<PpeRequestScreen> with FormRunner {
     final item = _item;
     final ready = item != null && _site != null && _reason != null && (item.sizes.isEmpty || _size.isNotEmpty);
     return Scaffold(
-      appBar: AppBar(title: Text(widget.replaces == null ? tr('Demander un EPI') : tr('Remplacer un EPI'))),
+      appBar: TopBar(title: widget.replaces == null ? tr('Demander un EPI') : tr('Remplacer un EPI')),
       body: items == null
           ? (_loadError == null
               ? const SkeletonList(count: 5)
