@@ -1,9 +1,9 @@
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../core/animate.dart';
 import '../../core/i18n.dart';
 
 import '../../core/motion.dart';
+import '../../core/glass.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
 import 'app_notification.dart';
