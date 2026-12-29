@@ -119,7 +119,7 @@ void main() {
       ..physicalSize = const Size(393, 852)
       ..devicePixelRatio = 1;
     addTearDown(t.view.reset);
-    await t.pumpWidget(MaterialApp(theme: SafeLensTheme.light, home: CropScreen(data: data, onSave: (j) async => out = j)));
+    await t.pumpWidget(MaterialApp(key: UniqueKey(), theme: SafeLensTheme.light, home: CropScreen(data: data, onSave: (j) async => out = j)));
     await until(t, () => seen(save));
     if (act != null) {
       await act(t.getRect(find.byKey(const Key('crop'))));
@@ -170,49 +170,54 @@ void main() {
     await t.pumpWidget(MaterialApp(theme: SafeLensTheme.light, home: CropScreen(data: Uint8List.fromList(List.filled(300, 7)), onSave: (_) async {})));
     await until(t, () => seen(find.textContaining('ne s’ouvre pas')));
     expect(save, findsNothing);
+    await t.pump(const Duration(seconds: 1));
   });
 
   for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
     testWidgets('mon compte : ajouter, réseau coupé, réessayer, supprimer (${platform.name})', (t) async {
       debugDefaultTargetPlatformOverride = platform;
-      t.view
-        ..physicalSize = const Size(393, 852)
-        ..devicePixelRatio = 1;
-      addTearDown(t.view.reset);
-      final api = PhotoApi(), picker = _Picker(_phonePhoto());
-      final auth = AuthController(api)..user = User.fromJson(meJson);
-      await t.pumpWidget(MaterialApp(theme: SafeLensTheme.light, home: AccountScreen(auth: auth, picker: picker)));
-      await t.pumpAndSettle();
-      final card = find.byKey(const Key('profile-photo'));
-      expect(find.text('SB'), findsOneWidget);
-      await t.tap(card);
-      await t.pumpAndSettle();
-      expect(find.text('Supprimer la photo'), findsNothing);
-      await t.tap(find.text('Prendre une photo'));
-      await until(t, () => seen(save));
-      expect(picker.asked, ImageSource.camera);
+      try {
+        t.view
+          ..physicalSize = const Size(393, 852)
+          ..devicePixelRatio = 1;
+        addTearDown(t.view.reset);
+        final api = PhotoApi(), picker = _Picker(_phonePhoto());
+        final auth = AuthController(api)..user = User.fromJson(meJson);
+        await t.pumpWidget(MaterialApp(theme: SafeLensTheme.light, home: AccountScreen(auth: auth, picker: picker)));
+        await t.pumpAndSettle();
+        final card = find.byKey(const Key('profile-photo'));
+        expect(find.text('SB'), findsOneWidget);
+        await t.tap(card);
+        await t.pumpAndSettle();
+        expect(find.text('Supprimer la photo'), findsNothing);
+        await t.tap(find.text('Prendre une photo'));
+        await until(t, () => seen(save));
+        expect(picker.asked, ImageSource.camera);
+        await t.pumpAndSettle();
 
-      api.down = true;
-      await t.tap(save);
-      await until(t, () => seen(find.text('Serveur injoignable.')));
-      expect(save, findsOneWidget, reason: 'le cadrage n’est pas perdu');
-      api.down = false;
-      await t.pumpAndSettle();
-      await t.tap(save);
-      await until(t, () => !seen(save) && seen(find.text('Photo enregistrée')));
-      await t.pumpAndSettle();
-      expect(auth.photo, api.stored);
-      expect(find.descendant(of: find.byType(Avatar), matching: find.byType(Image)), findsOneWidget);
+        api.down = true;
+        await t.tap(save);
+        await until(t, () => seen(find.text('Serveur injoignable.')));
+        expect(save, findsOneWidget, reason: 'le cadrage n’est pas perdu');
+        api.down = false;
+        await t.pumpAndSettle();
+        await t.tap(save);
+        await until(t, () => !seen(save) && seen(find.text('Photo enregistrée')));
+        await t.pumpAndSettle();
+        expect(auth.photo, api.stored);
+        expect(find.descendant(of: find.byType(Avatar), matching: find.byType(Image)), findsOneWidget);
 
-      await t.tap(card);
-      await t.pumpAndSettle();
-      await t.tap(find.text('Supprimer la photo'));
-      await t.pumpAndSettle();
-      expect(auth.photo, isNull);
-      expect(find.text('SB'), findsOneWidget);
-      expect(find.text('Ajouter une photo'), findsOneWidget);
-      await t.pumpWidget(const SizedBox());
-      debugDefaultTargetPlatformOverride = null;
+        await t.tap(card);
+        await t.pumpAndSettle();
+        await t.tap(find.text('Supprimer la photo'));
+        await t.pumpAndSettle();
+        expect(auth.photo, isNull);
+        expect(find.text('SB'), findsOneWidget);
+        expect(find.text('Ajouter une photo'), findsOneWidget);
+  await t.pumpWidget(const SizedBox());
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
     });
   }
 
