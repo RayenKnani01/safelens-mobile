@@ -36,5 +36,6 @@ const Map<String, (String, String)> reviewTexts = {
   'Photo pas assez claire': ('الصورة غير واضحة', 'Photo not clear enough'),
   'Travail incomplet': ('العمل غير مكتمل', 'Work not finished'),
   'Le danger est toujours là': ('الخطر ما زال قائمًا', 'The danger is still there'),
+  'Agrandir la photo': ('تكبير الصورة', 'Enlarge photo'),
   'hier': ('أمس', 'yesterday'),
 };

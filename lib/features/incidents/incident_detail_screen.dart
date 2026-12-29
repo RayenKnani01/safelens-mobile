@@ -7,6 +7,7 @@ import '../../core/i18n.dart';
 import '../../core/api_client.dart';
 import '../../core/sheets.dart';
 import '../../core/theme.dart';
+import '../../core/photo_view.dart';
 import '../../core/ui.dart';
 import '../actions/actions_screen.dart';
 import '../actions/corrective_action.dart';
@@ -236,6 +237,14 @@ class _IncidentDetailScreenState extends State<IncidentDetailScreen> {
                         style: const TextStyle(color: Colors.white, fontSize: 24, height: 1.2, fontWeight: FontWeight.w700)),
                   ]).animate().fadeIn(delay: 200.ms).slideY(begin: 0.2),
                 ),
+                if (photo != null)
+                  Positioned.fill(
+                    child: Semantics(
+                      button: true,
+                      label: tr('Agrandir la photo'),
+                      child: GestureDetector(key: const Key('open-photo'), behavior: HitTestBehavior.opaque, onTap: () => openPhoto(context, photo, _headers)),
+                    ),
+                  ),
               ]),
             ),
           ),
@@ -322,11 +331,14 @@ class _IncidentDetailScreenState extends State<IncidentDetailScreen> {
                     scrollDirection: Axis.horizontal,
                     itemCount: i.photos.length - 1,
                     separatorBuilder: (_, __) => const SizedBox(width: 10),
-                    itemBuilder: (_, n) => ClipRRect(
-                      borderRadius: BorderRadius.circular(18),
-                      child: Image.network(widget.repository.api.absolute(i.photos[n + 1].url),
-                          headers: _headers, width: 140, height: 110, fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => Container(width: 140, color: SafeLensColors.line)),
+                    itemBuilder: (_, n) => GestureDetector(
+                      onTap: () => openPhoto(context, widget.repository.api.absolute(i.photos[n + 1].url), _headers),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(18),
+                        child: Image.network(widget.repository.api.absolute(i.photos[n + 1].url),
+                            headers: _headers, width: 140, height: 110, fit: BoxFit.cover,
+                            errorBuilder: (_, __, ___) => Container(width: 140, color: SafeLensColors.line)),
+                      ),
                     ),
                   ),
                 ),
@@ -419,7 +431,7 @@ class _Fact extends StatelessWidget {
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(label, style: TextStyle(color: SafeLensColors.muted, fontSize: 11.5)),
-                Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+                FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: Text(value, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13))),
               ]),
             ),
           ]),

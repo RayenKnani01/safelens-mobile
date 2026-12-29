@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:safelens_mobile/core/api_client.dart';
 import 'package:safelens_mobile/core/i18n.dart';
+import 'package:safelens_mobile/core/photo_view.dart';
 import 'package:safelens_mobile/core/theme.dart';
 import 'package:safelens_mobile/core/token_storage.dart';
 import 'package:safelens_mobile/features/actions/actions_screen.dart';
@@ -230,6 +231,11 @@ void main() {
     await open(doneAction());
     expect(k('proof'), findsOneWidget);
     expect(find.text('Sami Ben Ali : « Joint remplacé, zone nettoyée »'), findsOneWidget);
+    await tap(t, 'proof'); // en grand, pour juger les détails
+    expect(find.byType(PhotoView), findsOneWidget);
+    await t.fling(find.byType(PhotoView), const Offset(0, 300), 1200);
+    await wait(t);
+    expect(find.byType(PhotoView), findsNothing);
     await tap(t, 'reject-action');
     await tap(t, 'quick-Travail incomplet');
     await tap(t, 'sheet-send');

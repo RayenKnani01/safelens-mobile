@@ -8,6 +8,7 @@ import '../../core/api_client.dart';
 import '../../core/icons.dart';
 
 import '../../core/motion.dart';
+import '../../core/photo_view.dart';
 import '../../core/sheets.dart';
 import '../../core/success.dart';
 import '../../core/theme.dart';
@@ -375,8 +376,15 @@ class _Proof extends StatelessWidget {
             future: api.authHeaders(),
             builder: (_, h) => !h.hasData
                 ? ColoredBox(color: SafeLensColors.line)
-                : Image.network(api.absolute(path), headers: h.data, fit: BoxFit.cover, width: double.infinity,
-                    errorBuilder: (_, __, ___) => ColoredBox(color: SafeLensColors.line, child: Center(child: AppIcon(Icons.image_not_supported_outlined, color: SafeLensColors.muted, size: 34)))),
+                : Semantics(
+                    button: true,
+                    label: tr('Agrandir la photo'),
+                    child: GestureDetector(
+                      onTap: () => openPhoto(context, api.absolute(path), h.data!),
+                      child: Image.network(api.absolute(path), headers: h.data, fit: BoxFit.cover, width: double.infinity,
+                          errorBuilder: (_, __, ___) => ColoredBox(color: SafeLensColors.line, child: Center(child: AppIcon(Icons.image_not_supported_outlined, color: SafeLensColors.muted, size: 34)))),
+                    ),
+                  ),
           ),
         ),
       );
