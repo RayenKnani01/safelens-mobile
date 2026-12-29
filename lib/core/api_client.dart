@@ -99,6 +99,23 @@ class ApiClient {
         ));
   }
 
+  /// Envoi d'un fichier déjà en mémoire.
+  Future<Map<String, dynamic>> uploadBytes(String path, Uint8List data, {required String filename, required String contentType}) => _send(() => dio.post(
+        path,
+        data: FormData.fromMap({'file': MultipartFile.fromBytes(data, filename: filename, contentType: DioMediaType.parse(contentType))}),
+        options: Options(sendTimeout: const Duration(minutes: 1), receiveTimeout: const Duration(minutes: 1)),
+      ));
+
+  /// Contenu d'un fichier protégé.
+  Future<Uint8List> bytes(String path) async {
+    try {
+      final r = await dio.get<List<int>>(path, options: Options(responseType: ResponseType.bytes));
+      return Uint8List.fromList(r.data ?? const []);
+    } on DioException catch (e) {
+      throw _toApiException(e);
+    }
+  }
+
   /// Ferme une session sur le serveur ; hors ligne, elle expirera seule.
   Future<void> closeSession(String token) async {
     try {

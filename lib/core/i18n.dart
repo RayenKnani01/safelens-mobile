@@ -453,7 +453,6 @@ const Map<String, (String, String)> _table = {
   'Votre rôle utilise le site web DerrickSafe.': ('دورك يستعمل موقع DerrickSafe على الويب.', 'Your role uses the DerrickSafe website.'),
   '8 caractères au moins, avec une lettre et un chiffre': ('8 أحرف على الأقل، مع حرف ورقم', 'At least 8 characters, with a letter and a digit'),
   'Mon compte': ('حسابي', 'My account'),
-  'Nom, mot de passe, appareils connectés': ('الاسم وكلمة السر والأجهزة المتصلة', 'Name, password, connected devices'),
   'Adresse e-mail': ('البريد الإلكتروني', 'E-mail address'),
   'Nouvelle adresse e-mail': ('عنوان بريد جديد', 'New e-mail address'),
   'Mot de passe actuel': ('كلمة السر الحالية', 'Current password'),

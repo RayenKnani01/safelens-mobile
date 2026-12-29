@@ -26,7 +26,7 @@ extension RoleLabel on Role {
 const mobileRoles = {Role.inspector, Role.supervisor, Role.hseManager};
 
 class User {
-  const User({required this.id, required this.fullName, required this.email, required this.role, this.siteId, this.siteIds = const {}, this.totpEnabled = false});
+  const User({required this.id, required this.fullName, required this.email, required this.role, this.siteId, this.siteIds = const {}, this.totpEnabled = false, this.photo});
 
   factory User.fromJson(Map<String, dynamic> json) => User(
         id: json['id'] as String,
@@ -36,6 +36,7 @@ class User {
         siteId: json['siteId'] as String?,
         siteIds: {...((json['siteIds'] as List?) ?? [if (json['siteId'] != null) json['siteId']]).cast<String>()},
         totpEnabled: json['totpEnabled'] == true,
+        photo: json['photo'] as String?,
       );
 
   final String id;
@@ -50,11 +51,14 @@ class User {
   /// Application d'authentification activée.
   final bool totpEnabled;
 
+  /// Adresse de la photo de profil sur le serveur ; elle change avec la photo.
+  final String? photo;
+
   /// Responsable HSE : partout ; superviseur : sur ses sites, ou partout s'il n'en a pas.
   bool decidesOn(String siteId) => role == Role.hseManager || (role == Role.supervisor && (siteIds.isEmpty || siteIds.contains(siteId)));
 
   User withTotp(bool on) =>
-      User(id: id, fullName: fullName, email: email, role: role, siteId: siteId, siteIds: siteIds, totpEnabled: on);
+      User(id: id, fullName: fullName, email: email, role: role, siteId: siteId, siteIds: siteIds, totpEnabled: on, photo: photo);
 
   String get firstName => fullName.split(' ').first;
 }

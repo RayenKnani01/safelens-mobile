@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import '../../core/i18n.dart';
@@ -28,6 +29,11 @@ class AuthController extends ChangeNotifier {
   AuthStatus status = AuthStatus.unknown;
   User? user;
 
+  /// Photo de profil. Gardée sur le téléphone : affichée tout de suite, même sans réseau.
+  Uint8List? photo;
+  String? _photoPath;
+  static const _photoKey = 'photo';
+
   /// Au démarrage : reprend la session si un jeton valide est stocké.
   Future<void> restore() async {
     try {
@@ -40,10 +46,12 @@ class AuthController extends ChangeNotifier {
       final known = await OfflineCache.instance.read<Map<String, dynamic>>(_me);
       if (known != null) {
         user = User.fromJson(known);
+        await _readPhoto();
         _set(AuthStatus.authenticated);
       }
       user = User.fromJson(await OfflineCache.instance.through(_me, () => _api.get('/auth/me')));
       _set(AuthStatus.authenticated);
+      unawaited(_loadPhoto());
     } on ApiException catch (e) {
       // Hors ligne ou serveur en panne : on garde la session, l'inspecteur doit pouvoir travailler sans réseau.
       if (e.statusCode == 401 || e.statusCode == 403) {
@@ -106,12 +114,74 @@ class AuthController extends ChangeNotifier {
     user = me;
     await OfflineCache.instance.put(_me, json);
     _set(AuthStatus.authenticated);
+    unawaited(_loadPhoto());
+  }
+
+  /// La copie du téléphone, si c'est bien celle du profil.
+  Future<bool> _readPhoto() async {
+    final path = user?.photo;
+    if (path == null) return false;
+    final kept = await OfflineCache.instance.read<Map<String, dynamic>>(_photoKey);
+    if (kept == null || kept['path'] != path) return false;
+    try {
+      photo = base64Decode(kept['data'] as String);
+      _photoPath = path;
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Met [photo] d'accord avec le profil. Sans réseau, les initiales restent.
+  Future<void> _loadPhoto() async {
+    final path = user?.photo;
+    if (path == _photoPath) return;
+    if (path == null) {
+      photo = _photoPath = null;
+      notifyListeners();
+      return;
+    }
+    if (!await _readPhoto()) {
+      try {
+        final data = await _api.bytes(path);
+        if (user?.photo != path) return; // changée ou déconnecté entre-temps
+        await _keepPhoto(path, data);
+      } catch (_) {
+        return;
+      }
+    }
+    notifyListeners();
+  }
+
+  Future<void> _keepPhoto(String path, Uint8List data) async {
+    photo = data;
+    _photoPath = path;
+    await OfflineCache.instance.put(_photoKey, {'path': path, 'data': base64Encode(data)});
+  }
+
+  /// [jpeg] : carré, déjà cadré.
+  Future<void> setPhoto(Uint8List jpeg) async {
+    final json = await _api.uploadBytes('/auth/me/photo', jpeg, filename: 'profil.jpg', contentType: 'image/jpeg');
+    user = User.fromJson(json);
+    await OfflineCache.instance.put(_me, json);
+    if (user!.photo case final path?) await _keepPhoto(path, jpeg);
+    notifyListeners();
+  }
+
+  Future<void> removePhoto() async {
+    final json = await _api.delete('/auth/me/photo');
+    user = User.fromJson(json);
+    photo = _photoPath = null;
+    await OfflineCache.instance.put(_me, json);
+    await OfflineCache.instance.put(_photoKey, null);
+    notifyListeners();
   }
 
   /// Le profil a changé (nom, adresse, application d'authentification).
   void updateUser(User u) {
     user = u;
     notifyListeners();
+    unawaited(_loadPhoto());
   }
 
   /// Ferme la session ici et sur le serveur.
@@ -127,6 +197,7 @@ class AuthController extends ChangeNotifier {
     await _api.tokens.clear().catchError((_) {});
     await OfflineCache.instance.clear();
     user = null;
+    photo = _photoPath = null;
     _set(AuthStatus.unauthenticated);
   }
 
