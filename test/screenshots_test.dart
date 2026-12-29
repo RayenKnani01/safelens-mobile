@@ -59,6 +59,7 @@ import 'emergency_test.dart' show EmergencyApi, emergencyJson, here, nowhere, pe
 import 'extensions_test.dart' show FakeHandovers, FakeInspections;
 import 'incidents_test.dart' show incidentJson;
 import 'outbox_actions_test.dart' show FakeActions, actionJson;
+import 'phone_link_test.dart' show phoneJson, phoneState;
 import 'permits_test.dart' show PermitApi, gasJson, hotWork, permitJson;
 import 'ppe_test.dart' show PpeApi, bossApi, myPpe, userOf;
 import 'review_test.dart' show ReviewApi, doneAction;
@@ -77,8 +78,7 @@ final _mode = Platform.environment['SCREENSHOT_MODE'] ?? 'android-light';
 
 class _PhoneApi extends _Api {
   @override
-  Future<Map<String, dynamic>> get(String path, {Map<String, dynamic>? query}) async =>
-      {'available': true, 'enabled': true, 'topic': 'safelens-3f1c9a7be204d58c6a1e0f42b7d9c853', 'server': 'https://ntfy.sh'};
+  Future<Map<String, dynamic>> get(String path, {Map<String, dynamic>? query}) async => phoneState();
 }
 
 class _OfflineApi extends _Api {
@@ -343,6 +343,10 @@ void main() {
       });
     }
     await shoot(t, '33-alertes', PhoneAlertsScreen(api: _PhoneApi()));
+    await shoot(t, '75-alertes-reliees', PhoneAlertsScreen(api: _PhoneApi(), state: {
+      ...phoneState([phoneJson('d1', 'iPhone · iOS 26.1'), phoneJson('d2', 'Google Pixel 9 Pro XL', gone: true)]),
+      'device': 'd1',
+    }));
     await shoot(t, '34-hors-ligne', OfflineScreen(api: _OfflineApi(), packs: _Packs()));
     final off = _Reports(false);
     off.api.online.value = false;
@@ -562,6 +566,7 @@ void main() {
     AppSettings.instance.setLang(AppLang.ar).ignore();
     if (iphone) await shoot(t, '66-accueil-ar', Directionality(textDirection: TextDirection.rtl, child: HomeScreen(key: UniqueKey(), auth: _auth(), repository: _Reports(false), syncEvery: const Duration(days: 1))));
     await shoot(t, '74-compte-photo-ar', Directionality(textDirection: TextDirection.rtl, child: AccountScreen(key: UniqueKey(), auth: withPhoto())), before: decoded);
+    await shoot(t, '76-alertes-ar', Directionality(textDirection: TextDirection.rtl, child: PhoneAlertsScreen(api: _PhoneApi())));
     await shoot(t, '49-meteo-ar', Directionality(textDirection: TextDirection.rtl, child: weather(sky)));
     await shoot(t, '27-permis-ar', Directionality(textDirection: TextDirection.rtl, child: permitScreen(stopped)));
     await shoot(t, '20-demande-ar', Directionality(textDirection: TextDirection.rtl, child: RegisterScreen(key: UniqueKey(), account: signedIn().account)));

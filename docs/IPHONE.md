@@ -25,12 +25,17 @@ Si l'étape « Bibliothèques iPhone » échoue, la raison est écrite à la fin
 3. Sinon, saisissez l'adresse affichée dans l'onglet Backend (« Téléphone : http://192.168.x.x:3000 »).
 
 ## 4. Recevoir les alertes, application fermée
-Apple réserve ses notifications aux comptes payants. DerrickSafe affiche donc lui-même ses alertes quand il est ouvert, et passe par **ntfy** (gratuit, sans compte) quand il est fermé.
-1. Dans DerrickSafe : Profil → **Alertes sur le téléphone** → activez.
-2. Installez ntfy depuis l'App Store, touchez **+**, collez le canal copié dans DerrickSafe.
-3. Touchez **Envoyer une alerte** pour essayer.
+Apple réserve ses notifications aux comptes payants, mais pas celles des pages ajoutées à l'écran d'accueil (iOS 16.4 et suivants). DerrickSafe a donc sa propre page, **Alertes**. Gratuit, sans autre application.
+1. Dans DerrickSafe : Profil → **Alertes sur le téléphone** → **Ouvrir la page**.
+2. Dans Safari : **•••** → **Partager** → **Sur l'écran d'accueil** → **Ajouter**.
+3. Ouvrez la nouvelle icône **Alertes** (fond blanc) : **Autoriser les alertes**, puis **Relier à mon compte**. DerrickSafe s'ouvre et demande de confirmer.
+4. **Envoyer une alerte d'essai**, téléphone verrouillé.
 
-Ces messages traversent le serveur public ntfy.sh : ils ne contiennent ni nom, ni lieu, ni détail. Le PC doit avoir Internet.
+- Gardez l'icône Alertes : la supprimer arrête les alertes. DerrickSafe le signale alors dans la même page.
+- Toucher une alerte ouvre la page, qui propose d'ouvrir DerrickSafe.
+- Le PC et l'iPhone doivent avoir Internet pour l'alerte ; pour lire le détail, l'iPhone doit joindre le PC (même Wi-Fi).
+- L'iPhone respecte le mode silencieux et Concentration : ces alertes ne remplacent ni la sirène ni la radio du site.
+- Elles ne contiennent ni nom, ni lieu, ni détail, et sont chiffrées pour ce seul téléphone.
 
 ## 5. Travailler sans réseau
 À faire une fois, connecté au serveur en Wi-Fi :

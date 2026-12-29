@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:safelens_mobile/core/adaptive.dart';
 import 'package:safelens_mobile/core/api_client.dart';
@@ -31,24 +30,11 @@ double contrast(Color a, Color b) {
 class PhoneApi extends ApiClient {
   PhoneApi() : super(tokens: TokenStorage());
 
-  bool on = false;
-  final posts = <(String, Object?)>[];
-
   @override
   Future<Map<String, String>> authHeaders() async => {};
 
   @override
-  Future<Map<String, dynamic>> get(String path, {Map<String, dynamic>? query}) async => _state;
-
-  Map<String, dynamic> get _state => {'available': true, 'enabled': on, 'topic': on ? 'safelens-abc' : null, 'server': 'https://ntfy.sh'};
-
-  @override
-  Future<Map<String, dynamic>> post(String path, Object? body) async {
-    posts.add((path, body));
-    if (path.endsWith('/test')) return {'sent': true};
-    on = (body as Map)['enabled'] == true;
-    return _state;
-  }
+  Future<Map<String, dynamic>> get(String path, {Map<String, dynamic>? query}) async => {};
 }
 
 class Reports extends IncidentsRepository {
@@ -229,35 +215,5 @@ void main() {
     expect(w.fresh([note('3'), note('1'), note('2')]).map((n) => n.id), ['3']);
     expect(w.fresh([note('3'), note('1')]), isEmpty);
     expect(w.fresh([note('4', read: true), note('3')]), isEmpty);
-  });
-
-  testWidgets('alertes sur le téléphone : activer, copier le canal, essayer, couper', (t) async {
-    t.view
-      ..physicalSize = const Size(412, 1400)
-      ..devicePixelRatio = 1;
-    addTearDown(t.view.reset);
-    String? copied;
-    t.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (c) async {
-      if (c.method == 'Clipboard.setData') copied = (c.arguments as Map)['text'] as String?;
-      return null;
-    });
-    addTearDown(() => t.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
-    final api = PhoneApi();
-    await t.pumpWidget(MaterialApp(theme: SafeLensTheme.light, home: PhoneAlertsScreen(api: api)));
-    await t.pumpAndSettle();
-    expect(find.text('safelens-abc'), findsNothing);
-    await t.tap(find.byKey(const Key('phone-alerts')));
-    await t.pumpAndSettle();
-    expect(api.posts.last.$1, '/notifications/phone');
-    expect(find.text('safelens-abc'), findsOneWidget);
-    await t.tap(find.text('Copier'));
-    await t.pumpAndSettle();
-    expect(copied, 'safelens-abc');
-    await t.tap(find.byKey(const Key('test-alert')));
-    await t.pumpAndSettle();
-    expect(find.text('Alerte envoyée : elle arrive dans ntfy.'), findsOneWidget);
-    await t.tap(find.byKey(const Key('phone-alerts')));
-    await t.pumpAndSettle();
-    expect(find.text('safelens-abc'), findsNothing);
   });
 }

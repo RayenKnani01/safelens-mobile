@@ -22,7 +22,7 @@ class Device {
     }
   }
 
-  /// Ouvre une page https (site ou magasin d'applications).
+  /// Ouvre une page https dans le navigateur.
   static Future<bool> openLink(String url) async {
     try {
       return await _channel.invokeMethod<bool>('openLink', {'url': url}) ?? false;
@@ -78,12 +78,23 @@ class Device {
     } catch (_) {}
   }
 
-  /// [alertTapped] : l'utilisateur a touché une bannière, dont voici l'identifiant. [sync] : l'iPhone accorde un moment en arrière-plan
-  /// pour envoyer les rapports en attente ; il attend la fin de l'appel. Répond vrai quand tout est parti.
-  static void listen({required void Function(String? id) alertTapped, required Future<bool> Function() sync}) => _channel.setMethodCallHandler((call) async {
+  /// [alertTapped] : l'utilisateur a touché une bannière, dont voici l'identifiant. [linkOpened] : un lien « safelens:// » attend (voir [takeLink]).
+  /// [sync] : l'iPhone accorde un moment en arrière-plan pour envoyer les rapports en attente ; il attend la fin de l'appel. Répond vrai quand tout est parti.
+  static void listen({required void Function(String? id) alertTapped, required void Function() linkOpened, required Future<bool> Function() sync}) =>
+      _channel.setMethodCallHandler((call) async {
         if (call.method == 'alertTapped') alertTapped(call.arguments as String?);
+        if (call.method == 'linkOpened') linkOpened();
         return call.method == 'syncNow' ? await sync() : null;
       });
+
+  /// Lien qui a ouvert l'application, une seule fois. Le téléphone le garde si DerrickSafe démarre à peine ou attend la connexion.
+  static Future<Uri?> takeLink() async {
+    try {
+      return Uri.tryParse(await _channel.invokeMethod<String>('takeLink') ?? '');
+    } catch (_) {
+      return null;
+    }
+  }
 
   static void stopListening() => _channel.setMethodCallHandler(null);
 

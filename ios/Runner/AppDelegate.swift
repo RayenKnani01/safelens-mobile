@@ -7,6 +7,7 @@ import UserNotifications
 @objc class AppDelegate: FlutterAppDelegate {
   private let alerts = AlertCenter()
   private let sync = BackgroundSync()
+  private let links = LinkBox()
 
   override func application(
     _ application: UIApplication,
@@ -19,6 +20,8 @@ import UserNotifications
       alerts.start(channel)
       let sync = self.sync
       sync.start(channel)
+      let links = self.links
+      links.start(channel)
       channel.setMethodCallHandler { call, result in
         switch call.method {
         // « iPhone · iOS 18.2 » : affiché dans la liste des appareils connectés.
@@ -29,7 +32,7 @@ import UserNotifications
           let text = (call.arguments as? [String: Any])?["url"] as? String ?? ""
           guard let url = URL(string: text), url.scheme == "otpauth" else { return result(false) }
           UIApplication.shared.open(url, options: [:]) { opened in result(opened) }
-        // Lien https vers le site de ntfy ou l'App Store.
+        // Page https, dans le navigateur.
         case "openLink":
           let text = (call.arguments as? [String: Any])?["url"] as? String ?? ""
           guard let url = URL(string: text), url.scheme == "https" else { return result(false) }
@@ -56,12 +59,46 @@ import UserNotifications
         case "clearAlerts":
           alerts.clear()
           result(nil)
+        case "takeLink":
+          result(links.take())
         default:
           result(FlutterMethodNotImplemented)
         }
       }
     }
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+  }
+
+  /// Lien « safelens:// » de l'icône « Alertes » (voir PhoneLink dans le code Dart).
+  override func application(
+    _ app: UIApplication,
+    open url: URL,
+    options: [UIApplication.OpenURLOptionsKey: Any] = [:]
+  ) -> Bool {
+    guard url.scheme == "safelens" else { return super.application(app, open: url, options: options) }
+    links.receive(url)
+    return true
+  }
+}
+
+/// Garde le dernier lien reçu jusqu'à ce que l'application soit prête : démarrage, ou connexion à faire.
+final class LinkBox {
+  private var channel: FlutterMethodChannel?
+  private var pending: String?
+
+  func start(_ channel: FlutterMethodChannel) {
+    self.channel = channel
+  }
+
+  func receive(_ url: URL) {
+    pending = url.absoluteString
+    channel?.invokeMethod("linkOpened", arguments: nil)
+  }
+
+  func take() -> String? {
+    let link = pending
+    pending = nil
+    return link
   }
 }
 

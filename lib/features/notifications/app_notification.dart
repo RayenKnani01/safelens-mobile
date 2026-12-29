@@ -103,7 +103,7 @@ class NotificationsRepository {
   final ApiClient api;
 
   Future<({List<AppNotification> items, int unread})> list() async {
-    final r = await api.get('/notifications?app=1'); // l'application est ouverte : le serveur ne fait pas sonner ntfy
+    final r = await api.get('/notifications?app=1'); // l'application est ouverte : le serveur ne fait pas sonner le téléphone
     final items = ((r['items'] as List?) ?? const []).map((j) => AppNotification.fromJson(j as Map<String, dynamic>)).toList();
     return (items: items, unread: (r['unread'] as num?)?.toInt() ?? 0);
   }
@@ -112,7 +112,7 @@ class NotificationsRepository {
 
   Future<void> readAll() => api.post('/notifications/read-all', null);
 
-  /// L'application passe en arrière-plan : les alertes suivantes arrivent par ntfy.
+  /// L'application passe en arrière-plan : les alertes suivantes font sonner le téléphone.
   Future<void> away() => api.post('/notifications/away', null);
 }
 

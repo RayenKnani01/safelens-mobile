@@ -117,9 +117,14 @@ class ApiClient {
   }
 
   /// Ferme une session sur le serveur ; hors ligne, elle expirera seule.
-  Future<void> closeSession(String token) async {
+  Future<void> closeSession(String token, {String? phone}) async {
+    Options as() => Options(headers: {'Authorization': 'Bearer $token'}, extra: {'quiet': true});
     try {
-      await dio.post<dynamic>('/auth/logout', options: Options(headers: {'Authorization': 'Bearer $token'}, extra: {'quiet': true}));
+      // D'abord les alertes : une fois la session fermée, le serveur ne nous écouterait plus.
+      if (phone != null) await dio.delete<dynamic>('/notifications/phone/devices/$phone', options: as());
+    } catch (_) {}
+    try {
+      await dio.post<dynamic>('/auth/logout', options: as());
     } catch (_) {}
   }
 

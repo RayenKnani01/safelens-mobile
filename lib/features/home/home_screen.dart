@@ -34,6 +34,7 @@ import '../emergency/sos_screen.dart';
 import '../notifications/app_notification.dart';
 import '../notifications/notifications_screen.dart';
 import '../notifications/phone_alerts.dart';
+import '../notifications/phone_link.dart';
 import '../settings/settings_cards.dart';
 import '../handovers/handovers_screen.dart';
 import '../inspections/inspection.dart';
@@ -105,7 +106,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     Device.alertsAllowed();
-    Device.listen(alertTapped: _alertTapped, sync: () async {
+    Device.listen(alertTapped: _alertTapped, linkOpened: _openLink, sync: () async {
       await _sync();
       return _outbox.pending == 0;
     });
@@ -116,6 +117,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       ..addListener(_onEmergency)
       ..restore().then((_) => _emergencies.refresh());
     _emergencyTimer = Timer.periodic(widget.syncEvery ~/ 2, (_) => _emergencies.refresh());
+    final id = widget.auth.user?.id;
+    if (id != null) PhoneLink(widget.repository.api).resume(id).ignore();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _openLink()); // un lien a pu ouvrir DerrickSafe
   }
 
   @override
@@ -163,6 +167,41 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       await _openNotification(n);
     } else if (e != null) {
       await _openEmergency(e.id, preview: e);
+    }
+  }
+
+  /// Lien de l'icône « Alertes » : une alerte touchée, ou ce téléphone à relier au compte.
+  Future<void> _openLink() async {
+    final link = await Device.takeLink();
+    if (!mounted || link == null || link.scheme != 'safelens') return;
+    if (link.host == 'push') return _linkPhone(link);
+    if (link.host != 'emergency' && link.host != 'alerts') return;
+    if (_emergencyOpen != null) return; // l'urgence est déjà à l'écran
+    Navigator.of(context).popUntil((r) => r.isFirst);
+    _show(2);
+    if (link.host != 'emergency') return;
+    await _emergencies.refresh();
+    final e = _emergencies.active.firstOrNull;
+    if (mounted && e != null) await _openEmergency(e.id, preview: e);
+  }
+
+  /// N'importe quelle page peut ouvrir un lien : rien n'est relié sans l'accord de la personne.
+  Future<void> _linkPhone(Uri link) async {
+    final user = widget.auth.user, phone = PhoneLink.read(link);
+    if (user == null) return;
+    void say(String text) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+    if (phone == null) return say(tr('Ce lien est abîmé. Recommencez depuis l’icône Alertes.'));
+    final ok = await confirmDialog(context,
+        title: tr('Relier ce téléphone ?'), text: tr('Il sonnera pour les alertes de {0}, même quand DerrickSafe est fermé.', [user.fullName]), action: tr('Relier'));
+    if (!ok || !mounted) return;
+    try {
+      final state = await PhoneLink(widget.repository.api).link(phone, user.id);
+      if (!mounted) return;
+      HapticFeedback.mediumImpact();
+      Navigator.of(context).popUntil((r) => r.isFirst);
+      await Navigator.push(context, appRoute<void>((_) => PhoneAlertsScreen(api: widget.repository.api, state: state)));
+    } catch (e) {
+      if (mounted) say(errorText(e));
     }
   }
 

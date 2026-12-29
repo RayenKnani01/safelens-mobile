@@ -7,6 +7,7 @@ import '../../core/i18n.dart';
 import '../../core/api_client.dart';
 import '../../core/device.dart';
 import '../../core/offline_cache.dart';
+import '../notifications/phone_link.dart';
 import 'account_api.dart';
 import 'user.dart';
 
@@ -188,7 +189,8 @@ class AuthController extends ChangeNotifier {
   Future<void> logout() async {
     try {
       final token = await _api.tokens.read();
-      if (token != null) unawaited(_api.closeSession(token));
+      final phone = await PhoneLink(_api).release();
+      if (token != null) unawaited(_api.closeSession(token, phone: phone));
     } catch (_) {}
     await _forget();
   }

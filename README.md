@@ -39,7 +39,7 @@ lib/
 `lib/features/emergency/`: the SOS button (hold 2 s) on the home screen, the roll call, and evacuation or drills for managers.
 - The alert goes out without GPS (name and site only) and shows as **not sent** until the server has it; it is retried every 5 seconds, and answers too.
 - National numbers (198, 190, 193) and the site's own number are always one tap away.
-- With DerrickSafe closed, a phone only rings if its owner turned on Profile → Alerts on the phone (ntfy).
+- With DerrickSafe closed, a phone only rings if its owner linked it once: Profile → Alerts on the phone. On iPhone this adds our own “Alerts” icon to the Home Screen, because Apple keeps native push for paid accounts.
 - It adds to the site's alarm, radio and emergency plan. It does not replace them.
 
 ## Site weather

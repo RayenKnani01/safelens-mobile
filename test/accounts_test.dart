@@ -27,6 +27,11 @@ class MemoryStorage extends TokenStorage {
   Future<String?> readDevice(String email) async => devices[email];
   @override
   Future<void> writeDevice(String email, String t) async => devices[email] = t;
+  String? phone;
+  @override
+  Future<String?> readPhone() async => phone;
+  @override
+  Future<void> writePhone(String? value) async => phone = value;
 }
 
 const meJson = {'id': 'u1', 'fullName': 'Sami Ben Ali', 'email': 'sami@etap.com.tn', 'role': 'inspector', 'siteId': null, 'totpEnabled': false};
@@ -89,7 +94,7 @@ class FakeApi extends ApiClient {
   }
 
   @override
-  Future<void> closeSession(String token) async => closed.add('logout:$token');
+  Future<void> closeSession(String token, {String? phone}) async => closed.add('logout:$token${phone == null ? '' : ':$phone'}');
 }
 
 void main() {
