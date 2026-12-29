@@ -10,6 +10,9 @@ Il faut un iPhone sous **iOS 15 ou plus récent** (iPhone 6s et suivants).
 3. **Start new build** → branche `dev` → workflow **SafeLens iPhone**.
 4. À la fin, téléchargez `SafeLens.ipa`.
 
+Codemagic garde en mémoire la dernière branche choisie : vérifiez que c'est bien `dev`, sinon vous obtenez une ancienne version.
+Si l'étape « Bibliothèques iPhone » échoue, la raison est écrite à la fin de son journal.
+
 ## 2. Installer
 1. Sur le PC : installez iTunes et iCloud depuis le site d'Apple (pas ceux du Microsoft Store), puis Sideloadly depuis https://sideloadly.io.
 2. Branchez l'iPhone, acceptez « Se fier à cet ordinateur ».

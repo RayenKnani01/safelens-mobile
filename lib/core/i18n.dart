@@ -167,6 +167,7 @@ const Map<String, (String, String)> _table = {
   'Afficher': ('عرض', 'Show'),
   'Ajoutez une photo preuve': ('أضف صورة إثبات', 'Add a proof photo'),
   'Alertes': ('التنبيهات', 'Alerts'),
+  'À ouvrir sur le site web, ou dans une version plus récente de SafeLens.': ('تُفتح على موقع الويب أو في نسخة أحدث من SafeLens.', 'Open this on the website, or in a newer version of SafeLens.'),
   'Annuler': ('إلغاء', 'Cancel'),
   'Appuyez pour parler': ('اضغط للتحدث', 'Tap to speak'),
   'Arabe, français ou anglais : la note est transcrite et le rapport est rédigé automatiquement.': ('بالعربية أو الفرنسية أو الإنجليزية: تُفرَّغ الملاحظة ويُكتب التقرير تلقائيًا.', 'Arabic, French or English: the note is transcribed and the report is written for you.'),

@@ -101,6 +101,14 @@ class EmergencyApi extends ApiClient {
   }
 }
 
+class _WithNotes extends EmergencyApi {
+  _WithNotes(this.notes);
+  final List<Map<String, dynamic>> notes;
+
+  @override
+  Future<Map<String, dynamic>> get(String path) async => path.startsWith('/notifications') ? {'items': notes, 'unread': notes.length} : super.get(path);
+}
+
 class _Reports extends IncidentsRepository {
   _Reports(super.api);
   @override
@@ -315,6 +323,32 @@ void main() {
       await t.pump(const Duration(seconds: 1));
     }, variant: TargetPlatformVariant.only(ios ? TargetPlatform.iOS : TargetPlatform.android));
   }
+
+  testWidgets('iPhone : toucher la notification d’un exercice ouvre l’appel ; une notification inconnue le dit', (t) async {
+    Map<String, dynamic> note(String id, String kind, String title, {String? target}) =>
+        {'id': id, 'kind': kind, 'title': title, 'body': '', 'targetId': target, 'read': false, 'createdAt': DateTime.now().toUtc().toIso8601String()};
+    final api = _WithNotes([
+      note('n1', 'emergency_drill', 'EXERCICE · El Borma : répondez à l’appel', target: 'e1'),
+      note('n2', 'module_de_demain', 'Nouveauté du serveur', target: 'x'),
+    ]);
+    await show(t, HomeScreen(auth: AuthController(api)..user = person(), repository: _Reports(api), syncEvery: const Duration(days: 1)));
+    await t.tap(find.text(tr('Alertes')).last);
+    for (var i = 0; i < 6; i++) {
+      await t.pump(const Duration(milliseconds: 300));
+    }
+    await t.tap(find.text('Nouveauté du serveur'));
+    await t.pump(const Duration(milliseconds: 500));
+    expect(find.text('À ouvrir sur le site web, ou dans une version plus récente de SafeLens.'), findsOneWidget);
+    api.now = emergencyJson(type: 'evacuation', drill: true, kind: 'fire');
+    await t.tap(find.text('EXERCICE · El Borma : répondez à l’appel'));
+    for (var i = 0; i < 6; i++) {
+      await t.pump(const Duration(milliseconds: 300));
+    }
+    expect(find.byType(EmergencyScreen), findsOneWidget);
+    expect(find.text('Je suis en sécurité'), findsOneWidget);
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(seconds: 1));
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
   test('blanc lisible sur les couleurs de l’urgence', () {
     double lum(Color c) => c.computeLuminance();
