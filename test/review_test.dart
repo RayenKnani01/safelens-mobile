@@ -10,8 +10,10 @@ import 'package:safelens_mobile/features/actions/corrective_action.dart';
 import 'package:safelens_mobile/features/auth/auth_controller.dart';
 import 'package:safelens_mobile/features/auth/user.dart';
 import 'package:safelens_mobile/features/home/home_screen.dart';
+import 'package:safelens_mobile/features/incidents/incident.dart';
 import 'package:safelens_mobile/features/incidents/incident_detail_screen.dart';
 import 'package:safelens_mobile/features/incidents/incidents_repository.dart';
+import 'package:safelens_mobile/features/incidents/outbox.dart';
 import 'package:safelens_mobile/features/incidents/review.dart';
 import 'package:safelens_mobile/features/inspections/inspections_screen.dart';
 
@@ -111,6 +113,13 @@ Map<String, dynamic> noteJson(String id, String kind, String title, {String? tar
       'id': id, 'kind': kind, 'title': title, 'body': '', 'targetId': target, 'incidentId': incident, 'actionId': action, 'read': false,
       'createdAt': DateTime.now().toUtc().toIso8601String(),
     };
+
+/// Sans fichier : lire le disque ne finit jamais avec l'horloge simulée des tests.
+class _NoOutbox extends Outbox {
+  _NoOutbox(super.repository);
+  @override
+  Future<List<Incident>> flush() async => [];
+}
 
 void main() {
   tearDown(() {
@@ -212,18 +221,25 @@ void main() {
     final api = ReviewApi(status: 'actions_in_progress', actions: [doneAction()]);
     final repo = ActionsRepository(api);
     ActionDetailScreen screen(Map<String, dynamic> a) => ActionDetailScreen(key: UniqueKey(), repository: repo, action: CorrectiveAction.fromJson(a));
-    await show(t, screen(doneAction()));
+    Future<void> open(Map<String, dynamic> a) async {
+      await show(t, Scaffold(key: UniqueKey()));
+      Navigator.push(t.element(find.byType(Scaffold)), MaterialPageRoute<bool>(builder: (_) => screen(a))).ignore();
+      await wait(t);
+    }
+
+    await open(doneAction());
     expect(k('proof'), findsOneWidget);
     expect(find.text('Sami Ben Ali : « Joint remplacé, zone nettoyée »'), findsOneWidget);
     await tap(t, 'reject-action');
     await tap(t, 'quick-Travail incomplet');
     await tap(t, 'sheet-send');
     expect(api.posts.last, isA<(String, Object?)>().having((p) => p.$1, 'chemin', '/actions/a1/verify').having((p) => p.$2, 'corps', {'accepted': false, 'comment': 'Travail incomplet'}));
-    await show(t, screen(doneAction()));
+    expect(find.byType(ActionDetailScreen), findsNothing); // jugée : l'écran se ferme
+    await open(doneAction());
     await tap(t, 'verify-action');
     expect(api.posts.last.$2, {'accepted': true});
     // Une action ouverte confiée à quelqu'un d'autre n'est ni terminée ni validée.
-    await show(t, screen({...actionJson(), 'canComplete': false}));
+    await open({...actionJson(), 'canComplete': false});
     expect(find.text('Tech doit encore la réaliser.'), findsOneWidget);
     expect(find.text('Action validée par le superviseur. Merci !'), findsNothing);
     expect(k('verify-action'), findsNothing);
@@ -259,7 +275,7 @@ void main() {
       noteJson('n2', 'action_done', 'Action réalisée', incident: 'i1', action: 'a1'),
       noteJson('n3', 'inspection_assigned', '4 inspections à faire'),
     ]);
-    await show(t, HomeScreen(auth: AuthController(api)..user = person(role: Role.supervisor), repository: IncidentsRepository(api), syncEvery: const Duration(days: 1)));
+    await show(t, HomeScreen(auth: AuthController(api)..user = person(role: Role.supervisor), repository: IncidentsRepository(api), outbox: _NoOutbox(IncidentsRepository(api)), syncEvery: const Duration(days: 1)));
     expect(badges.last, 3);
     Future<void> banner(String id) async {
       await t.binding.defaultBinaryMessenger.handlePlatformMessage(channel.name, channel.codec.encodeMethodCall(MethodCall('alertTapped', id)), (_) {});
