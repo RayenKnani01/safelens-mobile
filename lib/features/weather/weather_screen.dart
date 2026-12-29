@@ -132,7 +132,7 @@ class _WeatherScreenState extends State<WeatherScreen> {
   List<Widget> _content(WeatherInfo<SiteWeather> info, SiteWeather s) {
     final day = s.days.elementAtOrNull(_day) ?? s.days.firstOrNull;
     final now = s.now;
-    final hours = day == null ? const <HourWeather>[] : s.hours.where((h) => sameDay(h.at, day.day)).toList();
+    final hours = day == null ? const <HourWeather>[] : s.hours.where((h) => sameDay(h.at, day.day) && (h.at.hour >= 5 || h.level > 0 || sameDay(h.at, DateTime.now()))).toList(); // la nuit calme des jours suivants est passée
     return [
       if (info.replay != null) _Banner(Icons.replay_rounded, tr('Essai : météo du {0}, affichée comme si c’était aujourd’hui.', [dayText(DateTime.parse(info.replay!))]), SafeLensColors.softViolet, SafeLensColors.ink),
       if (info.old)

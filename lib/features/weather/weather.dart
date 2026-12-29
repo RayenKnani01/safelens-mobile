@@ -76,12 +76,13 @@ class Episode {
         Hazard.heat => level == 1
             ? [tr('Pauses régulières pour les travaux les plus durs.'), tr('Gardez de l’eau à portée de main.')]
             : [
+                if (level == 3 && from.isBefore(worstFrom)) tr('Pauses à l’ombre dès {0}.', [hourOf(from)]),
                 if (level == 3)
                   tr('Reportez les travaux physiques {0}.', [span(worstFrom, worstTo)])
                 else if ((work ?? 0) > 0)
                   tr('Par heure : {0} min de travail, {1} min de pause à l’ombre.', [work!, 60 - work!])
                 else
-                  tr('Au plus chaud, pas de travail physique au soleil.'),
+                  tr('Au plus chaud, pas de travail physique au soleil. Pauses fréquentes à l’ombre.'),
                 tr('Buvez un verre d’eau toutes les 15 à 20 minutes.'),
                 tr('Vertige, nausée ou confusion : à l’ombre tout de suite, et prévenez.'),
               ],

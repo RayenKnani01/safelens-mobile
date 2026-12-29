@@ -21,7 +21,11 @@ const Map<String, (String, String)> weatherTexts = {
   'Gardez de l’eau à portée de main.': ('أبقِ الماء في متناول يدك.', 'Keep water within reach.'),
   'Reportez les travaux physiques {0}.': ('أجّلوا الأعمال البدنية {0}.', 'No physical work {0}.'),
   'Par heure : {0} min de travail, {1} min de pause à l’ombre.': ('كل ساعة: {0} دقيقة عمل و{1} دقيقة راحة في الظل.', 'Each hour: {0} min of work, {1} min of rest in the shade.'),
-  'Au plus chaud, pas de travail physique au soleil.': ('في أشد الحرارة، لا عمل بدني تحت الشمس.', 'At the hottest time, no physical work in the sun.'),
+  'Pauses à l’ombre dès {0}.': ('فترات راحة في الظل ابتداءً من {0}.', 'Breaks in the shade from {0}.'),
+  'Au plus chaud, pas de travail physique au soleil. Pauses fréquentes à l’ombre.': (
+    'في أشد الحرارة، لا عمل بدني تحت الشمس. فترات راحة متكررة في الظل.',
+    'At the hottest time, no physical work in the sun. Frequent breaks in the shade.'
+  ),
   'Buvez un verre d’eau toutes les 15 à 20 minutes.': ('اشرب كأس ماء كل 15 إلى 20 دقيقة.', 'Drink a cup of water every 15 to 20 minutes.'),
   'Vertige, nausée ou confusion : à l’ombre tout de suite, et prévenez.': ('دوار أو غثيان أو تشوش: إلى الظل فورًا وأبلغ.', 'Dizzy, sick or confused: into the shade at once, and call for help.'),
   'Pas de levage ni de travail en hauteur.': ('لا رفع ولا عمل على ارتفاع.', 'No lifting and no work at height.'),

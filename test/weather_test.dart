@@ -161,6 +161,7 @@ void main() {
     expect(find.text('Champ d’El Borma'), findsWidgets);
     expect(find.text('Chaleur dangereuse de 11 h à 17 h'), findsOneWidget);
     expect(find.text('Jusqu’à 45 °C'), findsOneWidget);
+    expect(find.text('Pauses à l’ombre dès 11 h.'), findsOneWidget);
     expect(find.text('Reportez les travaux physiques de 12 h à 16 h.'), findsOneWidget);
     expect(find.textContaining('toutes les 15 à 20 minutes'), findsOneWidget);
     expect(find.textContaining('Open-Meteo.com'), findsOneWidget);
