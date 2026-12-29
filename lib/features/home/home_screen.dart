@@ -228,6 +228,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     } else if (n.incidentId != null) {
       await Navigator.push(context, appRoute<void>((_) => IncidentDetailScreen(repository: widget.repository, incidentId: n.incidentId!)));
       _dashboard.currentState?.reload();
+    } else {
+      // Le serveur peut être plus récent que l'application : un appui sans effet laisserait croire à une panne.
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('À ouvrir sur le site web, ou dans une version plus récente de SafeLens.'))));
     }
   }
 
