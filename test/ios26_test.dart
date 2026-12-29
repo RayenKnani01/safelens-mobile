@@ -16,6 +16,8 @@ import 'package:safelens_mobile/core/ui.dart';
 
 /// Gestes et réglages d'accessibilité de l'iPhone (iOS 26), à la taille d'un iPhone 15.
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   setUp(() {
     AppSettings.instance.reset();
     SafeLensColors.dark = false;
@@ -269,7 +271,7 @@ void main() {
   for (final lang in AppLang.values) {
     ios('question en grand texte : les boutons ne débordent pas (${lang.name})', (t) async {
       AppSettings.instance.reset();
-      await AppSettings.instance.setLang(lang);
+      AppSettings.instance.setLang(lang).ignore(); // sans attendre : le stockage du téléphone n'existe pas ici
       t.platformDispatcher.textScaleFactorTestValue = 1.25;
       addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
       bool? got;
@@ -299,12 +301,12 @@ void main() {
     expect(find.byType(EdgeFade), findsNothing);
   });
 
-  test('espace entre les lettres : celui d’Apple, zéro en arabe et sur Android', () async {
+  test('espace entre les lettres : celui d’Apple, zéro en arabe et sur Android', () {
     expect(SafeLensTheme.tracking(17), 0);
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
     expect(SafeLensTheme.tracking(17), lessThan(0));
     expect(SafeLensTheme.tracking(34), greaterThan(0));
-    await AppSettings.instance.setLang(AppLang.ar);
+    AppSettings.instance.setLang(AppLang.ar).ignore();
     expect(SafeLensTheme.tracking(17), 0);
     AppSettings.instance.reset();
     debugDefaultTargetPlatformOverride = null;
