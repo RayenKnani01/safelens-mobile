@@ -161,10 +161,10 @@ class _PpeRequestScreenState extends State<PpeRequestScreen> with FormRunner {
             ]),
       bottomNavigationBar: item == null
           ? null
-          : SafeArea(
+          : BottomActions(child: SafeArea(
               minimum: const EdgeInsets.fromLTRB(16, 8, 16, 14),
               child: GradientButton(key: const Key('send-request'), label: tr('Envoyer la demande'), icon: Icons.send_rounded, busy: busy, onPressed: ready ? _send : null),
-            ),
+            )),
     );
   }
 

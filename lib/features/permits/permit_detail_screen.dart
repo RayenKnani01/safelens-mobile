@@ -257,8 +257,8 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
       ),
       bottomNavigationBar: main == null && !p.can('suspend')
           ? null
-          : DecoratedBox(
-              decoration: BoxDecoration(color: SafeLensColors.card, boxShadow: [BoxShadow(color: SafeLensColors.night.withValues(alpha: 0.08), blurRadius: 24, offset: const Offset(0, -4))]),
+          : BottomActions(
+              bar: BoxDecoration(color: SafeLensColors.card, boxShadow: [BoxShadow(color: SafeLensColors.night.withValues(alpha: 0.08), blurRadius: 24, offset: const Offset(0, -4))]),
               child: SafeArea(
                 minimum: const EdgeInsets.fromLTRB(16, 12, 16, 14),
                 child: Row(children: [
@@ -312,10 +312,9 @@ class _QuietButton extends StatelessWidget {
   Widget build(BuildContext context) => OutlinedButton(
         onPressed: onTap,
         style: OutlinedButton.styleFrom(
-          minimumSize: const Size.fromHeight(56),
-          foregroundColor: SafeLensColors.readable(SafeLensColors.red),
-          side: BorderSide(color: SafeLensColors.line, width: 1.5),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+          minimumSize: Size.fromHeight(isIos ? 52 : 56),
+          foregroundColor: isIos ? SafeLensColors.stop : SafeLensColors.readable(SafeLensColors.red),
+          side: isIos ? BorderSide.none : BorderSide(color: SafeLensColors.line, width: 1.5),
           textStyle: TextStyle(fontFamily: SafeLensTheme.font, fontSize: 16, fontWeight: FontWeight.w700),
         ),
         child: Text(label),

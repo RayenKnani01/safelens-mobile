@@ -383,7 +383,7 @@ class _IncidentDetailScreenState extends State<IncidentDetailScreen> {
         ]),
       ),
       bottomNavigationBar: canSend
-          ? SafeArea(
+          ? BottomActions(child: SafeArea(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
                 child: GradientButton(
@@ -393,9 +393,9 @@ class _IncidentDetailScreenState extends State<IncidentDetailScreen> {
                   onPressed: _resubmit,
                 ),
               ),
-            )
+            ))
           : decisions.isNotEmpty && !waiting
-              ? DecisionBar(incident: i, busy: _busy, onDecide: _decide)
+              ? BottomActions(child: DecisionBar(incident: i, busy: _busy, onDecide: _decide))
               : null,
     );
   }

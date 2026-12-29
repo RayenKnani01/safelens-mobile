@@ -506,7 +506,7 @@ class _GlassTabBarState extends State<_GlassTabBar> with SingleTickerProviderSta
 
     // Même distance des trois bords, dans l'arrondi de l'écran.
     final edge = MediaQuery.paddingOf(context).bottom > 20 ? 21.0 : 14.0;
-    return Padding(
+    return BottomActions(child: Padding(
       padding: EdgeInsets.fromLTRB(edge, 6, edge, edge),
       child: Row(children: [
         Expanded(
@@ -579,7 +579,7 @@ class _GlassTabBarState extends State<_GlassTabBar> with SingleTickerProviderSta
           ),
         ),
       ]),
-    );
+    ));
   }
 }
 

@@ -722,7 +722,7 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
             ],
           ),
         ),
-        bottomNavigationBar: SafeArea(
+        bottomNavigationBar: BottomActions(child: SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
             child: GradientButton(
@@ -733,7 +733,7 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
               onPressed: _send,
             ),
           ),
-        ),
+        )),
       ),
     );
   }

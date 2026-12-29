@@ -358,7 +358,7 @@ class _InspectionFormScreenState extends State<InspectionFormScreen> {
         ],
       ),
       bottomNavigationBar: _editable
-          ? SafeArea(
+          ? BottomActions(child: SafeArea(
               child: Padding(
                 padding: const EdgeInsets.all(16),
                 child: FilledButton.icon(
@@ -368,7 +368,7 @@ class _InspectionFormScreenState extends State<InspectionFormScreen> {
                   label: Text(tr('Envoyer l’inspection')),
                 ),
               ),
-            )
+            ))
           : null,
     );
   }

@@ -160,8 +160,10 @@ class GlassPill extends StatelessWidget {
             child: Container(
               height: 44,
               padding: const EdgeInsets.symmetric(horizontal: 16),
-              alignment: Alignment.center,
-              child: Text(label, maxLines: 1, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: SafeLensColors.ink)),
+              child: Center(
+                widthFactor: 1,
+                child: Text(label, maxLines: 1, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: SafeLensColors.ink)),
+              ),
             ),
           ),
         ),
@@ -170,13 +172,16 @@ class GlassPill extends StatelessWidget {
 
 /// Bord doux : le contenu s'efface en passant sous la barre, au lieu d'être coupé net.
 class EdgeFade extends StatelessWidget {
-  const EdgeFade({super.key, required this.height, this.solid = 0.6, this.opacity = 1});
+  const EdgeFade({super.key, required this.height, this.solid = 0.6, this.opacity = 1, this.bottom = false});
 
   final double height;
 
   /// Part de la hauteur presque pleine, derrière le titre.
   final double solid;
   final double opacity;
+
+  /// Au bas de l'écran : le fondu va vers le haut.
+  final bool bottom;
 
   @override
   Widget build(BuildContext context) {
@@ -187,8 +192,8 @@ class EdgeFade extends StatelessWidget {
         child: DecoratedBox(
           decoration: BoxDecoration(
             gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
+              begin: bottom ? Alignment.bottomCenter : Alignment.topCenter,
+              end: bottom ? Alignment.topCenter : Alignment.bottomCenter,
               colors: [c.withValues(alpha: 0.97 * opacity), c.withValues(alpha: 0.9 * opacity), c.withValues(alpha: 0)],
               stops: [0, solid, 1],
             ),

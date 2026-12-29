@@ -114,7 +114,33 @@ class _TopBarState extends State<TopBar> {
   }
 }
 
-/// Grand titre : il passe sous la barre au défilement et réapparaît en petit au centre.
+/// Boutons du bas d'une page. Sur l'iPhone, pas de barre : le contenu s'efface derrière eux.
+/// [bar] : fond de la barre sur Android, s'il y en a un.
+class BottomActions extends StatelessWidget {
+  const BottomActions({super.key, required this.child, this.bar});
+
+  final Widget child;
+  final Decoration? bar;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!isIos) return bar == null ? child : DecoratedBox(decoration: bar!, child: child);
+    return Stack(clipBehavior: Clip.none, children: [
+      const Positioned(left: 0, right: 0, top: -26, bottom: 0, child: _BottomVeil()),
+      child,
+    ]);
+  }
+}
+
+class _BottomVeil extends StatelessWidget {
+  const _BottomVeil();
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: (_, c) => EdgeFade(height: c.maxHeight, bottom: true, solid: (1 - 34 / c.maxHeight).clamp(0.0, 1.0)));
+}
+
+/// Grand titre. Sur une page ouverte depuis une autre, il passe sous la barre au défilement et réapparaît en petit au centre.
+/// Sur un onglet, sans bouton de retour, il partage la ligne des boutons et y reste.
 class LargeTitle extends StatelessWidget {
   const LargeTitle({super.key, required this.title, this.subtitle, this.trailing});
 
@@ -126,14 +152,15 @@ class LargeTitle extends StatelessWidget {
   Widget build(BuildContext context) {
     final scale = MediaQuery.textScalerOf(context);
     final top = MediaQuery.paddingOf(context).top;
+    final leading = glassLeading(context);
     return SliverPersistentHeader(
       pinned: true,
       delegate: _LargeTitle(
         top: top,
-        block: scale.scale(34) * 1.25 + (subtitle == null ? 0 : scale.scale(15) * 1.45) + 12,
+        block: (leading == null ? 0 : scale.scale(34) * 1.25) + (subtitle == null ? 0 : scale.scale(15) * 1.45) + (leading == null && subtitle == null ? 4 : 12),
         title: title,
         subtitle: subtitle,
-        leading: glassLeading(context),
+        leading: leading,
         trailing: trailing,
       ),
     );
@@ -166,10 +193,19 @@ class _LargeTitle extends SliverPersistentHeaderDelegate {
 
   @override
   Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) {
+    final inline = leading == null;
     final gone = (shrinkOffset / block).clamp(0.0, 1.0);
     final under = ((shrinkOffset - block) / 10).clamp(0.0, 1.0);
     final small = ((gone - 0.72) / 0.28).clamp(0.0, 1.0);
     final big = (1 - gone * 1.5).clamp(0.0, 1.0);
+    final large = FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: AlignmentDirectional.centerStart,
+      child: Semantics(
+        header: true,
+        child: Text(title, maxLines: 1, style: TextStyle(fontFamily: SafeLensTheme.display, fontSize: 34, height: 1.2, fontWeight: FontWeight.w700, color: SafeLensColors.ink, letterSpacing: SafeLensTheme.tracking(34))),
+      ),
+    );
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SafeLensTheme.statusBar,
       child: LayoutBuilder(builder: (context, c) {
@@ -188,14 +224,7 @@ class _LargeTitle extends SliverPersistentHeaderDelegate {
                   scale: 1 + math.min(pull, 120) / 1500,
                   alignment: AlignmentDirectional.bottomStart.resolve(Directionality.of(context)),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: AlignmentDirectional.centerStart,
-                      child: Semantics(
-                        header: true,
-                        child: Text(title, maxLines: 1, style: TextStyle(fontFamily: SafeLensTheme.display, fontSize: 34, height: 1.2, fontWeight: FontWeight.w700, color: SafeLensColors.ink, letterSpacing: SafeLensTheme.tracking(34))),
-                      ),
-                    ),
+                    if (!inline) large,
                     if (subtitle != null) Text(subtitle!, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: SafeLensColors.muted, fontSize: 15, height: 1.35)),
                   ]),
                 ),
@@ -205,7 +234,13 @@ class _LargeTitle extends SliverPersistentHeaderDelegate {
               left: 0,
               right: 0,
               top: top,
-              child: _toolbar(
+              child: inline ? SizedBox(
+                height: _bar,
+                child: Padding(
+                  padding: const EdgeInsetsDirectional.fromSTEB(20, 0, 16, 0),
+                  child: Row(children: [Expanded(child: Align(alignment: AlignmentDirectional.centerStart, child: large)), if (trailing != null) ...[const SizedBox(width: 12), trailing!]]),
+                ),
+              ) : _toolbar(
                 leading: leading,
                 trailing: trailing,
                 middle: small == 0 ? null : ExcludeSemantics(child: Opacity(opacity: small, child: _smallTitle(title))),

@@ -153,13 +153,13 @@ class _PermitFormScreenState extends State<PermitFormScreen> with FormRunner {
             ]),
       bottomNavigationBar: _rule == null
           ? null
-          : SafeArea(
+          : BottomActions(child: SafeArea(
               minimum: const EdgeInsets.fromLTRB(16, 8, 16, 14),
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 if (_missing != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(_missing!, textAlign: TextAlign.center, style: TextStyle(color: SafeLensColors.muted, fontSize: 13))),
                 GradientButton(key: const Key('send-permit'), label: tr('Envoyer la demande'), icon: Icons.send_rounded, busy: busy, onPressed: _missing == null ? _send : null),
               ]),
-            ),
+            )),
     );
   }
 

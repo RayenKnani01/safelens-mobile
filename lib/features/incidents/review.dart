@@ -172,7 +172,7 @@ class DecisionBar extends StatelessWidget {
                 key: Key('decide-${back.name}'),
                 onPressed: busy ? null : () => onDecide(back),
                 style: OutlinedButton.styleFrom(
-                    minimumSize: Size.fromHeight(isIos ? 50 : 56), padding: const EdgeInsets.symmetric(horizontal: 8), foregroundColor: SafeLensColors.ink, side: BorderSide(color: SafeLensColors.line, width: 1.5)),
+                    minimumSize: Size.fromHeight(isIos ? 52 : 56), padding: const EdgeInsets.symmetric(horizontal: 8), foregroundColor: SafeLensColors.ink, side: isIos ? BorderSide.none : BorderSide(color: SafeLensColors.line, width: 1.5)),
                 child: Text(label(incident, back), textAlign: TextAlign.center),
               ),
             ),

@@ -274,7 +274,7 @@ class _PermitChecksScreenState extends State<PermitChecksScreen> with FormRunner
           ),
         FormError(error),
       ]),
-      bottomNavigationBar: SafeArea(
+      bottomNavigationBar: BottomActions(child: SafeArea(
         minimum: const EdgeInsets.fromLTRB(16, 8, 16, 14),
         child: GradientButton(
           key: const Key('checks-send'),
@@ -282,7 +282,7 @@ class _PermitChecksScreenState extends State<PermitChecksScreen> with FormRunner
           busy: busy,
           onPressed: left == 0 ? _send : null,
         ),
-      ),
+      )),
     );
   }
 }

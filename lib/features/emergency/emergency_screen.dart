@@ -229,8 +229,8 @@ class _EmergencyScreenState extends State<EmergencyScreen> with FormRunner {
       // Le responsable garde ses deux commandes sous le pouce, même avec une longue liste.
       bottomNavigationBar: !e.lead
           ? null
-          : DecoratedBox(
-              decoration: BoxDecoration(color: SafeLensColors.card, border: Border(top: BorderSide(color: SafeLensColors.line, width: 0.6))),
+          : BottomActions(
+              bar: BoxDecoration(color: SafeLensColors.card, border: Border(top: BorderSide(color: SafeLensColors.line, width: 0.6))),
               child: SafeArea(
                 minimum: const EdgeInsets.fromLTRB(16, 12, 16, 14),
                 child: Row(children: [
@@ -239,7 +239,7 @@ class _EmergencyScreenState extends State<EmergencyScreen> with FormRunner {
                       child: OutlinedButton(
                         key: const Key('remind'),
                         onPressed: busy ? null : _remind,
-                        style: OutlinedButton.styleFrom(minimumSize: Size.fromHeight(isIos ? 50 : 56), padding: const EdgeInsets.symmetric(horizontal: 8)),
+                        style: OutlinedButton.styleFrom(minimumSize: Size.fromHeight(isIos ? 52 : 56), padding: const EdgeInsets.symmetric(horizontal: 8)),
                         child: Text(tr('Rappeler ({0} sans réponse)', [e.counts[PersonStatus.waiting]]), textAlign: TextAlign.center, style: const TextStyle(fontSize: 15, height: 1.2, fontWeight: FontWeight.w600)),
                       ),
                     ),
