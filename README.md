@@ -42,5 +42,11 @@ lib/
 - With SafeLens closed, a phone only rings if its owner turned on Profile → Alerts on the phone (ntfy).
 - It adds to the site's alarm, radio and emergency plan. It does not replace them.
 
+## Site weather
+`lib/features/weather/`: heat, wind and sand for the next 5 days, per site, with what the team must do.
+- The home screen shows the most exposed of your sites. Without a recent forecast (12 h), it shows nothing rather than an old one.
+- A permit in dangerous weather is flagged, and the app offers a safer time. The server decides who may change the hours.
+- The limits and their sources are in the backend README. It is a forecast: the site manager decides.
+
 ## iPhone
 No Mac and no paid Apple account needed: see [docs/IPHONE.md](docs/IPHONE.md).
