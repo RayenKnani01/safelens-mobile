@@ -214,7 +214,7 @@ void main() {
         expect(auth.photo, isNull);
         expect(find.text('SB'), findsOneWidget);
         expect(find.text('Ajouter une photo'), findsOneWidget);
-  await t.pumpWidget(const SizedBox());
+        await t.pumpWidget(const SizedBox());
       } finally {
         debugDefaultTargetPlatformOverride = null;
       }
