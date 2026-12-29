@@ -10,6 +10,7 @@ import '../../core/motion.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
 import '../sites/site.dart';
+import '../weather/weather_widgets.dart';
 import 'permit.dart';
 import 'permit_detail_screen.dart';
 import 'permit_form_screen.dart';
@@ -199,6 +200,10 @@ class PermitCard extends StatelessWidget {
             Text(p.timeLeft(now),
                 style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5, color: p.overdue ? SafeLensColors.readable(SafeLensColors.red) : SafeLensColors.ink)),
           ]),
+        ],
+        if (p.weather.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          Align(alignment: AlignmentDirectional.centerStart, child: PermitWeatherChip(p.weather)),
         ],
         const SizedBox(height: 10),
         Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: 8, runSpacing: 6, children: [

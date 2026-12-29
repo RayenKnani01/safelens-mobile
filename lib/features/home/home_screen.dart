@@ -39,6 +39,9 @@ import '../permits/permit_detail_screen.dart';
 import '../permits/permits_screen.dart';
 import '../ppe/ppe.dart';
 import '../ppe/ppe_screen.dart';
+import '../weather/weather.dart';
+import '../weather/weather_screen.dart';
+import '../weather/weather_widgets.dart';
 
 /// Écran principal : accueil, actions, notifications, profil, avec le bouton « + » central.
 /// Envoie aussi les rapports enregistrés hors ligne dès que le réseau revient.
@@ -209,7 +212,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       }
     } else if (n.kind.startsWith('emergency_') && n.targetId != null) {
       await _openEmergency(n.targetId!);
-    } else if (n.kind.startsWith('permit_') && n.targetId != null) {
+    } else if (n.kind == 'weather_alert' || n.kind == 'weather_test') {
+      await _openWeather(n.kind == 'weather_alert' ? n.targetId : null);
+    } else if ((n.kind.startsWith('permit_') || n.kind == 'weather_permit') && n.targetId != null) {
       await Navigator.push(context,
           appRoute<void>((_) => PermitDetailScreen(repository: PermitsRepository(widget.repository.api), permitId: n.targetId!)));
       _dashboard.currentState?.reload();
@@ -225,6 +230,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       _dashboard.currentState?.reload();
     }
   }
+
+  Future<void> _openWeather(String? siteId) => Navigator.push(
+      context, appRoute<void>((_) => WeatherScreen(repository: WeatherRepository(widget.repository.api), siteId: siteId, mySites: widget.auth.user?.siteIds ?? const {})));
 
   /// Le formulaire s'ouvre depuis l'élément touché : bouton « + » ou carte violette.
   Future<void> _newReport(BuildContext from, {double radius = 26}) async {
@@ -247,6 +255,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               outbox: _outbox,
               unread: _unread,
               onNew: _newReport,
+              onWeather: _openWeather,
               onBell: () => setState(() => _tab = 2),
               onProfile: () => setState(() => _tab = 3),
               onSos: _openSos,
@@ -495,6 +504,7 @@ class _Dashboard extends StatefulWidget {
     required this.repository,
     required this.outbox,
     required this.onNew,
+    required this.onWeather,
     required this.onBell,
     required this.onProfile,
     required this.onSos,
@@ -505,6 +515,7 @@ class _Dashboard extends StatefulWidget {
   final IncidentsRepository repository;
   final Outbox outbox;
   final void Function(BuildContext from) onNew;
+  final void Function(String siteId) onWeather;
   final VoidCallback onBell;
   final VoidCallback onProfile;
   final VoidCallback onSos;
@@ -519,6 +530,12 @@ class _DashboardState extends State<_Dashboard> {
     await Navigator.push(context, appRoute<void>((_) => screen));
     reload();
   }
+
+  final _weather = GlobalKey<WeatherCardState>();
+
+  Widget _weatherCard(User? user, EdgeInsets margin) => SliverToBoxAdapter(
+        child: WeatherCard(key: _weather, repository: WeatherRepository(widget.repository.api), mySites: user?.siteIds ?? const {}, onOpen: widget.onWeather, margin: margin),
+      );
 
   /// Accueil de l'iPhone : grand titre, carte photo, chiffres, modules en liste, puis les signalements.
   Widget _iosBody(User? user, {int? thisMonth, int? toFix, int? closed, List<Incident>? shown}) {
@@ -577,6 +594,7 @@ class _DashboardState extends State<_Dashboard> {
             ),
           ),
         )),
+        _weatherCard(user, const EdgeInsets.fromLTRB(16, 20, 16, 0)),
         gap,
         box(AppCard(
           padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
@@ -642,6 +660,7 @@ class _DashboardState extends State<_Dashboard> {
   }
 
   Future<void> reload() async {
+    _weather.currentState?.reload();
     try {
       final h = await widget.repository.api.authHeaders();
       final items = await widget.repository.mine();
@@ -791,6 +810,7 @@ class _DashboardState extends State<_Dashboard> {
             ).animate().fadeIn(delay: 250.ms).slideY(begin: 0.2),
           ),
         ),
+        _weatherCard(user, const EdgeInsets.fromLTRB(16, 12, 16, 0)),
         SliverPadding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
           sliver: SliverToBoxAdapter(

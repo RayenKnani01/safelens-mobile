@@ -8,6 +8,9 @@ import '../../core/api_client.dart';
 import '../../core/sheets.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
+import '../permits/permit.dart' show number;
+import '../weather/weather.dart';
+import '../weather/weather_widgets.dart';
 import 'incident.dart';
 import 'incidents_repository.dart';
 import 'widgets/badges.dart';
@@ -222,6 +225,24 @@ class _IncidentDetailScreenState extends State<IncidentDetailScreen> {
                       ]),
                     ),
                   ]),
+                ),
+              if (i.weather case final w?)
+                Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: AppCard(
+                    key: const Key('incident-weather'),
+                    child: Row(children: [
+                      SoftIcon(w.level > 0 ? w.worst.icon : Icons.wb_sunny_rounded, color: levelTone(w.level).text, background: levelTone(w.level).back),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text(tr('Météo à ce moment'), style: TextStyle(color: SafeLensColors.muted, fontSize: 11.5)),
+                          Text('${number(w.temp)} °C · ${tr('rafales {0} km/h', [w.gust.round()])}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                        ]),
+                      ),
+                      if (w.level > 0) LevelChip(w.level, text: w.worst.label),
+                    ]),
+                  ),
                 ),
               if (i.photos.length > 1) ...[
                 const SizedBox(height: 14),
