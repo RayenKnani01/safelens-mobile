@@ -603,7 +603,7 @@ class _DashboardState extends State<_Dashboard> {
                 child: SizedBox(
                   height: 168,
                   child: Stack(fit: StackFit.expand, children: [
-                    const PhotoBackdrop(photo: Photos.pumpjack, dust: Dust.none, parallax: false, overlay: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x33082E39), Color(0xE6082E39)])),
+                    const PhotoBackdrop(photo: Photos.pumpjack, dust: Dust.none, parallax: false, overlay: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x33181A1E), Color(0xE60E262E)])),
                     Padding(
                       padding: const EdgeInsets.all(18),
                       child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [

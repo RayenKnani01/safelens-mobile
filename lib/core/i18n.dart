@@ -293,7 +293,6 @@ const Map<String, (String, String)> _table = {
   'Rien dans cette catégorie.': ('لا شيء في هذه الفئة.', 'Nothing in this category.'),
   'Réessayer': ('إعادة المحاولة', 'Retry'),
   'Rôle': ('الدور', 'Role'),
-  'SAFELENS · ETAP': ('SAFELENS · ETAP', 'SAFELENS · ETAP'),
   'Saisissez un e-mail valide': ('أدخل بريدًا إلكترونيًا صالحًا', 'Enter a valid email'),
   'Saisissez votre mot de passe': ('أدخل كلمة المرور', 'Enter your password'),
   'Sans casque': ('بدون خوذة', 'No helmet'),

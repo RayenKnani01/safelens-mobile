@@ -223,7 +223,7 @@ void main() {
     await t.pumpWidget(RepaintBoundary(key: key, child: MaterialApp(key: UniqueKey(), debugShowCheckedModeBanner: false, theme: SafeLensTheme.light, themeAnimationDuration: Duration.zero, home: screen)));
     await t.runAsync(() async {
       final c = t.element(find.byType(MaterialApp));
-      for (final p in Photos.all) {
+      for (final p in [...Photos.all, 'assets/logo/logo_white.png', 'assets/logo/symbol_white.png']) {
         await precacheImage(AssetImage(p), c);
       }
       if (photo != null) await precacheImage(ResizeImage(FileImage(File(photo)), width: 900), c);

@@ -65,7 +65,7 @@ AppNotification note(String id, {bool read = false}) =>
 
 
 /// L'ancien nom ne doit plus apparaître à l'écran ; il reste dans les noms techniques (classes, stockage, serveur).
-final _oldName = RegExp(r"(?<![A-Za-z_])SafeLens(?![A-Za-z_])");
+final _oldName = RegExp(r"(?<![A-Za-z_])(SafeLens|SAFELENS)(?![A-Za-z_])");
 
 void main() {
   test('le nom affiché est DerrickSafe partout, téléphone compris', () {

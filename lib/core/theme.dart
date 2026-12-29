@@ -100,12 +100,13 @@ class SafeLensGradients {
     stops: [0, 0.6, 1],
   );
 
-  /// Voile posé sur les photos : sombre du côté du texte, couleurs de la marque à l'opposé.
+  /// Voile posé sur les photos : pétrole du côté du texte, orange à l'opposé, brun entre les deux.
+  /// Du pétrole sur un ciel jaune donnerait du vert.
   static const photo = LinearGradient(
     begin: AlignmentDirectional.topStart,
     end: AlignmentDirectional.bottomEnd,
-    colors: [Color(0xE6082E39), Color(0xB30B3C49), Color(0x661B6A7D), Color(0x59FF6B1A)],
-    stops: [0, 0.42, 0.8, 1],
+    colors: [Color(0xE60B3C49), Color(0xB31B262C), Color(0x6B3A1E14), Color(0x66FF6B1A)],
+    stops: [0, 0.4, 0.78, 1],
   );
 
   /// Variante sans orange (actions, inspections).
@@ -119,7 +120,7 @@ class SafeLensGradients {
   static const photoTall = LinearGradient(
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
-    colors: [Color(0xB3082E39), Color(0x14082E39), Color(0xB3082E39), Color(0xF2082E39)],
+    colors: [Color(0xB30B2A33), Color(0x14181A1E), Color(0xA8181C20), Color(0xF2082E39)],
     stops: [0, 0.3, 0.62, 1],
   );
 

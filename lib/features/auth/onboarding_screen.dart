@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import '../../core/brand.dart';
 import '../../core/icons.dart';
 import '../../core/i18n.dart';
 
@@ -105,10 +106,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(24, 10, 12, 0),
                 child: Row(children: [
-                  Expanded(
-                    child: Text(tr('SAFELENS · ETAP'),
-                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13, letterSpacing: 1)),
-                  ),
+                  const Expanded(child: BrandLogo(height: 52)),
                   TextButton(
                     onPressed: widget.onDone,
                     child: Text(tr('Passer'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
