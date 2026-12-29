@@ -34,6 +34,7 @@ import 'package:safelens_mobile/features/incidents/incident.dart';
 import 'package:safelens_mobile/features/incidents/incident_detail_screen.dart';
 import 'package:safelens_mobile/features/incidents/incidents_repository.dart';
 import 'package:safelens_mobile/features/incidents/new_incident_screen.dart';
+import 'package:safelens_mobile/features/incidents/review.dart';
 import 'package:safelens_mobile/features/inspections/inspections_screen.dart';
 import 'package:safelens_mobile/features/notifications/app_notification.dart';
 import 'package:safelens_mobile/features/notifications/notifications_screen.dart';
@@ -58,6 +59,7 @@ import 'incidents_test.dart' show incidentJson;
 import 'outbox_actions_test.dart' show FakeActions, actionJson;
 import 'permits_test.dart' show PermitApi, gasJson, hotWork, permitJson;
 import 'ppe_test.dart' show PpeApi, bossApi, myPpe, userOf;
+import 'review_test.dart' show ReviewApi, doneAction;
 import 'weather_test.dart' show WeatherApi, WeatherReports, at, episodeJson, hourJson, siteWeatherJson;
 
 /// Captures des écrans sans lancer l'application (rapport de stage, contrôle visuel).
@@ -444,6 +446,25 @@ void main() {
     });
     await t.pumpWidget(const SizedBox());
     await shoot(t, '48-incident-meteo', IncidentDetailScreen(key: UniqueKey(), repository: WeatherReports(sky, {...incidentJson(), 'weather': hourJson(14, 41.6, heat: 3, gust: 33)}), incidentId: 'i1'));
+    // Décisions du superviseur
+    final boss = person(role: Role.supervisor);
+    IncidentDetailScreen report(ReviewApi api) => IncidentDetailScreen(key: UniqueKey(), repository: IncidentsRepository(_at(api)), incidentId: 'i1');
+    final running = ReviewApi(status: 'actions_in_progress', actions: [doneAction(), {...actionJson(overdue: true), 'id': 'a2', 'title': 'Baliser la zone', 'canComplete': false}]);
+    await shoot(t, '50-tableau-superviseur', HomeScreen(key: UniqueKey(), auth: AuthController(_at(ReviewApi()))..user = boss, repository: IncidentsRepository(_at(ReviewApi())), syncEvery: const Duration(days: 1)));
+    await shoot(t, '51-a-traiter', ReviewScreen(key: UniqueKey(), repository: IncidentsRepository(_at(ReviewApi())), user: boss));
+    await shoot(t, '52-valider', report(ReviewApi()));
+    await shoot(t, '53-actions', report(running), before: () async {
+      await t.drag(find.byType(Scrollable).first, const Offset(0, -420));
+      await tick();
+    });
+    await shoot(t, '54-assigner', report(ReviewApi(status: 'approved')), before: () async {
+      await t.tap(find.byKey(const Key('decide-actionsInProgress')));
+      await tick();
+      await t.tap(find.byKey(const Key('idea-1')));
+      await tick(4);
+    });
+    await t.pumpWidget(const SizedBox());
+    await shoot(t, '55-preuve', ActionDetailScreen(key: UniqueKey(), repository: ActionsRepository(_at(ReviewApi())), action: CorrectiveAction.fromJson(doneAction())));
     AppSettings.instance.setLang(AppLang.ar).ignore();
     await shoot(t, '49-meteo-ar', Directionality(textDirection: TextDirection.rtl, child: weather(sky)));
     await shoot(t, '27-permis-ar', Directionality(textDirection: TextDirection.rtl, child: permitScreen(stopped)));

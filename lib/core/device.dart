@@ -62,10 +62,17 @@ class Device {
     } catch (_) {}
   }
 
-  /// [alertTapped] : l'utilisateur a touché une bannière. [sync] : l'iPhone accorde un moment en arrière-plan
+  /// Nombre d'alertes non lues sur l'icône de l'iPhone. Android le déduit seul des notifications affichées.
+  static Future<void> badge(int count) async {
+    try {
+      await _channel.invokeMethod<void>('badge', {'count': count});
+    } catch (_) {}
+  }
+
+  /// [alertTapped] : l'utilisateur a touché une bannière, dont voici l'identifiant. [sync] : l'iPhone accorde un moment en arrière-plan
   /// pour envoyer les rapports en attente ; il attend la fin de l'appel. Répond vrai quand tout est parti.
-  static void listen({required void Function() alertTapped, required Future<bool> Function() sync}) => _channel.setMethodCallHandler((call) async {
-        if (call.method == 'alertTapped') alertTapped();
+  static void listen({required void Function(String? id) alertTapped, required Future<bool> Function() sync}) => _channel.setMethodCallHandler((call) async {
+        if (call.method == 'alertTapped') alertTapped(call.arguments as String?);
         return call.method == 'syncNow' ? await sync() : null;
       });
 

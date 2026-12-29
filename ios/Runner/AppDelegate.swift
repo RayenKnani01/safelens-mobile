@@ -44,6 +44,9 @@ import UserNotifications
         case "alert":
           alerts.show(call.arguments as? [String: Any] ?? [:])
           result(nil)
+        case "badge":
+          alerts.badge((call.arguments as? [String: Any])?["count"] as? Int ?? 0)
+          result(nil)
         case "syncLater":
           sync.schedule()
           result(nil)
@@ -83,6 +86,15 @@ final class AlertCenter: NSObject, UNUserNotificationCenterDelegate {
     UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: id, content: content, trigger: nil))
   }
 
+  /// Nombre d'alertes non lues sur l'icône.
+  func badge(_ count: Int) {
+    if #available(iOS 16.0, *) {
+      UNUserNotificationCenter.current().setBadgeCount(count, withCompletionHandler: nil)
+    } else {
+      UIApplication.shared.applicationIconBadgeNumber = count
+    }
+  }
+
   func clear() {
     UNUserNotificationCenter.current().removeAllDeliveredNotifications()
   }
@@ -96,7 +108,7 @@ final class AlertCenter: NSObject, UNUserNotificationCenterDelegate {
     completionHandler([.banner, .list, .sound])
   }
 
-  /// Bannière touchée : l'application montre l'onglet Alertes.
+  /// Bannière touchée : l'application ouvre ce dont elle parle.
   func userNotificationCenter(
     _ center: UNUserNotificationCenter,
     didReceive response: UNNotificationResponse,

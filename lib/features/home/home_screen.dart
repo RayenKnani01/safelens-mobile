@@ -21,6 +21,7 @@ import '../incidents/incident_detail_screen.dart';
 import '../incidents/incidents_repository.dart';
 import '../incidents/new_incident_screen.dart';
 import '../incidents/outbox.dart';
+import '../incidents/review.dart';
 import '../incidents/widgets/badges.dart';
 import '../actions/actions_screen.dart';
 import '../actions/corrective_action.dart';
@@ -70,13 +71,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   final _shown = <String>{}; // alertes déjà affichées d'elles-mêmes
   Timer? _timer, _emergencyTimer;
   final _watcher = AlertWatcher();
+  final _banners = <String, AppNotification>{}; // ce que disait chaque bannière, pour l'ouvrir sans attendre le réseau
+  String? _emergencyOpen;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     Device.alertsAllowed();
-    Device.listen(alertTapped: _showAlerts, sync: () async {
+    Device.listen(alertTapped: _alertTapped, sync: () async {
       await _sync();
       return _outbox.pending == 0;
     });
@@ -96,6 +99,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     _emergencyTimer?.cancel();
     _emergencies.dispose();
     Device.stopListening();
+    Device.badge(0); // déconnecté : plus rien à annoncer
     widget.repository.api.online.removeListener(_onNetwork);
     super.dispose();
   }
@@ -113,19 +117,42 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
   }
 
-  /// Bannière touchée : l'onglet Alertes, par-dessus tout autre écran.
-  void _showAlerts() {
+  /// Bannière touchée : ce dont elle parle s'ouvre, par-dessus l'onglet Alertes.
+  Future<void> _alertTapped(String? id) async {
     if (!mounted) return;
     Navigator.of(context).popUntil((r) => r.isFirst);
-    setState(() => _tab = 2);
-    _notificationsKey.currentState?.reload();
+    final report = id == 'outbox'; // « Rapport envoyé » : il est dans la liste de l'accueil
+    setState(() => _tab = report ? 0 : 2);
+    if (report) return;
+    var n = _banners[id];
+    if (n == null) {
+      try {
+        n = (await _notifications.list()).items.where((x) => x.id == id).firstOrNull;
+      } catch (_) {} // hors ligne : la liste, ou l'alerte d'urgence déjà connue
+      if (!mounted) return;
+    }
+    if (n != null) _notifications.read(n.id).then((_) => _notificationsKey.currentState?.reload()).ignore();
     final e = _emergencies.active.firstOrNull;
-    if (e != null) _openEmergency(e.id, preview: e);
+    if (n != null) {
+      await _openNotification(n);
+    } else if (e != null) {
+      await _openEmergency(e.id, preview: e);
+    }
+  }
+
+  /// Le même nombre dans l'application et sur l'icône de l'iPhone.
+  void _setUnread(int n) {
+    if (!mounted) return;
+    setState(() => _unread = n);
+    Device.badge(n);
   }
 
   Future<void> _openEmergency(String id, {Emergency? preview}) async {
     _shown.add(id);
+    if (_emergencyOpen == id) return; // elle s'est affichée d'elle-même pendant l'appui
+    _emergencyOpen = id;
     await Navigator.push(context, appRoute<void>((_) => EmergencyScreen(center: _emergencies, id: id, preview: preview, user: widget.auth.user)));
+    if (_emergencyOpen == id) _emergencyOpen = null;
     _emergencies.refresh();
   }
 
@@ -179,11 +206,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     try {
       final r = await _notifications.list();
       if (!mounted) return;
-      setState(() => _unread = r.unread);
+      _setUnread(r.unread);
       final fresh = _watcher.fresh(r.items);
       if (fresh.isEmpty) return;
       // Trois bannières au plus ; au-delà, l'onglet Alertes a la liste.
       for (final n in fresh.take(3)) {
+        _banners[n.id] = n;
         Device.alert(id: n.id, title: n.title, body: n.body);
       }
       if (_tab == 2) _notificationsKey.currentState?.reload();
@@ -201,8 +229,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       } catch (e) {
         if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
       }
-    } else if ((n.kind == 'inspection_assigned' || n.kind == 'inspection_reminder' || n.kind == 'inspection_overdue') && n.targetId != null) {
+    } else if (n.kind.startsWith('inspection_')) {
       final repo = InspectionsRepository(widget.repository.api);
+      if (n.targetId == null) {
+        await Navigator.push(context, appRoute<void>((_) => InspectionsScreen(repository: repo))); // plusieurs d'un coup
+        return;
+      }
       try {
         final i = await repo.get(n.targetId!);
         if (!mounted) return;
@@ -268,7 +300,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               key: _notificationsKey,
               repository: _notifications,
               onOpen: _openNotification,
-              onUnreadChanged: (n) => setState(() => _unread = n),
+              onUnreadChanged: _setUnread,
             ),
           _ => _Profile(key: const ValueKey('profile'), auth: widget.auth, outbox: _outbox),
         },
@@ -613,6 +645,7 @@ class _DashboardState extends State<_Dashboard> {
         )),
         gap,
         box(AppGroup(children: [
+          if (reviews(user)) AppRow(key: const Key('tile-review'), icon: Icons.fact_check_rounded, color: SafeLensColors.orange, title: tr('Rapports à traiter'), badge: _reviewTodo, onTap: () => _module(ReviewScreen(repository: widget.repository, user: user!))),
           AppRow(key: const Key('tile-inspections'), icon: Icons.checklist_rounded, color: const Color(0xFF34A853), title: tr('Inspections'), onTap: () => _module(InspectionsScreen(repository: InspectionsRepository(api)))),
           AppRow(key: const Key('tile-permits'), icon: Icons.assignment_rounded, color: SafeLensColors.action, title: tr('Permis'), badge: _permitsTodo, onTap: () => _module(PermitsScreen(repository: PermitsRepository(api), mySites: user?.siteIds ?? const {}))),
           AppRow(key: const Key('tile-ppe'), icon: Icons.health_and_safety_rounded, color: const Color(0xFF1784E0), title: tr('EPI'), badge: _ppeTodo, onTap: () => _module(PpeScreen(repository: PpeRepository(api), user: user))),
@@ -654,6 +687,7 @@ class _DashboardState extends State<_Dashboard> {
   Map<String, String> _headers = const {};
   int _permitsTodo = 0;
   int _ppeTodo = 0;
+  int _reviewTodo = 0;
   _Filter _filter = _Filter.all;
 
   @override
@@ -676,6 +710,13 @@ class _DashboardState extends State<_Dashboard> {
       }
     } catch (e) {
       if (mounted) setState(() => _error = '$e');
+    }
+    final me = widget.auth.user;
+    if (me != null && reviews(me)) {
+      try {
+        final r = await widget.repository.toReview(me, limit: 1);
+        if (mounted) setState(() => _reviewTodo = r.total);
+      } catch (_) {}
     }
     try {
       final permits = await PermitsRepository(widget.repository.api).list();
@@ -814,6 +855,23 @@ class _DashboardState extends State<_Dashboard> {
           ),
         ),
         _weatherCard(user, const EdgeInsets.fromLTRB(16, 12, 16, 0)),
+        if (reviews(user))
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+            sliver: SliverToBoxAdapter(
+              child: _Tile(
+                key: const Key('tile-review'),
+                icon: Icons.fact_check_rounded,
+                color: SafeLensColors.orange,
+                label: tr('Rapports à traiter'),
+                todo: _reviewTodo,
+                onTap: (from) async {
+                  await openFrom<void>(from, (_) => ReviewScreen(repository: widget.repository, user: user!));
+                  reload();
+                },
+              ).animate().fadeIn(delay: 300.ms),
+            ),
+          ),
         SliverPadding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
           sliver: SliverToBoxAdapter(

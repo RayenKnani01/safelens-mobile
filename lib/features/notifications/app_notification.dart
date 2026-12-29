@@ -40,6 +40,8 @@ class AppNotification {
       );
 
   IconData get icon => switch (kind) {
+        'incident_submitted' => Icons.assignment_outlined,
+        'incident_to_verify' || 'action_done' => Icons.fact_check_rounded,
         'incident_returned' => Icons.assignment_return_outlined,
         'incident_approved' => Icons.verified_outlined,
         'incident_closed' => Icons.task_alt_rounded,
@@ -120,6 +122,6 @@ String timeAgo(DateTime t) {
   if (d.inMinutes < 1) return tr('à l’instant');
   if (d.inMinutes < 60) return tr('il y a {0} min', [d.inMinutes]);
   if (d.inHours < 24) return tr('il y a {0} h', [d.inHours]);
-  if (d.inDays == 1) return 'hier';
+  if (d.inDays == 1) return tr('hier');
   return tr('il y a {0} j', [d.inDays]);
 }
