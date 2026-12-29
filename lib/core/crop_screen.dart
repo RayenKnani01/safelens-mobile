@@ -72,7 +72,7 @@ class _CropScreenState extends State<CropScreen> with FormRunner {
   /// Place l'image, sans jamais laisser de vide dans le cadre.
   void _place(ui.Image i, double scale, Offset shift) {
     final s = _fit(i) * scale;
-    final x = shift.dx.clamp(math.min(0.0, _side - s.width), 0.0), y = shift.dy.clamp(math.min(0.0, _side - s.height), 0.0);
+    final x = shift.dx.clamp(math.min<double>(0, _side - s.width), 0.0), y = shift.dy.clamp(math.min<double>(0, _side - s.height), 0.0);
     _view.value = Matrix4.identity()
       ..translateByDouble(x, y, 0, 1)
       ..scaleByDouble(scale, scale, 1, 1);

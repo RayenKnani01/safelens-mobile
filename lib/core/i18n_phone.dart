@@ -68,7 +68,6 @@ const Map<String, (String, String)> phoneTexts = {
   'Vos données sont conservées : appuyez à nouveau sur Envoyer.': ('بياناتك محفوظة: اضغط على «إرسال» مرة أخرى.', 'Your data is kept: tap Send again.'),
   'Photo de profil': ('صورة الملف الشخصي', 'Profile photo'),
   'Photo, nom, mot de passe, appareils': ('الصورة والاسم وكلمة المرور والأجهزة', 'Photo, name, password, devices'),
-  'Ajouter une photo': ('إضافة صورة', 'Add a photo'),
   'Changer la photo': ('تغيير الصورة', 'Change the photo'),
   'Supprimer la photo': ('حذف الصورة', 'Delete the photo'),
   'Visible par les personnes connectées à DerrickSafe.': ('يراها الأشخاص المتصلون بـ DerrickSafe.', 'Visible to people signed in to DerrickSafe.'),
