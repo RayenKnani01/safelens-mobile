@@ -16,7 +16,7 @@ class ServerAddress {
   static const _port = 3000;
   final FlutterSecureStorage _storage;
 
-  /// Un serveur SafeLens répond-il à cette adresse ?
+  /// Un serveur DerrickSafe répond-il à cette adresse ?
   final Future<bool> Function(String url) probe;
 
   /// Adresses du même réseau Wi-Fi.

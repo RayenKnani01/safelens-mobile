@@ -1,5 +1,5 @@
-"NSCameraUsageDescription" = "SafeLens takes photos of the dangers and jobs you report.";
-"NSLocalNetworkUsageDescription" = "SafeLens connects to the SafeLens server of your site.";
-"NSLocationWhenInUseUsageDescription" = "SafeLens records where the reported danger is, suggests the nearest site and, if you send an SOS, shows your position to the people responding on site.";
-"NSMicrophoneUsageDescription" = "SafeLens records your voice note to write the report.";
-"NSPhotoLibraryUsageDescription" = "SafeLens adds the photos you choose to your reports.";
+"NSCameraUsageDescription" = "DerrickSafe takes photos of the dangers and jobs you report.";
+"NSLocalNetworkUsageDescription" = "DerrickSafe connects to the DerrickSafe server of your site.";
+"NSLocationWhenInUseUsageDescription" = "DerrickSafe records where the reported danger is, suggests the nearest site and, if you send an SOS, shows your position to the people responding on site.";
+"NSMicrophoneUsageDescription" = "DerrickSafe records your voice note to write the report.";
+"NSPhotoLibraryUsageDescription" = "DerrickSafe adds the photos you choose to your reports.";

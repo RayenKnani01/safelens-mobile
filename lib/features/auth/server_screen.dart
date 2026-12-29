@@ -8,7 +8,7 @@ import '../../core/theme.dart';
 import '../../core/ui.dart';
 import 'auth_widgets.dart';
 
-/// Adresse de l'ordinateur où SafeLens tourne : trouvée sur le Wi-Fi, ou saisie. Enregistrée seulement si elle répond.
+/// Adresse de l'ordinateur où DerrickSafe tourne : trouvée sur le Wi-Fi, ou saisie. Enregistrée seulement si elle répond.
 class ServerScreen extends StatefulWidget {
   const ServerScreen({super.key, required this.api, required this.server});
 
@@ -35,7 +35,7 @@ class _ServerScreenState extends State<ServerScreen> with FormRunner {
     await run(() async {
       final url = await widget.server.search();
       if (url == null) {
-        throw ApiException(tr('Aucun serveur trouvé. L’ordinateur et le téléphone doivent être sur le même Wi-Fi, et SafeLens démarré. Sur iPhone, acceptez l’accès au réseau local, puis réessayez.'));
+        throw ApiException(tr('Aucun serveur trouvé. L’ordinateur et le téléphone doivent être sur le même Wi-Fi, et DerrickSafe démarré. Sur iPhone, acceptez l’accès au réseau local, puis réessayez.'));
       }
       _address.text = url.replaceFirst('http://', '');
     });
@@ -48,14 +48,14 @@ class _ServerScreenState extends State<ServerScreen> with FormRunner {
     final ok = await run(() async {
       final url = ServerAddress.normalize(_address.text);
       if (url == null) throw ApiException(tr('Adresse incorrecte. Exemple : 192.168.1.20'));
-      if (!await widget.server.probe(url)) throw ApiException(tr('SafeLens ne répond pas à cette adresse.'));
+      if (!await widget.server.probe(url)) throw ApiException(tr('DerrickSafe ne répond pas à cette adresse.'));
       await widget.server.save(widget.api, url);
     });
     if (ok && mounted) Navigator.pop(context, true);
   }
 
   @override
-  Widget build(BuildContext context) => AuthScaffold(title: tr('Serveur'), subtitle: tr('L’ordinateur où SafeLens est installé.'), children: [
+  Widget build(BuildContext context) => AuthScaffold(title: tr('Serveur'), subtitle: tr('L’ordinateur où DerrickSafe est installé.'), children: [
         GradientButton(
           key: const Key('search-server'),
           label: _searching ? tr('Recherche…') : tr('Chercher sur ce Wi-Fi'),

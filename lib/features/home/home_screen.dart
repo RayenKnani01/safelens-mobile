@@ -262,14 +262,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       _dashboard.currentState?.reload();
     } else {
       // Le serveur peut être plus récent que l'application : un appui sans effet laisserait croire à une panne.
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('À ouvrir sur le site web, ou dans une version plus récente de SafeLens.'))));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('À ouvrir sur le site web, ou dans une version plus récente de DerrickSafe.'))));
     }
   }
 
   Future<void> _openWeather(String? siteId) => Navigator.push(
       context, appRoute<void>((_) => WeatherScreen(repository: WeatherRepository(widget.repository.api), siteId: siteId, mySites: widget.auth.user?.siteIds ?? const {})));
 
-  /// Le formulaire s'ouvre depuis l'élément touché : bouton « + » ou carte violette.
+  /// Le formulaire s'ouvre depuis l'élément touché : bouton « + » ou carte du haut.
   Future<void> _newReport(BuildContext from, {double radius = 26}) async {
     await openFrom<void>(from, (_) => NewIncidentScreen(repository: widget.repository, outbox: _outbox, mySites: widget.auth.user?.siteIds ?? const {}), radius: radius, modal: true);
     _dashboard.currentState?.reload();
@@ -357,7 +357,7 @@ class _BottomBar extends StatelessWidget {
             Badge(
               isLabelVisible: badge > 0,
               label: Text(badge > 9 ? '9+' : '$badge'),
-              backgroundColor: SafeLensColors.pink,
+              backgroundColor: SafeLensColors.action,
               child: AnimatedContainer(
               duration: const Duration(milliseconds: 250),
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
@@ -603,7 +603,7 @@ class _DashboardState extends State<_Dashboard> {
                 child: SizedBox(
                   height: 168,
                   child: Stack(fit: StackFit.expand, children: [
-                    const PhotoBackdrop(photo: Photos.pumpjack, dust: Dust.none, parallax: false, overlay: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x330E1636), Color(0xD90E1636)])),
+                    const PhotoBackdrop(photo: Photos.pumpjack, dust: Dust.none, parallax: false, overlay: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x33082E39), Color(0xE6082E39)])),
                     Padding(
                       padding: const EdgeInsets.all(18),
                       child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
@@ -635,7 +635,7 @@ class _DashboardState extends State<_Dashboard> {
           padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
           child: IntrinsicHeight(
             child: Row(children: [
-              _Figure(thisMonth, tr('Ce mois'), SafeLensColors.brandViolet),
+              _Figure(thisMonth, tr('Ce mois'), SafeLensColors.brandPetrol),
               VerticalDivider(width: 1, color: SafeLensColors.line),
               _Figure(toFix, tr('À corriger'), SafeLensColors.amber),
               VerticalDivider(width: 1, color: SafeLensColors.line),
@@ -649,7 +649,7 @@ class _DashboardState extends State<_Dashboard> {
           AppRow(key: const Key('tile-inspections'), icon: Icons.checklist_rounded, color: const Color(0xFF34A853), title: tr('Inspections'), onTap: () => _module(InspectionsScreen(repository: InspectionsRepository(api)))),
           AppRow(key: const Key('tile-permits'), icon: Icons.assignment_rounded, color: SafeLensColors.action, title: tr('Permis'), badge: _permitsTodo, onTap: () => _module(PermitsScreen(repository: PermitsRepository(api), mySites: user?.siteIds ?? const {}))),
           AppRow(key: const Key('tile-ppe'), icon: Icons.health_and_safety_rounded, color: const Color(0xFF1784E0), title: tr('EPI'), badge: _ppeTodo, onTap: () => _module(PpeScreen(repository: PpeRepository(api), user: user))),
-          AppRow(key: const Key('tile-handover'), icon: Icons.record_voice_over_rounded, color: SafeLensColors.brandViolet, title: tr('Passation'), onTap: () => _module(HandoversScreen(repository: HandoversRepository(api)))),
+          AppRow(key: const Key('tile-handover'), icon: Icons.record_voice_over_rounded, color: SafeLensColors.brandPetrol, title: tr('Passation'), onTap: () => _module(HandoversScreen(repository: HandoversRepository(api)))),
         ])),
         const SliverToBoxAdapter(child: SizedBox(height: 28)),
         box(SectionTitle(tr('Mes signalements'), action: _items == null ? null : tr('{0} au total', [_items!.length]))),
@@ -808,7 +808,7 @@ class _DashboardState extends State<_Dashboard> {
               right: 16,
               top: 168,
               child: Row(children: [
-                _Stat(order: 0, value: thisMonth, label: tr('Ce mois'), icon: Icons.description_outlined, color: SafeLensColors.violet, soft: SafeLensColors.softViolet),
+                _Stat(order: 0, value: thisMonth, label: tr('Ce mois'), icon: Icons.description_outlined, color: SafeLensColors.petrol, soft: SafeLensColors.softPetrol),
                 const SizedBox(width: 10),
                 _Stat(order: 1, value: toFix, label: tr('À corriger'), icon: Icons.assignment_return_outlined, color: SafeLensColors.amber, soft: SafeLensColors.softAmber),
                 const SizedBox(width: 10),
@@ -829,9 +829,9 @@ class _DashboardState extends State<_Dashboard> {
               child: Container(
                 padding: const EdgeInsets.all(18),
                 decoration: BoxDecoration(
-                  gradient: SafeLensGradients.violet,
+                  gradient: SafeLensGradients.petrol,
                   borderRadius: BorderRadius.circular(26),
-                  boxShadow: SafeLensShadows.glow(SafeLensColors.violet),
+                  boxShadow: SafeLensShadows.glow(SafeLensColors.petrol),
                 ),
                 child: Row(children: [
                   Container(
@@ -891,7 +891,7 @@ class _DashboardState extends State<_Dashboard> {
                 child: _Tile(
                   key: const Key('tile-handover'),
                   icon: Icons.record_voice_over_rounded,
-                  color: SafeLensColors.violet,
+                  color: SafeLensColors.petrol,
                   label: tr('Passation'),
                   onTap: (from) => openFrom<void>(
                       from, (_) => HandoversScreen(repository: HandoversRepository(widget.repository.api))),
@@ -1346,7 +1346,7 @@ class _Profile extends StatelessWidget {
                 ]),
               ),
             ),
-            AppRow(icon: Icons.badge_outlined, color: SafeLensColors.brandViolet, title: tr('Rôle'), value: u?.role.label ?? ''),
+            AppRow(icon: Icons.badge_outlined, color: SafeLensColors.brandPetrol, title: tr('Rôle'), value: u?.role.label ?? ''),
           ]),
           const SizedBox(height: 24),
           SettingsCards(api: auth.api, onLanguage: (l) => auth.account.setLanguage(l.name).catchError((_) {})),
@@ -1383,7 +1383,7 @@ class _Profile extends StatelessWidget {
         child: Column(children: [
           AppCard(
             child: Row(children: [
-              SoftIcon(Icons.badge_outlined, color: SafeLensColors.violet, background: SafeLensColors.softViolet),
+              SoftIcon(Icons.badge_outlined, color: SafeLensColors.petrol, background: SafeLensColors.softPetrol),
               const SizedBox(width: 12),
               Expanded(child: Text(tr('Rôle'), style: TextStyle(color: SafeLensColors.muted))),
               Text(u?.role.label ?? '', style: const TextStyle(fontWeight: FontWeight.w700)),

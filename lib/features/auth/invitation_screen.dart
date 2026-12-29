@@ -40,7 +40,7 @@ class _InvitationScreenState extends State<InvitationScreen> with FormRunner {
     final nav = Navigator.of(context);
     await showSuccess(context,
         title: tr('Compte activé'),
-        subtitle: tr(mobileRoles.contains(role) ? 'Connectez-vous avec votre nouveau mot de passe.' : 'Votre rôle utilise le site web SafeLens.'));
+        subtitle: tr(mobileRoles.contains(role) ? 'Connectez-vous avec votre nouveau mot de passe.' : 'Votre rôle utilise le site web DerrickSafe.'));
     nav.pop(_email.text.trim());
   }
 

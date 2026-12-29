@@ -504,7 +504,7 @@ class _Fact extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 6),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          AppIcon(icon, size: 20, color: SafeLensColors.violet),
+          AppIcon(icon, size: 20, color: SafeLensColors.petrol),
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -525,7 +525,7 @@ class _CheckRow extends StatelessWidget {
     final c = check;
     final (icon, color) = switch (c.value) {
       'ok' => (Icons.check_circle_rounded, SafeLensColors.teal),
-      'na' => (Icons.remove_circle_outline_rounded, SafeLensColors.violet),
+      'na' => (Icons.remove_circle_outline_rounded, SafeLensColors.petrol),
       _ => (Icons.circle_outlined, SafeLensColors.muted),
     };
     return Padding(
@@ -697,7 +697,7 @@ class _EventRow extends StatelessWidget {
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(permitEventLabel(e.event), style: const TextStyle(fontWeight: FontWeight.w700)),
-            Text('${dayText(e.at)} ${hourText(e.at)} · ${e.by ?? tr('SafeLens, automatique')}', style: TextStyle(color: SafeLensColors.muted, fontSize: 12.5)),
+            Text('${dayText(e.at)} ${hourText(e.at)} · ${e.by ?? tr('DerrickSafe, automatique')}', style: TextStyle(color: SafeLensColors.muted, fontSize: 12.5)),
             if (e.comment.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 3), child: Text(e.comment, style: const TextStyle(height: 1.35))),
           ]),
         ),

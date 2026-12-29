@@ -75,7 +75,7 @@ class SettingsCards extends StatelessWidget {
         return Column(children: [
           card(Icons.translate_rounded, SafeLensColors.sky, SafeLensColors.softSky, tr('Langue de l’application'), language),
           const SizedBox(height: 12),
-          card(Icons.dark_mode_outlined, SafeLensColors.violet, SafeLensColors.softViolet, tr('Apparence'), look),
+          card(Icons.dark_mode_outlined, SafeLensColors.petrol, SafeLensColors.softPetrol, tr('Apparence'), look),
           const SizedBox(height: 12),
           if (api != null)
             for (final (key, icon, color, soft, title, open) in [

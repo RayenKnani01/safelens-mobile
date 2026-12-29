@@ -50,22 +50,22 @@ extension IncidentStatusX on IncidentStatus {
       };
 
   Color get color => switch (this) {
-        IncidentStatus.draft => SafeLensColors.sky,
-        IncidentStatus.submitted => SafeLensColors.violet,
+        IncidentStatus.draft => SafeLensColors.muted,
+        IncidentStatus.submitted => SafeLensColors.petrol,
         IncidentStatus.returned => SafeLensColors.amber,
         IncidentStatus.approved => SafeLensColors.teal,
         IncidentStatus.actionsInProgress => SafeLensColors.orange,
-        IncidentStatus.verification => SafeLensColors.pink,
+        IncidentStatus.verification => SafeLensColors.sky,
         IncidentStatus.closed => SafeLensColors.muted,
       };
 
   Color get softColor => switch (this) {
-        IncidentStatus.draft => SafeLensColors.softSky,
-        IncidentStatus.submitted => SafeLensColors.softViolet,
+        IncidentStatus.draft => SafeLensColors.line,
+        IncidentStatus.submitted => SafeLensColors.softPetrol,
         IncidentStatus.returned => SafeLensColors.softAmber,
         IncidentStatus.approved => SafeLensColors.softTeal,
         IncidentStatus.actionsInProgress => SafeLensColors.softOrange,
-        IncidentStatus.verification => const Color(0xFFFFE6F0),
+        IncidentStatus.verification => SafeLensColors.softSky,
         IncidentStatus.closed => SafeLensColors.line,
       };
 }

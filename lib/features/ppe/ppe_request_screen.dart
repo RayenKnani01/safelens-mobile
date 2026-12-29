@@ -150,7 +150,7 @@ class _PpeRequestScreenState extends State<PpeRequestScreen> with FormRunner {
                   onTap: _pickSite,
                   padding: const EdgeInsets.all(14),
                   child: Row(children: [
-                    SoftIcon(_site?.kind.icon ?? Icons.map_rounded, color: _site?.kind.color ?? SafeLensColors.violet, background: (_site?.kind.color ?? SafeLensColors.violet).withValues(alpha: 0.12), size: 22),
+                    SoftIcon(_site?.kind.icon ?? Icons.map_rounded, color: _site?.kind.color ?? SafeLensColors.petrol, background: (_site?.kind.color ?? SafeLensColors.petrol).withValues(alpha: 0.12), size: 22),
                     const SizedBox(width: 12),
                     Expanded(child: Text(_site?.name ?? tr('Choisir le site'), style: const TextStyle(fontWeight: FontWeight.w700))),
                     AppIcon(Icons.chevron_right_rounded, color: SafeLensColors.muted),
@@ -204,7 +204,7 @@ class _Grid extends StatelessWidget {
                     border: Border.all(color: i.key == selected ? SafeLensColors.orange : SafeLensColors.line, width: i.key == selected ? 2 : 1.4),
                   ),
                   child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                    AppIcon(ppeIcon(i.key), size: 30, color: i.key == selected ? SafeLensColors.orange : SafeLensColors.violet),
+                    AppIcon(ppeIcon(i.key), size: 30, color: i.key == selected ? SafeLensColors.orange : SafeLensColors.petrol),
                     const SizedBox(height: 8),
                     Flexible(
                       child: Text(ppeLabel(i.key), textAlign: TextAlign.center, maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, height: 1.2)),

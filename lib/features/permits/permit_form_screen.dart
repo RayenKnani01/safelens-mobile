@@ -179,7 +179,7 @@ class _PermitFormScreenState extends State<PermitFormScreen> with FormRunner {
         onTap: _pickSite,
         padding: const EdgeInsets.all(14),
         child: Row(children: [
-          SoftIcon(_site?.kind.icon ?? Icons.map_rounded, color: _site?.kind.color ?? SafeLensColors.violet, background: (_site?.kind.color ?? SafeLensColors.violet).withValues(alpha: 0.12), size: 22),
+          SoftIcon(_site?.kind.icon ?? Icons.map_rounded, color: _site?.kind.color ?? SafeLensColors.petrol, background: (_site?.kind.color ?? SafeLensColors.petrol).withValues(alpha: 0.12), size: 22),
           const SizedBox(width: 12),
           Expanded(child: Text(_site?.name ?? tr('Choisir le site'), style: const TextStyle(fontWeight: FontWeight.w700))),
           AppIcon(Icons.chevron_right_rounded, color: SafeLensColors.muted),
@@ -195,7 +195,7 @@ class _PermitFormScreenState extends State<PermitFormScreen> with FormRunner {
         onTap: _pickStart,
         padding: const EdgeInsets.all(14),
         child: Row(children: [
-          SoftIcon(Icons.schedule_rounded, color: SafeLensColors.violet, background: SafeLensColors.softViolet, size: 22),
+          SoftIcon(Icons.schedule_rounded, color: SafeLensColors.petrol, background: SafeLensColors.softPetrol, size: 22),
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -284,9 +284,9 @@ class _Tag extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        decoration: BoxDecoration(color: SafeLensColors.softViolet, borderRadius: BorderRadius.circular(999)),
+        decoration: BoxDecoration(color: SafeLensColors.softPetrol, borderRadius: BorderRadius.circular(999)),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          AppIcon(icon, size: 15, color: SafeLensColors.violet),
+          AppIcon(icon, size: 15, color: SafeLensColors.petrol),
           const SizedBox(width: 6),
           Flexible(child: Text(text, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: SafeLensColors.ink))),
         ]),
@@ -326,7 +326,7 @@ class _TypeRow extends StatelessWidget {
                         ]),
                       ),
                       selected
-                          ? Text(tr('Changer'), style: TextStyle(color: SafeLensColors.violet, fontWeight: FontWeight.w700, fontSize: 13))
+                          ? Text(tr('Changer'), style: TextStyle(color: SafeLensColors.petrol, fontWeight: FontWeight.w700, fontSize: 13))
                           : AppIcon(Icons.chevron_right_rounded, color: SafeLensColors.muted),
                     ]),
                   ),

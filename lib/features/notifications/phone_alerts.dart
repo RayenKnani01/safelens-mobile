@@ -23,7 +23,7 @@ class AlertWatcher {
   }
 }
 
-/// Alertes quand SafeLens est fermé. Apple réserve ses propres notifications aux comptes payants : le serveur
+/// Alertes quand DerrickSafe est fermé. Apple réserve ses propres notifications aux comptes payants : le serveur
 /// passe par ntfy, une application gratuite, avec un canal au nom secret propre à chacun.
 class PhoneAlertsScreen extends StatefulWidget {
   const PhoneAlertsScreen({super.key, required this.api});
@@ -55,7 +55,7 @@ class _PhoneAlertsScreenState extends State<PhoneAlertsScreen> with FormRunner {
   Future<void> _load() => run(() async => _read(await widget.api.get('/notifications/phone')));
 
   Future<void> _toggle(bool on) => run(() async {
-        if (on) Device.alertsAllowed().ignore(); // pour les bannières de SafeLens, application ouverte
+        if (on) Device.alertsAllowed().ignore(); // pour les bannières de DerrickSafe, application ouverte
         _read(await widget.api.post('/notifications/phone', {'enabled': on}));
         _sent = null;
         _copied = false;
@@ -73,7 +73,7 @@ class _PhoneAlertsScreenState extends State<PhoneAlertsScreen> with FormRunner {
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: Text(tr('Alertes sur le téléphone'))),
         body: ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 32), children: [
-          Text(tr('SafeLens vous prévient quand il est ouvert. Pour être prévenu quand il est fermé, il passe par ntfy, une application gratuite.'),
+          Text(tr('DerrickSafe vous prévient quand il est ouvert. Pour être prévenu quand il est fermé, il passe par ntfy, une application gratuite.'),
               style: TextStyle(color: SafeLensColors.muted, height: 1.4)),
           const SizedBox(height: 18),
           if (!_loaded && busy) const Center(child: Padding(padding: EdgeInsets.all(24), child: Spinner(size: 32))),
@@ -81,7 +81,7 @@ class _PhoneAlertsScreenState extends State<PhoneAlertsScreen> with FormRunner {
           if (_loaded && _available) ...[
             AppGroup(inset: 14, children: [
               AppRow(
-                title: tr('Me prévenir quand SafeLens est fermé'),
+                title: tr('Me prévenir quand DerrickSafe est fermé'),
                 trailing: Switch.adaptive(key: const Key('phone-alerts'), value: _enabled, onChanged: busy ? null : _toggle),
               ),
             ]),
@@ -101,7 +101,7 @@ class _PhoneAlertsScreenState extends State<PhoneAlertsScreen> with FormRunner {
                   ),
                 ),
               const SizedBox(height: 14),
-              Text(tr('Ces alertes ne contiennent ni nom, ni lieu, ni détail : ouvrez SafeLens pour lire la suite.'), style: TextStyle(color: SafeLensColors.muted, fontSize: 13, height: 1.4)),
+              Text(tr('Ces alertes ne contiennent ni nom, ni lieu, ni détail : ouvrez DerrickSafe pour lire la suite.'), style: TextStyle(color: SafeLensColors.muted, fontSize: 13, height: 1.4)),
             ],
           ],
           FormError(error),

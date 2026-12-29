@@ -294,7 +294,7 @@ class PhotoAppBar extends StatelessWidget {
           return ClipRRect(
             borderRadius: const BorderRadius.vertical(bottom: Radius.circular(28)),
             child: Stack(fit: StackFit.expand, children: [
-            PhotoBackdrop(photo: photo, dust: dust, overlay: SafeLensGradients.photoViolet, alignment: alignment, parallax: false),
+            PhotoBackdrop(photo: photo, dust: dust, overlay: SafeLensGradients.photoPetrol, alignment: alignment, parallax: false),
             PositionedDirectional(
               start: 20 + 36 * (1 - open),
               end: 20,
@@ -527,7 +527,7 @@ class EmptyState extends StatelessWidget {
               child: SizedBox(
                 width: 128,
                 height: 128,
-                child: PhotoBackdrop(photo: photo, parallax: false, overlay: const LinearGradient(colors: [Color(0x330E1636), Color(0x336D4AFF)])),
+                child: PhotoBackdrop(photo: photo, parallax: false, overlay: const LinearGradient(colors: [Color(0x33082E39), Color(0x331B6A7D)])),
               ),
             ),
             PositionedDirectional(

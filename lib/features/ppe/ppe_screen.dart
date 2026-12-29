@@ -262,7 +262,7 @@ class _MineCard extends StatelessWidget {
     final i = issue;
     final refused = i.status == 'refused';
     final late = i.due && (i.replaceAt?.isBefore(DateTime.now()) ?? false);
-    final color = refused || late ? SafeLensColors.red : i.requested || i.due ? SafeLensColors.amber : i.toConfirm ? SafeLensColors.violet : SafeLensColors.teal;
+    final color = refused || late ? SafeLensColors.red : i.requested || i.due ? SafeLensColors.amber : i.toConfirm ? SafeLensColors.petrol : SafeLensColors.teal;
     final note = refused
         ? '${tr('Refusée')} : ${i.endComment}'
         : i.requested
@@ -315,7 +315,7 @@ class _RequestCard extends StatelessWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         _Line(
           icon: ppeIcon(r.item),
-          color: SafeLensColors.violet,
+          color: SafeLensColors.petrol,
           title: r.name,
           subtitle: [r.holderName, if (r.siteName != null) r.siteName!].join(' · '),
           trailing: [reasonLabel(r.reason), if (r.note.isNotEmpty) '« ${r.note} »'].join(' · '),

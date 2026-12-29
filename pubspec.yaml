@@ -1,5 +1,5 @@
 name: safelens_mobile
-description: SafeLens — application terrain HSE (ETAP PFE).
+description: DerrickSafe — application terrain HSE (ETAP PFE).
 publish_to: "none"
 version: 0.2.0+2
 
@@ -36,6 +36,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/images/
+    - assets/logo/
     - assets/models/
   fonts:
     - family: PlusJakartaSans # SIL Open Font License 1.1 (Tokotype)

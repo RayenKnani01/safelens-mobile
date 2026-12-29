@@ -1,4 +1,4 @@
-# SafeLens Mobile (Flutter)
+# DerrickSafe Mobile (Flutter)
 Field app for inspectors and supervisors (Android first).
 
 ## First setup (once, on your PC)
@@ -29,7 +29,7 @@ lib/
   main.dart                     app + auth gate (splash / login / home)
   core/api_client.dart          Dio client, JWT header, error messages
   core/token_storage.dart       encrypted token storage
-  core/theme.dart               SafeLens colors
+  core/theme.dart               DerrickSafe colors
   features/auth/                user model, AuthController, login screen
   features/home/                home screen
   features/incidents/           capture, voice, report (Sprints 3-4)
@@ -39,7 +39,7 @@ lib/
 `lib/features/emergency/`: the SOS button (hold 2 s) on the home screen, the roll call, and evacuation or drills for managers.
 - The alert goes out without GPS (name and site only) and shows as **not sent** until the server has it; it is retried every 5 seconds, and answers too.
 - National numbers (198, 190, 193) and the site's own number are always one tap away.
-- With SafeLens closed, a phone only rings if its owner turned on Profile → Alerts on the phone (ntfy).
+- With DerrickSafe closed, a phone only rings if its owner turned on Profile → Alerts on the phone (ntfy).
 - It adds to the site's alarm, radio and emergency plan. It does not replace them.
 
 ## Site weather

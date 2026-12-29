@@ -79,7 +79,7 @@ final class AlertCenter: NSObject, UNUserNotificationCenterDelegate {
 
   func show(_ arguments: [String: Any]) {
     let content = UNMutableNotificationContent()
-    content.title = arguments["title"] as? String ?? "SafeLens"
+    content.title = arguments["title"] as? String ?? "DerrickSafe"
     content.body = arguments["body"] as? String ?? ""
     content.sound = .default
     let id = arguments["id"] as? String ?? UUID().uuidString
@@ -120,7 +120,7 @@ final class AlertCenter: NSObject, UNUserNotificationCenterDelegate {
 }
 
 /// Rapports écrits sans réseau : l'iPhone réveille l'application pour les envoyer, écran éteint compris.
-/// Apple choisit le moment ; ouvrir SafeLens reste le moyen immédiat.
+/// Apple choisit le moment ; ouvrir DerrickSafe reste le moyen immédiat.
 final class BackgroundSync {
   /// Mêmes noms que BGTaskSchedulerPermittedIdentifiers dans Info.plist.
   private let refresh = "tn.etap.safelens.refresh"

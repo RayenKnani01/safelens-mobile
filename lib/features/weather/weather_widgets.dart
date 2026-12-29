@@ -294,7 +294,7 @@ class _RescheduleSheetState extends State<_RescheduleSheet> with FormRunner {
         onTap: _pick,
         padding: const EdgeInsets.all(14),
         child: Row(children: [
-          SoftIcon(Icons.schedule_rounded, color: SafeLensColors.violet, background: SafeLensColors.softViolet, size: 22),
+          SoftIcon(Icons.schedule_rounded, color: SafeLensColors.petrol, background: SafeLensColors.softPetrol, size: 22),
           const SizedBox(width: 12),
           Expanded(child: Text(spanText(_from, _to), style: const TextStyle(fontWeight: FontWeight.w700))),
           AppIcon(Icons.edit_calendar_rounded, color: SafeLensColors.muted),

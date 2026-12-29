@@ -13,7 +13,7 @@ class Device {
     }
   }
 
-  /// Ajoute SafeLens à l'application d'authentification installée ; faux s'il n'y en a pas.
+  /// Ajoute DerrickSafe à l'application d'authentification installée ; faux s'il n'y en a pas.
   static Future<bool> openAuthenticator(String otpauthUrl) async {
     try {
       return await _channel.invokeMethod<bool>('openAuthenticator', {'url': otpauthUrl}) ?? false;

@@ -5,6 +5,7 @@ import 'core/icons.dart';
 
 import 'core/i18n.dart';
 import 'core/api_client.dart';
+import 'core/brand.dart';
 import 'core/motion.dart';
 import 'core/offline_cache.dart';
 import 'core/server_address.dart';
@@ -88,7 +89,7 @@ class _SafeLensAppState extends State<SafeLensApp> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) => MaterialApp(
-        title: 'SafeLens',
+        title: 'DerrickSafe',
         debugShowCheckedModeBanner: false,
         theme: SafeLensTheme.forField(gloves: _settings.gloves),
         locale: _settings.lang.locale,
@@ -190,7 +191,7 @@ class _SplashState extends State<_Splash> {
               duration: const Duration(milliseconds: 700),
               curve: Curves.easeOutBack,
               builder: (_, v, child) => Transform.scale(scale: v, child: child),
-              child: const AppIcon(Icons.verified_user_rounded, color: Colors.white, size: 72),
+              child: const BrandSymbol(size: 132),
             ),
           ),
         ),

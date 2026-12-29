@@ -33,8 +33,8 @@ extension SiteKindX on SiteKind {
   Color get color => switch (this) {
         SiteKind.field => SafeLensColors.orange,
         SiteKind.offshore => SafeLensColors.sky,
-        SiteKind.terminal => SafeLensColors.violet,
-        SiteKind.plant => SafeLensColors.pink,
+        SiteKind.terminal => SafeLensColors.petrol,
+        SiteKind.plant => SafeLensColors.red,
         SiteKind.refinery => SafeLensColors.amber,
         SiteKind.office => SafeLensColors.teal,
       };

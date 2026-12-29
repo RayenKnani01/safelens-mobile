@@ -253,7 +253,7 @@ class _PermitChecksScreenState extends State<PermitChecksScreen> with FormRunner
                             key: Key('na-${c.key}'),
                             icon: Icons.remove_circle_outline_rounded,
                             label: tr('Sans objet'),
-                            color: SafeLensColors.violet,
+                            color: SafeLensColors.petrol,
                             selected: _done[c.key] == false,
                             onTap: () => setState(() => _done[c.key] = false),
                           ),

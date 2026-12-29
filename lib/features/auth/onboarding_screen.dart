@@ -46,9 +46,9 @@ class _Page {
 
 List<_Page> get _pages => [
   _Page(tr('Inspectez.\nSignalez.\nProtégez.'), tr('Une photo, une note vocale : votre rapport est presque prêt.'),
-      tr('Rapport prêt'), tr('en quelques secondes'), Icons.task_alt_rounded, SafeLensColors.violet, Photos.tallPumpjack, Dust.sand),
+      tr('Rapport prêt'), tr('en quelques secondes'), Icons.task_alt_rounded, SafeLensColors.petrol, Photos.tallPumpjack, Dust.sand),
   _Page(tr('Parlez dans\nvotre langue.'), tr('Arabe, français ou anglais : la note est transcrite et le rapport est rédigé automatiquement.'),
-      tr('Note vocale transcrite'), 'العربية · Français · English', Icons.translate_rounded, SafeLensColors.pink, Photos.tallPlatform, Dust.embers),
+      tr('Note vocale transcrite'), 'العربية · Français · English', Icons.translate_rounded, SafeLensColors.orange, Photos.tallPlatform, Dust.embers),
   _Page(tr('Suivez chaque\naction.'), tr('Du signalement à la clôture, voyez où en est chaque incident, en temps réel.'),
       tr('Incident clôturé'), tr('preuve photo à l’appui'), Icons.verified_rounded, SafeLensColors.teal, Photos.tallFlare, Dust.embers),
 ];

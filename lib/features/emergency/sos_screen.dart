@@ -213,12 +213,12 @@ class _SosScreenState extends State<SosScreen> with FormRunner {
           const SizedBox(height: 24),
           AppGroup(children: [
             AppRow(key: const Key('evacuate'), icon: Icons.campaign_rounded, color: emergencyRed, title: tr('Faire évacuer le site'), subtitle: tr('Puis savoir qui est sorti'), onTap: busy ? null : () => _evacuate(drill: false)),
-            AppRow(key: const Key('drill'), icon: Icons.groups_rounded, color: drillViolet, title: tr('Lancer un exercice'), subtitle: tr('Même déroulement, annoncé comme exercice'), onTap: busy ? null : () => _evacuate(drill: true)),
+            AppRow(key: const Key('drill'), icon: Icons.groups_rounded, color: drillBlue, title: tr('Lancer un exercice'), subtitle: tr('Même déroulement, annoncé comme exercice'), onTap: busy ? null : () => _evacuate(drill: true)),
           ]),
           FormError(error),
         ],
         const SizedBox(height: 18),
-        Text(tr('SafeLens s’ajoute à l’alarme, à la radio et au plan d’urgence du site. Il ne les remplace pas.'),
+        Text(tr('DerrickSafe s’ajoute à l’alarme, à la radio et au plan d’urgence du site. Il ne les remplace pas.'),
             textAlign: TextAlign.center, style: TextStyle(color: SafeLensColors.muted, fontSize: 13, height: 1.4)),
       ]),
     );
@@ -249,7 +249,7 @@ class _Waiting extends StatelessWidget {
           Text(
             p.needsSite
                 ? tr('Choisissez le site à prévenir.')
-                : p.refused ?? tr('Pas de réponse du serveur. SafeLens réessaie toutes les 5 secondes : gardez l’application ouverte, et appelez.'),
+                : p.refused ?? tr('Pas de réponse du serveur. DerrickSafe réessaie toutes les 5 secondes : gardez l’application ouverte, et appelez.'),
             textAlign: TextAlign.center,
             style: const TextStyle(color: Colors.white, fontSize: 16, height: 1.4),
           ),

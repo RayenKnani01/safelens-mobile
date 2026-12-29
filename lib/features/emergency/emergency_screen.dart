@@ -545,7 +545,7 @@ class _RollCall extends StatelessWidget {
                           style: TextStyle(color: SafeLensColors.muted, fontSize: 13.5, height: 1.3),
                         ),
                         if (p.status == PersonStatus.waiting && p.reachable == false && e.active)
-                          Text(tr('Son téléphone ne sonne pas si SafeLens est fermé : appelez-le.'), style: TextStyle(color: SafeLensColors.onAmber, fontSize: 13.5, height: 1.3)),
+                          Text(tr('Son téléphone ne sonne pas si DerrickSafe est fermé : appelez-le.'), style: TextStyle(color: SafeLensColors.onAmber, fontSize: 13.5, height: 1.3)),
                       ]),
                     ),
                   ]),
