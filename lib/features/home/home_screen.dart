@@ -747,7 +747,7 @@ class _DashboardState extends State<_Dashboard> {
           AppRow(key: const Key('tile-inspections'), icon: Icons.checklist_rounded, color: const Color(0xFF34A853), title: tr('Inspections'), onTap: () => _module(InspectionsScreen(repository: InspectionsRepository(api)))),
           AppRow(key: const Key('tile-permits'), icon: Icons.assignment_rounded, color: SafeLensColors.action, title: tr('Permis'), badge: _permitsTodo, onTap: () => _module(PermitsScreen(repository: PermitsRepository(api), mySites: user?.siteIds ?? const {}))),
           AppRow(key: const Key('tile-ppe'), icon: Icons.health_and_safety_rounded, color: const Color(0xFF1784E0), title: tr('EPI'), badge: _ppeTodo, onTap: () => _module(PpeScreen(repository: PpeRepository(api), user: user))),
-          AppRow(key: const Key('tile-site'), icon: Icons.map_rounded, color: const Color(0xFF34A853), title: _siteLabel, onTap: () => _module(widget.site())),
+          AppRow(key: const Key('tile-site'), icon: Icons.map_rounded, color: const Color(0xFFB7791F), title: _siteLabel, onTap: () => _module(widget.site())),
           AppRow(key: const Key('tile-handover'), icon: Icons.record_voice_over_rounded, color: SafeLensColors.brandPetrol, title: tr('Passation'), onTap: () => _module(HandoversScreen(repository: HandoversRepository(api)))),
         ])),
         const SliverToBoxAdapter(child: SizedBox(height: 28)),

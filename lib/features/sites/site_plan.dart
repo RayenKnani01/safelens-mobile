@@ -26,10 +26,11 @@ class PlanOverlay extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final near = (zoom?.getMaxScaleOnAxis() ?? 1) > 1.5;
-    Widget at(Offset o, Widget child, bool faded) {
+    /// [text] : un nom reste entier au bord de l'écran ; un signe, lui, ne quitte jamais sa place.
+    Widget at(Offset o, Widget child, {required bool faded, bool text = false, double below = 0}) {
       var p = rect.topLeft + Offset(o.dx * rect.width, o.dy * rect.height);
       if (zoom != null) p = MatrixUtils.transformPoint(zoom!, p);
-      return Positioned(left: p.dx, top: p.dy, child: FractionalTranslation(translation: const Offset(-0.5, -0.5), child: Opacity(opacity: faded ? 0.25 : 1, child: child)));
+      return Positioned.fill(child: CustomSingleChildLayout(delegate: _Spot(p, keepIn: text, below: below), child: Opacity(opacity: faded ? 0.25 : 1, child: child)));
     }
 
     Widget name(String t, Color back, Color ink) => Container(
@@ -40,20 +41,39 @@ class PlanOverlay extends StatelessWidget {
     return IgnorePointer(
       child: MediaQuery.withNoTextScaling(
         child: Stack(clipBehavior: Clip.hardEdge, children: [
-          for (final z in plan.zones) at(z.at, name(z.name, const Color(0xE60B3C49), Colors.white), only != null),
-          for (final m in plan.markers)
-            at(
-              m.at,
-              Column(mainAxisSize: MainAxisSize.min, children: [
-                PlanSign(m.kind, size: near || only == m.kind ? 30 : 21),
-                if (m.label.isNotEmpty && (near || m.kind == MarkerKind.assembly)) Padding(padding: const EdgeInsets.only(top: 2), child: name(m.label, const Color(0xF2FFFFFF), const Color(0xFF0A2E38))),
-              ]),
-              only != null && only != m.kind,
-            ),
+          for (final z in plan.zones) at(z.at, name(z.name, const Color(0xE60B3C49), Colors.white), faded: only != null, text: true),
+          for (final m in plan.markers) ...[
+            at(m.at, PlanSign(m.kind, size: near || only == m.kind ? 30 : 21), faded: only != null && only != m.kind),
+            if (m.label.isNotEmpty && (near || only == m.kind || m.kind == MarkerKind.assembly))
+              at(m.at, name(m.label, const Color(0xF2FFFFFF), const Color(0xFF0A2E38)), faded: only != null && only != m.kind, text: true, below: (near || only == m.kind ? 30 : 21) / 2 + 2),
+          ],
         ]),
       ),
     );
   }
+}
+
+/// Centre l'enfant sur [at], ou le pose [below] pixels dessous.
+class _Spot extends SingleChildLayoutDelegate {
+  const _Spot(this.at, {required this.keepIn, required this.below});
+
+  final Offset at;
+  final bool keepIn;
+  final double below;
+
+  @override
+  BoxConstraints getConstraintsForChild(BoxConstraints box) => box.loosen();
+
+  @override
+  Offset getPositionForChild(Size box, Size child) {
+    final x = at.dx - child.width / 2, y = below > 0 ? at.dy + below : at.dy - child.height / 2;
+    // Un point sorti de l'écran emporte son nom avec lui.
+    final seen = at.dx >= 0 && at.dx <= box.width;
+    return Offset(keepIn && seen && child.width < box.width - 4 ? x.clamp(2, box.width - child.width - 2) : x, y);
+  }
+
+  @override
+  bool shouldRelayout(_Spot old) => old.at != at || old.keepIn != keepIn || old.below != below;
 }
 
 class PlanSign extends StatelessWidget {

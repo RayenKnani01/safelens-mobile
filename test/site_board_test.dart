@@ -271,6 +271,7 @@ void main() {
     expect(find.byKey(const Key('plan-image')), findsOneWidget);
     expect(find.text('Extincteur (2)'), findsOneWidget);
     expect(find.text('Puits EB-12'), findsOneWidget);
+    expect(t.getRect(find.text('Parking nord').last).right, lessThan(412)); // près du bord, le nom reste entier
     // Un seul type en avant : les autres s'effacent, la zone reste lisible en dessous.
     double seen(String text) => t.widget<Opacity>(find.ancestor(of: find.text(text), matching: find.byType(Opacity)).first).opacity;
     expect(seen('Puits EB-12'), 1);
