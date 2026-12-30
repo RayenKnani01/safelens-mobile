@@ -51,6 +51,9 @@ import 'package:safelens_mobile/features/ppe/ppe.dart';
 import 'package:safelens_mobile/features/ppe/ppe_request_screen.dart';
 import 'package:safelens_mobile/features/ppe/ppe_screen.dart';
 import 'package:safelens_mobile/features/sites/site.dart';
+import 'package:safelens_mobile/features/sites/site_board.dart';
+import 'package:safelens_mobile/features/sites/site_plan.dart';
+import 'package:safelens_mobile/features/sites/site_screen.dart';
 import 'package:safelens_mobile/features/weather/weather.dart';
 import 'package:safelens_mobile/features/weather/weather_screen.dart';
 
@@ -62,6 +65,7 @@ import 'outbox_actions_test.dart' show FakeActions, actionJson;
 import 'permits_test.dart' show PermitApi, gasJson, hotWork, permitJson;
 import 'ppe_test.dart' show PpeApi, bossApi, myPpe, userOf;
 import 'review_test.dart' show ReviewApi, doneAction;
+import 'site_board_test.dart' show HeardReports, SiteApi, SitePicker;
 import 'weather_test.dart' show WeatherApi, WeatherReports, at, episodeJson, hourJson, siteWeatherJson;
 
 /// Captures des écrans sans lancer l'application (rapport de stage, contrôle visuel).
@@ -532,6 +536,38 @@ void main() {
       await tick();
       await decoded();
     });
+    final sites = SiteApi(emergency: emergencyJson(type: 'evacuation', kind: 'fire'));
+    Widget site({Role role = Role.supervisor, Set<String> mine = const {'s1', 's2'}, SiteApi? api}) => SiteScreen(key: UniqueKey(), repository: SiteBoardRepository(api ?? SiteApi()), incidents: _Reports(false), user: person(role: role, sites: mine), onEmergency: (_) {}, onWeather: (_) {}, showMap: false);
+    Future<void> down(double y) async {
+      await decoded();
+      await t.drag(find.byType(Scrollable).first, Offset(0, -y));
+      await tick();
+      await decoded();
+    }
+
+    await shoot(t, '75-site', site(), before: decoded);
+    await shoot(t, '76-site-suite', site(), before: () => down(620));
+    await shoot(t, '77-site-fin', site(), before: () => down(1500));
+    await shoot(t, '78-plan', PlanScreen(key: UniqueKey(), repository: SiteBoardRepository(SiteApi()), siteId: 's1'), before: decoded);
+    await shoot(t, '79-plan-zoom', PlanScreen(key: UniqueKey(), repository: SiteBoardRepository(SiteApi()), siteId: 's1', only: MarkerKind.extinguisher), before: () async {
+      await decoded();
+      final c = t.getCenter(find.byKey(const Key('plan-image')));
+      await t.tapAt(c);
+      await t.pump(const Duration(milliseconds: 60));
+      await t.tapAt(c);
+      await tick();
+    });
+    await shoot(t, '80-urgence-plan', EmergencyScreen(key: UniqueKey(), center: EmergencyCenter(EmergencyRepository(sites)), id: 'e1', user: person(), locate: nowhere, showMap: false), before: decoded);
+    await t.pumpWidget(const SizedBox());
+    await shoot(t, '81-zone-signalement', NewIncidentScreen(key: UniqueKey(), repository: HeardReports(SiteApi()), locate: false, detector: () async => null, picker: SitePicker(), mySites: const {'s1'}), before: () async {
+      await t.tap(find.byKey(const Key('add-photo')));
+      await tick();
+      await t.tap(find.text('Choisir dans la galerie'));
+      await tick();
+      await down(330);
+    });
+    await t.pumpWidget(const SizedBox());
+    await shoot(t, '82-accueil-site', HomeScreen(key: UniqueKey(), auth: _auth(), repository: _Reports(false), syncEvery: const Duration(days: 1)), before: () => down(260));
     if (iphone) {
       Widget home() => HomeScreen(key: UniqueKey(), auth: _auth(), repository: _Reports(false), syncEvery: const Duration(days: 1));
       await shoot(t, '60-barre-repliee', home(), before: () async {
@@ -563,6 +599,7 @@ void main() {
     if (iphone) await shoot(t, '66-accueil-ar', Directionality(textDirection: TextDirection.rtl, child: HomeScreen(key: UniqueKey(), auth: _auth(), repository: _Reports(false), syncEvery: const Duration(days: 1))));
     await shoot(t, '74-compte-photo-ar', Directionality(textDirection: TextDirection.rtl, child: AccountScreen(key: UniqueKey(), auth: withPhoto())), before: decoded);
     await shoot(t, '49-meteo-ar', Directionality(textDirection: TextDirection.rtl, child: weather(sky)));
+    await shoot(t, '83-site-ar', Directionality(textDirection: TextDirection.rtl, child: site()), before: decoded);
     await shoot(t, '27-permis-ar', Directionality(textDirection: TextDirection.rtl, child: permitScreen(stopped)));
     await shoot(t, '20-demande-ar', Directionality(textDirection: TextDirection.rtl, child: RegisterScreen(key: UniqueKey(), account: signedIn().account)));
     AppSettings.instance.reset();

@@ -155,8 +155,8 @@ class SiteApi extends ApiClient {
 }
 
 /// Analyse qui reconnaît le site et la zone dans la note.
-class _Heard extends IncidentsRepository {
-  _Heard(super.api);
+class HeardReports extends IncidentsRepository {
+  HeardReports(super.api);
   final sent = <Map<String, dynamic>>[];
 
   @override
@@ -227,7 +227,7 @@ void main() {
     expect(LocalReport.zoneIn('odeur de gaz à la separation', zones)?.id, 'c');
     expect(LocalReport.zoneIn('تسرب زيت في الورشة', zones)?.id, 'd');
     expect(LocalReport.zoneIn('Fuite sur la pompe', zones), isNull);
-    final sites = [Site(id: 's1', name: 'Champ d’El Borma', kind: SiteKind.field, zones: zones)];
+    const sites = [Site(id: 's1', name: 'Champ d’El Borma', kind: SiteKind.field, zones: zones)];
     expect(LocalReport.build(note: 'Fuite au puits EB-12 à El Borma', seen: const {}, photos: '', sites: sites).suggestedZoneId, 'b');
     expect(LocalReport.build(note: 'Fuite au puits EB-12', seen: const {}, photos: '', chosen: sites.first).suggestedZoneId, 'b');
   });
@@ -311,8 +311,8 @@ void main() {
   });
 
   testWidgets('signalement : la zone nommée dans la note est proposée, un appui la corrige', (t) async {
-    final api = SiteApi(), repo = _Heard(api);
-    await open(t, NewIncidentScreen(repository: repo, locate: false, detector: () async => null, picker: _Picker(), mySites: const {'s1'}), height: 1800);
+    final api = SiteApi(), repo = HeardReports(api);
+    await open(t, NewIncidentScreen(repository: repo, locate: false, detector: () async => null, picker: SitePicker(), mySites: const {'s1'}), height: 1800);
     expect(find.byKey(const Key('zone-z1')), findsNothing); // pas encore de site
     await t.tap(find.byKey(const Key('add-photo')));
     await wait(t);
@@ -374,7 +374,7 @@ void main() {
   });
 }
 
-class _Picker extends ImagePicker {
+class SitePicker extends ImagePicker {
   @override
   Future<XFile?> pickImage({required ImageSource source, double? maxWidth, double? maxHeight, int? imageQuality, CameraDevice preferredCameraDevice = CameraDevice.rear, bool requestFullMetadata = true}) async => XFile('test/files/portrait.jpg');
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/adaptive.dart';
 import '../../core/i18n.dart';
 import '../../core/icons.dart';
 import '../../core/motion.dart';

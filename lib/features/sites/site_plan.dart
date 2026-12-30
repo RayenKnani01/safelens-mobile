@@ -1,13 +1,11 @@
-import 'dart:typed_data';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../core/adaptive.dart';
 import '../../core/api_client.dart';
 import '../../core/i18n.dart';
 import '../../core/icons.dart';
 import '../../core/motion.dart';
-import '../../core/theme.dart';
 import '../../core/ui.dart';
 import 'site_board.dart';
 
@@ -151,7 +149,7 @@ class PlanScreen extends StatefulWidget {
 
 class _PlanScreenState extends State<PlanScreen> with SingleTickerProviderStateMixin {
   final _zoom = TransformationController();
-  late final _zooming = AnimationController(vsync: this, duration: const Duration(milliseconds: 320))..addListener(() => _zoom.value = _path!.transform(const SpringCurve().transform(_zooming.value)));
+  late final _zooming = AnimationController(vsync: this, duration: const Duration(milliseconds: 320));
   Matrix4Tween? _path;
   Offset _at = Offset.zero;
   late SitePlan? _plan = widget.plan;
@@ -162,6 +160,7 @@ class _PlanScreenState extends State<PlanScreen> with SingleTickerProviderStateM
   @override
   void initState() {
     super.initState();
+    _zooming.addListener(() => _zoom.value = _path!.transform(const SpringCurve().transform(_zooming.value)));
     _load();
   }
 
