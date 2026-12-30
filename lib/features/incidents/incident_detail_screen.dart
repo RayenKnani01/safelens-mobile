@@ -13,6 +13,8 @@ import '../../core/ui.dart';
 import '../actions/actions_screen.dart';
 import '../actions/corrective_action.dart';
 import '../permits/permit.dart' show number;
+import '../sites/site.dart';
+import '../sites/zone_chips.dart';
 import '../weather/weather.dart';
 import '../weather/weather_widgets.dart';
 import 'incident.dart';
@@ -68,8 +70,39 @@ class _IncidentDetailScreenState extends State<IncidentDetailScreen> {
         });
       }
       await _loadActions();
+      if (i.canSetZone && _zones.isEmpty) await _loadZones(i.siteId);
     } catch (e) {
       if (mounted) setState(() => _error = errorText(e));
+    }
+  }
+
+  /// Zones du site, pour un responsable : sans elles, on ne sait pas quelle partie du site a le plus d'incidents.
+  List<SiteZone> _zones = const [];
+
+  Future<void> _loadZones(String? siteId) async {
+    try {
+      final s = (await SitesRepository(widget.repository.api).list()).where((s) => s.id == siteId).firstOrNull;
+      if (mounted && s != null) setState(() => _zones = s.zones);
+    } catch (_) {}
+  }
+
+  Future<void> _setZone() async {
+    final i = _incident!;
+    final id = await showAppSheet<String>(
+      context,
+      (ctx) => SheetBody(title: tr('Dans quelle zone ?'), hint: i.siteName, children: [
+        ZoneChips(zones: _zones, value: i.zoneId, title: false, onChanged: (z) => Navigator.pop(ctx, z ?? '')),
+      ]),
+    );
+    if (id == null || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      final next = await widget.repository.setZone(i.id, id.isEmpty ? null : id);
+      if (mounted) setState(() => _incident = next);
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorText(e))));
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
   }
 
@@ -289,8 +322,10 @@ class _IncidentDetailScreenState extends State<IncidentDetailScreen> {
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Text(tr('Site'), style: TextStyle(color: SafeLensColors.muted, fontSize: 11.5)),
                           Text(i.siteName!, style: const TextStyle(fontWeight: FontWeight.w700)),
+                          if (i.zoneName != null) Text(i.zoneName!, key: const Key('incident-zone'), style: TextStyle(color: SafeLensColors.muted, height: 1.4)),
                         ]),
                       ),
+                      if (_zones.isNotEmpty) TextButton(key: const Key('set-zone'), onPressed: _busy ? null : _setZone, child: Text(i.zoneName == null ? tr('Préciser la zone') : tr('Changer'))),
                     ]),
                   ),
                 ),

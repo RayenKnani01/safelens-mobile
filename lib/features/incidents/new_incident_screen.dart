@@ -18,6 +18,7 @@ import '../../core/theme.dart';
 import '../../core/ui.dart';
 import '../sites/site.dart';
 import '../sites/site_picker_screen.dart';
+import '../sites/zone_chips.dart';
 import 'incident.dart';
 import 'incidents_repository.dart';
 import 'outbox.dart';
@@ -80,6 +81,9 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
   /// Site choisi ; [_siteSuggested] = proposé d'après le GPS, pas encore confirmé.
   Site? _site;
   bool _siteSuggested = false;
+
+  /// Zone du site choisi, si l'administrateur en a créé.
+  String? _zone;
 
   /// Champs que l'inspecteur a modifiés lui-même après la proposition de l'IA.
   final Set<String> _touched = {};
@@ -230,6 +234,7 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
         setState(() {
           _site = near;
           _siteSuggested = true;
+          _fitZone();
         });
       }
     } catch (_) {
@@ -248,8 +253,20 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
       setState(() {
         _site = s;
         _siteSuggested = false;
+        _fitZone();
       });
     }
+  }
+
+  /// La zone suit le site : celle d'un autre site s'enlève, celle nommée dans la note se propose.
+  void _fitZone() {
+    final zones = _site?.zones ?? const <SiteZone>[];
+    if (_zone != null && !zones.any((z) => z.id == _zone)) {
+      _zone = null;
+      _touched.remove('zone');
+    }
+    final heard = _aiDraft?.suggestedZoneId;
+    if (heard != null && !_touched.contains('zone') && zones.any((z) => z.id == heard)) _zone = heard;
   }
 
   // ---------- photos et note ----------
@@ -295,7 +312,8 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
       ..description = _description.text
       ..type = _type
       ..severity = _severity
-      ..siteId = _site?.id;
+      ..siteId = _site?.id
+      ..zoneId = _zone;
   }
 
   /// Détection instantanée sur le téléphone ; sans réseau, elle pré-remplit le type, la gravité et le titre.
@@ -430,7 +448,7 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
     setState(() {
       _filledHere = true;
       _offlineHint = null;
-      _applyAi(LocalReport.build(note: note, seen: labelsSeen(detections), photos: describeDetections(detections), sites: sites));
+      _applyAi(LocalReport.build(note: note, seen: labelsSeen(detections), photos: describeDetections(detections), sites: sites, chosen: _site));
     });
   }
 
@@ -456,6 +474,7 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
     if (siteId != null && (_site == null || _siteSuggested || _isAi('site'))) {
       _applySite(siteId, ai.suggestedSiteName);
     }
+    _fitZone();
     if (ai.type != null && (_type == null || _isAi('type'))) {
       changed |= _type != ai.type;
       _type = ai.type;
@@ -484,6 +503,7 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
       _site = s;
       _siteSuggested = false;
       _ai['site'] = id;
+      _fitZone();
     });
   }
 
@@ -641,6 +661,19 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
                 on: _mustComplete('site'),
                 child: _SiteField(site: _site, suggested: _siteSuggested, onTap: _busy ? null : _pickSite),
               ),
+              if (_site?.zones.isNotEmpty ?? false) ...[
+                const SizedBox(height: 12),
+                ZoneChips(
+                  zones: _site!.zones,
+                  value: _zone,
+                  onChanged: _busy
+                      ? null
+                      : (id) => setState(() {
+                            _zone = id;
+                            _touched.add('zone');
+                          }),
+                ),
+              ],
               const SizedBox(height: 22),
               _section(tr('Détails'), Icons.edit_note_rounded, SafeLensColors.petrol),
               AppCard(

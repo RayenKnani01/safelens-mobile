@@ -186,7 +186,7 @@ class PermitCard extends StatelessWidget {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(p.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15.5, height: 1.25)),
               const SizedBox(height: 3),
-              Text([permitTypeLabel(p.type), if (p.siteName != null) p.siteName!, p.place].join(' · '),
+              Text([permitTypeLabel(p.type), if (p.siteName != null) p.siteName!, whereText(p.zoneName, p.place)].join(' · '),
                   maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: SafeLensColors.muted, fontSize: 12.5, height: 1.35)),
             ]),
           ),

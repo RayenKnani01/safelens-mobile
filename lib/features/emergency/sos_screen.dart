@@ -13,7 +13,9 @@ import '../../core/theme.dart';
 import '../../core/ui.dart';
 import '../auth/user.dart';
 import '../sites/site.dart';
+import '../sites/site_board.dart';
 import '../sites/site_picker_screen.dart';
+import '../sites/site_plan.dart';
 import 'emergency.dart';
 import 'emergency_screen.dart';
 
@@ -209,6 +211,19 @@ class _SosScreenState extends State<SosScreen> with FormRunner {
           _Waiting(pending: p, onSite: _chooseSite, onCancel: _center.cancel),
         const SizedBox(height: 24),
         CallGroup(sitePhone: s?.emergencyPhone ?? '', first: p != null),
+        if (s != null && s.hasPlan) ...[
+          const SizedBox(height: 12),
+          AppGroup(children: [
+            AppRow(
+              key: const Key('sos-plan'),
+              icon: Icons.map_rounded,
+              color: SafeLensColors.brandPetrol,
+              title: tr('Plan du site'),
+              subtitle: s.assemblyPoint.isEmpty ? tr('Zones, issues et secours') : tr('Rassemblement : {0}', [s.assemblyPoint]),
+              onTap: () => Navigator.push(context, appRoute<void>((_) => PlanScreen(repository: SiteBoardRepository(_repository.api), siteId: s.id, only: MarkerKind.assembly))),
+            ),
+          ]),
+        ],
         if (leads && p == null) ...[
           const SizedBox(height: 24),
           AppGroup(children: [

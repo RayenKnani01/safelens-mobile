@@ -176,6 +176,7 @@ class AiDraft {
     this.missingFields = const [],
     this.suggestedSiteId,
     this.suggestedSiteName,
+    this.suggestedZoneId,
     this.accepted = false,
   });
 
@@ -204,6 +205,7 @@ class AiDraft {
       missingFields: strings(j['missingFields']),
       suggestedSiteId: j['suggestedSiteId'] as String?,
       suggestedSiteName: j['suggestedSiteName'] as String?,
+      suggestedZoneId: j['suggestedZoneId'] as String?,
       accepted: (j['accepted'] as bool?) ?? false,
     );
   }
@@ -234,6 +236,9 @@ class AiDraft {
   /// Site reconnu dans la note (« El Borma »…).
   final String? suggestedSiteId;
   final String? suggestedSiteName;
+
+  /// Zone du site nommée dans la note.
+  final String? suggestedZoneId;
   final bool accepted;
 
   bool get isReady => status == 'done' && title != null;
@@ -288,6 +293,9 @@ class Incident {
     this.lng,
     this.siteId,
     this.siteName,
+    this.zoneId,
+    this.zoneName,
+    this.canSetZone = false,
     this.weather,
     this.reporterId,
     this.reporterName,
@@ -317,6 +325,9 @@ class Incident {
       place: (j['place'] as String?) ?? '',
       siteId: j['siteId'] as String?,
       siteName: j['siteName'] as String?,
+      zoneId: j['zoneId'] as String?,
+      zoneName: j['zoneName'] as String?,
+      canSetZone: j['canSetZone'] == true,
       occurredAt: DateTime.parse(j['occurredAt'] as String).toLocal(),
       lat: (loc?['lat'] as num?)?.toDouble(),
       lng: (loc?['lng'] as num?)?.toDouble(),
@@ -346,6 +357,10 @@ class Incident {
   final IncidentStatus status;
   final String? siteId;
   final String? siteName;
+  final String? zoneId, zoneName;
+
+  /// Un responsable du site peut préciser la zone d'un rapport envoyé.
+  final bool canSetZone;
   final String place;
   final DateTime occurredAt;
   final double? lat;

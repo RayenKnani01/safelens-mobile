@@ -59,6 +59,16 @@ class IncidentDraft {
   String place = '';
   /// Site pétrolier choisi (carte), facultatif.
   String? siteId;
+
+  /// Zone du site, facultative. [_zoned] : elle a déjà été choisie, donc l'enlever doit aussi partir au serveur.
+  String? get zoneId => _zoneId;
+  String? _zoneId;
+  bool _zoned = false;
+  set zoneId(String? id) {
+    _zoneId = id;
+    if (id != null) _zoned = true;
+  }
+
   double? lat;
   double? lng;
   final DateTime occurredAt;
@@ -82,6 +92,7 @@ class IncidentDraft {
         if (severity != null) 'severity': severity!.api,
         if (place.trim().isNotEmpty) 'place': place.trim(),
         if (siteId != null) 'siteId': siteId,
+        if (siteId != null && zoneId != null) 'zoneId': zoneId,
         if (lat != null && lng != null) 'location': {'lat': lat, 'lng': lng},
         'occurredAt': occurredAt.toUtc().toIso8601String(),
         'clientUuid': clientUuid,
@@ -95,6 +106,7 @@ class IncidentDraft {
         'severity': (severity ?? Severity.medium).api,
         if (place.trim().isNotEmpty) 'place': place.trim(),
         if (siteId != null) 'siteId': siteId,
+        if (siteId != null && _zoned) 'zoneId': zoneId,
         // La position arrive parfois après la création du brouillon : on l'envoie aussi ici.
         if (lat != null && lng != null) 'location': {'lat': lat, 'lng': lng},
       };
@@ -110,6 +122,8 @@ class IncidentDraft {
         'severity': severity?.api,
         'place': place,
         'siteId': siteId,
+        'zoneId': zoneId,
+        'zoned': _zoned,
         'lat': lat,
         'lng': lng,
         'occurredAt': occurredAt.toUtc().toIso8601String(),
@@ -131,11 +145,13 @@ class IncidentDraft {
       ..severity = j['severity'] == null ? null : SeverityX.parse(j['severity'] as String?)
       ..place = j['place'] as String? ?? ''
       ..siteId = j['siteId'] as String?
+      ..zoneId = j['zoneId'] as String?
       ..lat = (j['lat'] as num?)?.toDouble()
       ..lng = (j['lng'] as num?)?.toDouble()
       ..audioPath = j['audioPath'] as String?
       ..voiceLanguage = VoiceLanguageX.parse(j['voiceLanguage'] as String?)
       ..incidentId = j['incidentId'] as String?;
+    d._zoned = j['zoned'] == true;
     d.photoPaths.addAll(((j['photoPaths'] as List?) ?? const []).cast<String>());
     d.uploaded.addAll(((j['uploaded'] as Map?) ?? const {}).cast<String, String>());
     return d;
@@ -148,6 +164,9 @@ class IncidentsRepository {
   IncidentsRepository(this.api);
 
   final ApiClient api;
+
+  /// Zone précisée après l'envoi, par un responsable du site.
+  Future<Incident> setZone(String id, String? zoneId) async => Incident.fromJson(await api.patch('/incidents/$id/zone', {'zoneId': zoneId}));
 
   Future<List<Incident>> mine() async {
     final res = await OfflineCache.instance.through('incidents', () => api.get('/incidents?mine=true&limit=50'));

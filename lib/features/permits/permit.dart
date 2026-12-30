@@ -16,6 +16,8 @@ PermitStatus _status(String? v) => switch (v) {
     };
 
 extension PermitStatusX on PermitStatus {
+  static PermitStatus parse(String? v) => _status(v);
+
   String get label => tr(switch (this) {
         PermitStatus.requested => 'Attend le superviseur',
         PermitStatus.hseReview => 'Attend le HSE',
@@ -187,6 +189,7 @@ class Permit {
         description = j['description'] as String? ?? '',
         siteId = j['siteId'] as String? ?? '',
         siteName = j['siteName'] as String?,
+        zoneName = j['zoneName'] as String?,
         place = j['place'] as String? ?? '',
         startAt = DateTime.parse(j['startAt'] as String).toLocal(),
         endAt = DateTime.parse(j['endAt'] as String).toLocal(),
@@ -228,7 +231,7 @@ class Permit {
         _can = {for (final e in ((j['can'] as Map?) ?? const {}).entries) if (e.value == true) e.key as String};
 
   final String id, reference, type, title, description, siteId, place, company, isolations;
-  final String? siteName, requester, holder;
+  final String? siteName, zoneName, requester, holder;
   final DateTime startAt, endAt;
   final List<String> workers;
   final PermitStatus status;

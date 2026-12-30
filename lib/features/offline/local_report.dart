@@ -6,7 +6,7 @@ import '../sites/site.dart';
 /// Des règles simples et vérifiables, pas un modèle de langage : il pèserait plus d'un gigaoctet.
 /// Tout reste modifiable ; ce qui n'est pas dans la note est demandé à l'inspecteur.
 class LocalReport {
-  static AiDraft build({required String note, required Set<String> seen, required String photos, List<Site> sites = const []}) {
+  static AiDraft build({required String note, required Set<String> seen, required String photos, List<Site> sites = const [], Site? chosen}) {
     final text = note.trim();
     final (type, severity) = classify(text, seen);
     final where = place(text);
@@ -21,6 +21,7 @@ class LocalReport {
       place: where.isEmpty ? null : where,
       suggestedSiteId: site?.id,
       suggestedSiteName: site?.name,
+      suggestedZoneId: zoneIn(text, (site ?? chosen)?.zones ?? const [])?.id,
       missingFields: [if (type == IncidentType.other) 'type', if (where.isEmpty) 'place'],
     );
   }
@@ -148,6 +149,14 @@ class LocalReport {
       }
     }
     return tie ? null : best;
+  }
+
+  /// Zone nommée telle quelle dans la note ; le nom le plus long gagne (« Puits EB-12 » avant « Puits »).
+  static SiteZone? zoneIn(String note, List<SiteZone> zones) {
+    String flat(String s) => ' ${fold(s).replaceAll(RegExp(r"[^a-z0-9\u0600-\u06FF]+"), ' ').trim()} ';
+    final said = flat(note);
+    final found = [for (final z in zones) if (flat(z.name).trim().length >= 3 && said.contains(flat(z.name))) z]..sort((a, b) => b.name.length - a.name.length);
+    return found.firstOrNull;
   }
 
   static const _generic = {'champ', 'de', 'du', 'd', 'des', 'la', 'le', 'l', 'les', 'terminal', 'plateforme', 'usine', 'raffinerie', 'concession', 'station', 'gaz', 'petrolier', 'petroliere', 'siege', 'etap'};

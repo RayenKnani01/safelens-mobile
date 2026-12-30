@@ -66,6 +66,31 @@ class OfflineCache {
     }
   }
 
+  /// Fichier gardé tel quel (plan d'un site). [version] change avec lui : la copie sert sans redemander, l'ancienne est effacée.
+  Future<Uint8List> bytes(String key, String version, Future<Uint8List> Function() load) async {
+    final d = _dir;
+    if (d == null) return load();
+    final name = '$key.${version.replaceAll(RegExp('[^A-Za-z0-9]'), '')}.bin', f = File('${d.path}${Platform.pathSeparator}$name');
+    try {
+      if (await f.exists()) return await f.readAsBytes();
+    } catch (_) {}
+    final data = await load();
+    try {
+      final tmp = File('${f.path}.tmp');
+      await tmp.writeAsBytes(data, flush: true);
+      await tmp.rename(f.path);
+      await for (final old in d.list()) {
+        final n = old.uri.pathSegments.last;
+        if (n.startsWith('$key.') && n.endsWith('.bin') && n != name) await old.delete();
+      }
+    } catch (e) {
+      debugPrint('Copie hors ligne de $key : $e');
+    }
+    return data;
+  }
+
+  bool get isOpen => _dir != null;
+
   /// Date de la dernière copie, pour dire de quand datent les données.
   Future<DateTime?> savedAt(String key) async {
     final f = _file(key);
