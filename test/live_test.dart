@@ -14,6 +14,7 @@ import 'package:safelens_mobile/features/offline/voice_packs.dart';
 import 'package:safelens_mobile/features/permits/permit.dart';
 import 'package:safelens_mobile/features/ppe/ppe.dart';
 import 'package:safelens_mobile/features/sites/site.dart';
+import 'package:safelens_mobile/features/sites/site_board.dart';
 import 'package:safelens_mobile/features/weather/weather.dart';
 
 /// Lit les vraies réponses du serveur avec le code de l'application. Les autres tests inventent ces réponses :
@@ -77,7 +78,12 @@ void main() {
 
       read('compte', await get('/auth/me'), User.fromJson);
       read('appareil', await get('/auth/me/sessions'), SessionInfo.fromJson);
-      read('site', await get('/sites'), Site.fromJson);
+      final sites = await get('/sites');
+      read('site', sites, Site.fromJson);
+      for (final id in ids(sites)) {
+        read('page du site', await get('/sites/$id/overview'), SiteBoard.fromJson);
+        read('plan du site', await get('/sites/$id'), (j) => j['plan'] == null ? null : SitePlan.parse(j)!.zones.length);
+      }
       read('personne', await get('/users/assignees'), Assignee.fromJson);
 
       final incidents = await get('/incidents?limit=100');
