@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
+
 import '../../core/adaptive.dart';
+import '../../core/avatar.dart';
+import '../../core/crop_screen.dart';
 import '../../core/icons.dart';
 
 import '../../core/device.dart';
@@ -22,9 +26,10 @@ String _when(DateTime d) {
 
 /// Mon compte : nom, adresse, mot de passe, double vérification et appareils connectés.
 class AccountScreen extends StatefulWidget {
-  const AccountScreen({super.key, required this.auth});
+  const AccountScreen({super.key, required this.auth, this.picker});
 
   final AuthController auth;
+  final ImagePicker? picker;
 
   @override
   State<AccountScreen> createState() => _AccountScreenState();
@@ -61,7 +66,7 @@ class _AccountScreenState extends State<AccountScreen> {
         _error = null;
       });
     } catch (e) {
-      if (mounted) setState(() => _error = e.toString());
+      if (mounted) setState(() => _error = errorText(e));
     }
   }
 
@@ -78,7 +83,7 @@ class _AccountScreenState extends State<AccountScreen> {
       await action();
       await _load();
     } catch (e) {
-      if (mounted) _notice(context, e.toString());
+      if (mounted) _notice(context, errorText(e));
     }
   }
 
@@ -95,10 +100,12 @@ class _AccountScreenState extends State<AccountScreen> {
             final u = auth.user;
             final others = _sessions?.where((s) => !s.current).length ?? 0;
             return CustomScrollView(slivers: [
-              PhotoAppBar(title: tr('Mon compte'), subtitle: tr('Nom, mot de passe, appareils connectés'), photo: Photos.dunes),
+              PhotoAppBar(title: tr('Mon compte'), subtitle: tr('Photo, nom, mot de passe, appareils'), photo: Photos.dunes),
               SliverPadding(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
                 sliver: SliverList.list(children: [
+                  _PhotoCard(auth: auth, picker: widget.picker),
+                  const SizedBox(height: 10),
                   _Row(Icons.person_outline_rounded, SafeLensColors.petrol, tr('Nom complet'), u?.fullName ?? '', () => _open(NameScreen(auth: auth))),
                   _Row(Icons.mail_outline_rounded, SafeLensColors.sky, tr('Adresse e-mail'), u?.email ?? '', () => _open(EmailScreen(auth: auth))),
                   _Row(Icons.lock_outline_rounded, SafeLensColors.orange, tr('Mot de passe'), '••••••••', () => _open(PasswordScreen(auth: auth))),
@@ -138,6 +145,106 @@ class _AccountScreenState extends State<AccountScreen> {
               ),
             ]);
           },
+        ),
+      ),
+    );
+  }
+}
+
+enum _PhotoChoice { camera, gallery, remove }
+
+/// Photo de profil : ajouter, changer, supprimer.
+class _PhotoCard extends StatefulWidget {
+  const _PhotoCard({required this.auth, this.picker});
+
+  final AuthController auth;
+  final ImagePicker? picker;
+
+  @override
+  State<_PhotoCard> createState() => _PhotoCardState();
+}
+
+class _PhotoCardState extends State<_PhotoCard> {
+  late final _picker = widget.picker ?? ImagePicker();
+  bool _removing = false;
+
+  Future<void> _choose(BuildContext from) async {
+    final choice = await chooseAction<_PhotoChoice>(context, from: from, [
+      (value: _PhotoChoice.camera, label: tr('Prendre une photo'), icon: Icons.photo_camera_outlined),
+      (value: _PhotoChoice.gallery, label: tr('Choisir dans la galerie'), icon: Icons.photo_library_outlined),
+      if (widget.auth.user?.photo != null) (value: _PhotoChoice.remove, label: tr('Supprimer la photo'), icon: Icons.delete_outline_rounded),
+    ]);
+    if (choice == null || !mounted) return;
+    await (choice == _PhotoChoice.remove ? _remove() : _pick(choice == _PhotoChoice.camera ? ImageSource.camera : ImageSource.gallery));
+  }
+
+  Future<void> _pick(ImageSource source) async {
+    final Uint8List data;
+    try {
+      final x = await _picker.pickImage(source: source, maxWidth: 2000, maxHeight: 2000, imageQuality: 92, preferredCameraDevice: CameraDevice.front, requestFullMetadata: false);
+      if (x == null) return;
+      data = await x.readAsBytes();
+    } on PlatformException {
+      if (mounted) _notice(context, tr('Accès refusé. Autorisez l’appareil photo ou les photos dans les réglages du téléphone.'));
+      return;
+    }
+    if (!mounted) return;
+    final saved = await Navigator.push(context, appRoute<bool>((_) => CropScreen(data: data, onSave: widget.auth.setPhoto), modal: true));
+    if (saved == true && mounted) _notice(context, tr('Photo enregistrée'));
+  }
+
+  Future<void> _remove() async {
+    setState(() => _removing = true);
+    try {
+      await widget.auth.removePhoto();
+      if (mounted) _notice(context, tr('Photo supprimée'));
+    } catch (e) {
+      if (mounted) _notice(context, errorText(e));
+    } finally {
+      if (mounted) setState(() => _removing = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final u = widget.auth.user;
+    final label = tr(u?.photo == null ? 'Ajouter une photo' : 'Changer la photo');
+    return AppCard(
+      child: Builder(
+        builder: (from) => Semantics(
+          button: true,
+          label: label,
+          excludeSemantics: true,
+          onTap: _removing ? null : () => _choose(from),
+          child: Pressable(
+            key: const Key('profile-photo'),
+            scale: 0.98,
+            onTap: _removing ? null : () => _choose(from),
+            child: Row(children: [
+              Stack(clipBehavior: Clip.none, children: [
+                Opacity(opacity: _removing ? 0.5 : 1, child: Avatar(name: u?.fullName ?? '?', photo: widget.auth.photo, size: 84)),
+                PositionedDirectional(
+                  end: -4,
+                  bottom: -4,
+                  child: Container(
+                    width: 34,
+                    height: 34,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(color: SafeLensColors.action, shape: BoxShape.circle, border: Border.all(color: SafeLensColors.card, width: 3)),
+                    child: _removing ? const Spinner(size: 14, color: Colors.white) : const AppIcon(Icons.photo_camera_rounded, color: Colors.white, size: 15),
+                  ),
+                ),
+              ]),
+              const SizedBox(width: 18),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(label, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: SafeLensColors.accent)),
+                  const SizedBox(height: 3),
+                  Text(tr('Visible par les personnes connectées à DerrickSafe.'), style: TextStyle(color: SafeLensColors.muted, fontSize: 13.5, height: 1.35)),
+                ]),
+              ),
+            ]),
+          ),
         ),
       ),
     );

@@ -7,6 +7,7 @@ import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:flutter/services.dart';
 import '../../core/animate.dart';
 import '../../core/adaptive.dart';
+import '../../core/avatar.dart';
 import '../../core/device.dart';
 import '../../core/glass.dart';
 import '../../core/icons.dart';
@@ -664,7 +665,7 @@ class _DashboardState extends State<_Dashboard> {
           trailing: Row(mainAxisSize: MainAxisSize.min, children: [
             SosPill(onTap: widget.onSos),
             const SizedBox(width: 8),
-            Semantics(button: true, label: tr('Profil'), excludeSemantics: true, onTap: widget.onProfile, child: Pressable(onTap: widget.onProfile, scale: 0.92, child: _Avatar(name: user?.fullName ?? '?', size: 44))),
+            Semantics(button: true, label: tr('Profil'), excludeSemantics: true, onTap: widget.onProfile, child: Pressable(onTap: widget.onProfile, scale: 0.92, child: Avatar(name: user?.fullName ?? '?', photo: widget.auth.photo, size: 44))),
           ]),
         ),
         const SliverToBoxAdapter(child: SizedBox(height: 14)),
@@ -848,7 +849,7 @@ class _DashboardState extends State<_Dashboard> {
                     padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Row(children: [
-                        _Avatar(name: user?.fullName ?? '?'),
+                        Avatar(name: user?.fullName ?? '?', photo: widget.auth.photo),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -1098,33 +1099,6 @@ class _Figure extends StatelessWidget {
           Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: SafeLensColors.muted, fontSize: 13)),
         ]),
       );
-}
-
-class _Avatar extends StatelessWidget {
-  const _Avatar({required this.name, this.size = 48});
-
-  final String name;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
-    final initials = name.trim().split(RegExp(r'\s+')).take(2).map((w) => w.isEmpty ? '' : w[0].toUpperCase()).join();
-    return Container(
-      width: size,
-      height: size,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: isIos ? null : Colors.white,
-        gradient: isIos ? SafeLensGradients.hero : null,
-        shape: BoxShape.circle,
-        border: isIos ? null : Border.all(color: Colors.white.withValues(alpha: 0.6), width: 3),
-      ),
-      child: isIos ? Text(initials, style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: size * 0.38)) : ShaderMask(
-        shaderCallback: (r) => SafeLensGradients.hero.createShader(r),
-        child: Text(initials, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 17)),
-      ),
-    );
-  }
 }
 
 /// Rapports enregistrés hors ligne, en attente d'envoi.
@@ -1411,13 +1385,13 @@ class _Profile extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.all(14),
                 child: Row(children: [
-                  _Avatar(name: u?.fullName ?? '?', size: 58),
+                  Avatar(name: u?.fullName ?? '?', photo: auth.photo, size: 58),
                   const SizedBox(width: 14),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(u?.fullName ?? '', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
                       const SizedBox(height: 2),
-                      Text(tr('Nom, mot de passe, appareils connectés'), style: TextStyle(color: SafeLensColors.muted, fontSize: 13.5)),
+                      Text(tr('Photo, nom, mot de passe, appareils'), style: TextStyle(color: SafeLensColors.muted, fontSize: 13.5)),
                     ]),
                   ),
                   AppIcon(Icons.chevron_right_rounded, color: SafeLensColors.hint, size: 17),
@@ -1447,7 +1421,7 @@ class _Profile extends StatelessWidget {
           child: SafeArea(
             child: Center(
               child: Column(mainAxisSize: MainAxisSize.min, children: [
-                _Avatar(name: u?.fullName ?? '?').animate().scale(curve: Curves.easeOutCubic, duration: 350.ms),
+                Avatar(name: u?.fullName ?? '?', photo: auth.photo).animate().scale(curve: Curves.easeOutCubic, duration: 350.ms),
                 const SizedBox(height: 12),
                 Text(u?.fullName ?? '', style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w700)),
                 Text(u?.email ?? '', style: TextStyle(color: Colors.white.withValues(alpha: 0.85))),
@@ -1477,7 +1451,7 @@ class _Profile extends StatelessWidget {
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(tr('Mon compte'), style: const TextStyle(fontWeight: FontWeight.w700)),
-                  Text(tr('Nom, mot de passe, appareils connectés'), style: TextStyle(color: SafeLensColors.muted, fontSize: 13)),
+                  Text(tr('Photo, nom, mot de passe, appareils'), style: TextStyle(color: SafeLensColors.muted, fontSize: 13)),
                 ]),
               ),
               AppIcon(Icons.chevron_right_rounded, color: SafeLensColors.muted),

@@ -13,6 +13,7 @@ import 'package:safelens_mobile/core/motion.dart';
 import 'package:safelens_mobile/core/server_address.dart';
 import 'package:safelens_mobile/core/success.dart';
 import 'package:safelens_mobile/core/adaptive.dart';
+import 'package:safelens_mobile/core/crop_screen.dart';
 import 'package:safelens_mobile/core/theme.dart';
 import 'package:safelens_mobile/core/token_storage.dart';
 import 'package:safelens_mobile/core/ui.dart';
@@ -504,6 +505,33 @@ void main() {
     });
     await t.pumpWidget(const SizedBox());
     await shoot(t, '55-preuve', ActionDetailScreen(key: UniqueKey(), repository: ActionsRepository(_at(ReviewApi())), action: CorrectiveAction.fromJson(doneAction())));
+    // Photo de profil : portrait dessiné.
+    final portrait = File('test/files/portrait.jpg').readAsBytesSync(), face = File('test/files/portrait-carre.jpg').readAsBytesSync();
+    AuthController withPhoto() => _auth()
+      ..user = User.fromJson({'id': 'u', 'fullName': 'Sami Ben Ali', 'email': 'inspecteur@safelens.tn', 'role': 'inspector', 'siteId': null, 'photo': '/users/u/photo?v=1'})
+      ..photo = face;
+    Future<void> decoded() async {
+      await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 400)));
+      await tick();
+    }
+
+    await shoot(t, '70-compte-photo', AccountScreen(key: UniqueKey(), auth: withPhoto()), before: decoded);
+    await shoot(t, '71-cadrage', CropScreen(key: UniqueKey(), data: portrait, onSave: (_) async {}), before: () async {
+      await decoded();
+      final f = t.getRect(find.byKey(const Key('crop')));
+      final g = await t.startGesture(f.center - const Offset(40, 0)), h = await t.startGesture(f.center + const Offset(40, 0));
+      await g.moveBy(const Offset(-14, 0));
+      await h.moveBy(const Offset(14, 0));
+      await g.up();
+      await h.up();
+      await tick();
+    });
+    await shoot(t, '72-accueil-photo', HomeScreen(key: UniqueKey(), auth: withPhoto(), repository: _Reports(false), syncEvery: const Duration(days: 1)), before: decoded);
+    await shoot(t, '73-profil-photo', HomeScreen(key: UniqueKey(), auth: withPhoto(), repository: _Reports(false), syncEvery: const Duration(days: 1)), before: () async {
+      await t.tap(find.text('Profil'));
+      await tick();
+      await decoded();
+    });
     if (iphone) {
       Widget home() => HomeScreen(key: UniqueKey(), auth: _auth(), repository: _Reports(false), syncEvery: const Duration(days: 1));
       await shoot(t, '60-barre-repliee', home(), before: () async {
@@ -533,11 +561,13 @@ void main() {
     }
     AppSettings.instance.setLang(AppLang.ar).ignore();
     if (iphone) await shoot(t, '66-accueil-ar', Directionality(textDirection: TextDirection.rtl, child: HomeScreen(key: UniqueKey(), auth: _auth(), repository: _Reports(false), syncEvery: const Duration(days: 1))));
+    await shoot(t, '74-compte-photo-ar', Directionality(textDirection: TextDirection.rtl, child: AccountScreen(key: UniqueKey(), auth: withPhoto())), before: decoded);
     await shoot(t, '49-meteo-ar', Directionality(textDirection: TextDirection.rtl, child: weather(sky)));
     await shoot(t, '27-permis-ar', Directionality(textDirection: TextDirection.rtl, child: permitScreen(stopped)));
     await shoot(t, '20-demande-ar', Directionality(textDirection: TextDirection.rtl, child: RegisterScreen(key: UniqueKey(), account: signedIn().account)));
     AppSettings.instance.reset();
     await t.pumpWidget(const SizedBox());
+    await tick();
     debugDisableShadows = true;
     SafeLensColors.dark = false;
     debugDefaultTargetPlatformOverride = null;

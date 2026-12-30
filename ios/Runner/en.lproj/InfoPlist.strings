@@ -1,5 +1,5 @@
-"NSCameraUsageDescription" = "DerrickSafe takes photos of the dangers and jobs you report.";
+"NSCameraUsageDescription" = "DerrickSafe takes photos of the dangers and jobs you report, or your profile photo.";
 "NSLocalNetworkUsageDescription" = "DerrickSafe connects to the DerrickSafe server of your site.";
 "NSLocationWhenInUseUsageDescription" = "DerrickSafe records where the reported danger is, suggests the nearest site and, if you send an SOS, shows your position to the people responding on site.";
 "NSMicrophoneUsageDescription" = "DerrickSafe records your voice note to write the report.";
-"NSPhotoLibraryUsageDescription" = "DerrickSafe adds the photos you choose to your reports.";
+"NSPhotoLibraryUsageDescription" = "DerrickSafe adds the photos you choose to your reports or your profile.";

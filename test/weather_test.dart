@@ -172,6 +172,9 @@ void main() {
     expect(find.text('Pas de levage ni de travail en hauteur.'), findsWidgets);
     expect(t.getTopLeft(find.byKey(const Key('episode-sand'))).dy, lessThan(t.getTopLeft(find.byKey(const Key('episode-wind'))).dy));
     expect(find.text('Heure par heure'), findsOneWidget);
+    // Aucune case vide : les heures calmes (5 h à 10 h, puis 18 h) portent une coche.
+    final row = find.ancestor(of: find.text('km/h').first, matching: find.byType(SingleChildScrollView)).first;
+    expect(find.descendant(of: row, matching: find.byIcon(Icons.check_rounded)), findsNWidgets(7));
     // Un autre site.
     await t.tap(find.byKey(const Key('tab-s2')));
     await wait(t);

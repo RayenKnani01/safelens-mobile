@@ -1,5 +1,5 @@
-"NSCameraUsageDescription" = "يلتقط DerrickSafe صور المخاطر والأشغال التي تبلّغ عنها.";
+"NSCameraUsageDescription" = "يلتقط DerrickSafe صور المخاطر والأشغال التي تبلّغ عنها، أو صورة ملفك الشخصي.";
 "NSLocalNetworkUsageDescription" = "يتصل DerrickSafe بخادم DerrickSafe الخاص بموقعك.";
 "NSLocationWhenInUseUsageDescription" = "يسجّل DerrickSafe مكان الخطر المبلَّغ عنه، ويقترح أقرب موقع، وعند إرسال نداء استغاثة يُظهر موقعك لفريق الإنقاذ في الموقع.";
 "NSMicrophoneUsageDescription" = "يسجّل DerrickSafe ملاحظتك الصوتية لكتابة التقرير.";
-"NSPhotoLibraryUsageDescription" = "يضيف DerrickSafe الصور التي تختارها إلى بلاغاتك.";
+"NSPhotoLibraryUsageDescription" = "يضيف DerrickSafe الصور التي تختارها إلى بلاغاتك أو ملفك الشخصي.";
