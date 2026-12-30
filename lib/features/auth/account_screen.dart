@@ -183,7 +183,7 @@ class _FormPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text(title)),
+        appBar: TopBar(title: title),
         body: Form(
           key: formKey,
           child: ListView(padding: const EdgeInsets.all(16), children: [
@@ -437,7 +437,7 @@ class _TotpScreenState extends State<TotpScreen> with FormRunner {
                       style: const TextStyle(height: 1.6)),
                   const SizedBox(height: 16),
                   OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+                    style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(isIos ? 28 : 16))),
                     icon: const AppIcon(Icons.open_in_new_rounded),
                     label: Text(tr('Ajouter à mon application')),
                     onPressed: () async {

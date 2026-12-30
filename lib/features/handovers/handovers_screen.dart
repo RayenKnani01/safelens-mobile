@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_animate/flutter_animate.dart';
+import '../../core/animate.dart';
 import '../../core/adaptive.dart';
 import '../../core/icons.dart';
 
@@ -8,6 +8,7 @@ import '../../core/offline_cache.dart';
 import '../../core/i18n.dart';
 import '../../core/motion.dart';
 import '../../core/success.dart';
+import '../../core/sheets.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
 import '../incidents/widgets/voice_recorder.dart';
@@ -99,15 +100,14 @@ class _HandoversScreenState extends State<HandoversScreen> {
         });
       }
     } catch (e) {
-      if (mounted) setState(() => _error = '$e');
+      if (mounted) setState(() => _error = errorText(e));
     }
   }
 
   Future<void> _record() async {
-    final sent = await showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
-      builder: (_) => _RecordSheet(repository: widget.repository),
+    final sent = await showAppSheet<bool>(
+      context,
+      (_) => _RecordSheet(repository: widget.repository),
     );
     if (sent == true) {
       if (mounted) {
@@ -123,7 +123,7 @@ class _HandoversScreenState extends State<HandoversScreen> {
       final n = await widget.repository.ack(h.id);
       setState(() => _items = [for (final x in _items!) x.id == n.id ? n : x]);
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorText(e))));
     }
   }
 
@@ -237,7 +237,7 @@ class _RecordSheetState extends State<_RecordSheet> {
     } catch (e) {
       if (mounted) {
         setState(() => _sending = false);
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorText(e))));
       }
     }
   }
@@ -245,7 +245,7 @@ class _RecordSheetState extends State<_RecordSheet> {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.fromLTRB(20, 20, 20, 20 + MediaQuery.of(context).viewInsets.bottom),
+      padding: EdgeInsets.fromLTRB(20, isIos ? 6 : 20, 20, 20),
       child: SafeArea(
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text(tr('Ma passation de poste'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),

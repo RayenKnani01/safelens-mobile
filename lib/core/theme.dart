@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'i18n.dart';
 import 'motion.dart';
 
 /// iPhone : police, barres, listes et icônes d'Apple. Android garde le dessin DerrickSafe.
@@ -28,6 +29,13 @@ class SafeLensColors {
 
   /// Fond d'un bouton principal de l'iPhone : texte blanc lisible dans les deux modes.
   static const action = Color(0xFFCB4209);
+
+  /// Onglet choisi, sur la pastille de la barre de verre.
+  static Color get onLens => dark ? const Color(0xFFFFA678) : const Color(0xFFAD3604);
+  static Color get lens => dark ? const Color(0x2EFFFFFF) : const Color(0x14000000);
+
+  /// Action irréversible, en texte sur le verre : lisible dans les deux modes.
+  static Color get stop => dark ? const Color(0xFFFF9AA0) : const Color(0xFFA3122A);
 
   static Color _pick(Color light, Color darkAndroid, Color lightIos, Color darkIos) =>
       isIos ? (dark ? darkIos : lightIos) : (dark ? darkAndroid : light);
@@ -132,11 +140,14 @@ class SafeLensGradients {
   );
 }
 
-/// Arrondis : plus serrés sur iPhone, comme les listes d'iOS.
+/// Arrondis. iPhone : ceux d'iOS 26, listes très rondes et boutons en gélule, dans l'arrondi de l'écran.
 class SafeLensRadius {
-  static double get card => isIos ? 14 : 22;
-  static double get field => isIos ? 11 : 16;
-  static double get button => isIos ? 14 : 18;
+  static double get card => isIos ? 26 : 22;
+  static double get field => 16;
+  static double get button => isIos ? 28 : 18;
+
+  /// Feuille à 8 points du bord : son arrondi suit celui de l'écran.
+  static const sheet = 40.0;
 }
 
 /// Ombres. Aucune sur iPhone (les cartes se détachent par la couleur) ni en mode sombre, où elles ne se voient pas.
@@ -185,6 +196,26 @@ class SafeLensTheme {
   /// Android : Plus Jakarta Sans. iPhone : la police du système (San Francisco).
   static String? get font => isIos ? 'CupertinoSystemText' : 'PlusJakartaSans';
 
+  /// Grands titres de l'iPhone : le dessin de San Francisco fait pour les grandes tailles.
+  static String? get display => isIos ? 'CupertinoSystemDisplay' : font;
+
+  /// Espace entre les lettres selon la taille, comme les textes d'Apple. Zéro en arabe : il casserait les lettres liées.
+  static double tracking(double size) {
+    if (!isIos || AppSettings.instance.lang == AppLang.ar) return 0;
+    return switch (size) { >= 28 => 0.38, >= 22 => -0.2, >= 16.5 => -0.41, >= 15.5 => -0.31, >= 14.5 => -0.23, >= 13.5 => -0.15, >= 12.5 => -0.08, _ => 0 };
+  }
+
+  static TextTheme _tracked(TextTheme t) {
+    TextStyle? fit(TextStyle? s) => s?.copyWith(letterSpacing: tracking(s.fontSize ?? 14));
+    return t.copyWith(
+      displayLarge: fit(t.displayLarge), displayMedium: fit(t.displayMedium), displaySmall: fit(t.displaySmall), //
+      headlineLarge: fit(t.headlineLarge), headlineMedium: fit(t.headlineMedium), headlineSmall: fit(t.headlineSmall),
+      titleLarge: fit(t.titleLarge), titleMedium: fit(t.titleMedium), titleSmall: fit(t.titleSmall),
+      bodyLarge: fit(t.bodyLarge), bodyMedium: fit(t.bodyMedium), bodySmall: fit(t.bodySmall),
+      labelLarge: fit(t.labelLarge), labelMedium: fit(t.labelMedium), labelSmall: fit(t.labelSmall),
+    );
+  }
+
   static ThemeData get light => forField(gloves: false);
 
   /// Icônes de la barre d'état : sombres sur fond clair, claires sur fond sombre.
@@ -219,7 +250,8 @@ class SafeLensTheme {
       splashFactory: ios ? NoSplash.splashFactory : null,
     );
     final buttonColor = ios ? SafeLensColors.action : gloves ? SafeLensColors.readable(SafeLensColors.orange, on: Colors.white) : SafeLensColors.orange;
-    final text = base.textTheme.apply(bodyColor: ink, displayColor: ink);
+    final colored = base.textTheme.apply(bodyColor: ink, displayColor: ink);
+    final text = ios ? _tracked(colored) : colored;
     final fill = ios ? SafeLensColors.field : card;
     // iPhone : champ gris sans contour ; ailleurs, contour fin.
     InputBorder border(Color c, [double w = 1.5]) => fieldBorder(c, w);
@@ -246,7 +278,7 @@ class SafeLensTheme {
         style: FilledButton.styleFrom(
           backgroundColor: buttonColor,
           foregroundColor: Colors.white,
-          minimumSize: Size.fromHeight(gloves ? 64 : ios ? 50 : 56),
+          minimumSize: Size.fromHeight(gloves ? 64 : ios ? 52 : 56),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(SafeLensRadius.button)),
           textStyle: TextStyle(fontFamily: font, fontSize: ios ? 17 : 16, fontWeight: ios ? FontWeight.w600 : FontWeight.w700),
         ),
@@ -261,7 +293,10 @@ class SafeLensTheme {
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: ios ? SafeLensColors.accent : null,
-          side: BorderSide(color: line),
+          backgroundColor: ios ? SafeLensColors.field : null,
+          minimumSize: ios ? Size(64, gloves ? 60 : 48) : null,
+          side: ios ? BorderSide.none : BorderSide(color: line),
+          textStyle: ios ? TextStyle(fontFamily: font, fontSize: 16.5, fontWeight: FontWeight.w600) : null,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(SafeLensRadius.button)),
         ),
       ),
@@ -313,15 +348,12 @@ class SafeLensTheme {
         behavior: SnackBarBehavior.floating,
         backgroundColor: dark ? const Color(0xFF3A3A3F) : (ios ? const Color(0xF2222226) : SafeLensColors.night),
         contentTextStyle: TextStyle(fontFamily: font, color: Colors.white, fontWeight: FontWeight.w500),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(ios ? 24 : 16)),
       ),
       bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: SafeLensColors.sheet,
         surfaceTintColor: Colors.transparent,
-        showDragHandle: ios,
-        dragHandleColor: SafeLensColors.hint,
-        dragHandleSize: const Size(36, 5),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(ios ? 20 : 28))),
+        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
       ),
       dialogTheme: DialogThemeData(backgroundColor: card, surfaceTintColor: Colors.transparent),
       popupMenuTheme: PopupMenuThemeData(

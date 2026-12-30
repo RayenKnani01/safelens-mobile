@@ -1,9 +1,9 @@
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_animate/flutter_animate.dart';
+import '../../core/animate.dart';
 import '../../core/i18n.dart';
 
 import '../../core/motion.dart';
+import '../../core/glass.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
 import 'app_notification.dart';
@@ -41,7 +41,7 @@ class NotificationsScreenState extends State<NotificationsScreen> {
         });
       }
     } catch (e) {
-      if (mounted) setState(() => _error = '$e');
+      if (mounted) setState(() => _error = errorText(e));
     }
   }
 
@@ -76,7 +76,7 @@ class NotificationsScreenState extends State<NotificationsScreen> {
           LargeTitle(
             title: tr('Notifications'),
             subtitle: summary,
-            trailing: unread > 0 ? CupertinoButton(padding: EdgeInsets.zero, onPressed: _readAll, child: Text(tr('Tout lire'))) : null,
+            trailing: unread > 0 ? GlassPill(label: tr('Tout lire'), onTap: _readAll) : null,
           )
         else
         SliverToBoxAdapter(

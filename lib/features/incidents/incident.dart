@@ -294,6 +294,16 @@ class Incident {
     this.commentFor = const {},
   });
 
+  /// Une information en plus : illisible, elle ne doit pas empêcher d'ouvrir ou d'envoyer un rapport.
+  static HourWeather? _weather(Object? j) {
+    if (j is! Map<String, dynamic>) return null;
+    try {
+      return HourWeather.fromJson(j);
+    } catch (_) {
+      return null;
+    }
+  }
+
   factory Incident.fromJson(Map<String, dynamic> j) {
     final loc = j['location'] as Map<String, dynamic>?;
     return Incident(
@@ -322,7 +332,7 @@ class Incident {
       reporterId: (j['reporter'] as Map<String, dynamic>?)?['id'] as String?,
       reporterName: (j['reporter'] as Map<String, dynamic>?)?['fullName'] as String?,
       canEdit: (j['canEdit'] as bool?) ?? false,
-      weather: j['weather'] is Map<String, dynamic> ? HourWeather.fromJson(j['weather'] as Map<String, dynamic>) : null,
+      weather: _weather(j['weather']),
       aiDraft: AiDraft.fromJson(j['aiDraft'] as Map<String, dynamic>?),
     );
   }

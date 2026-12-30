@@ -12,6 +12,7 @@ import 'package:safelens_mobile/core/i18n.dart';
 import 'package:safelens_mobile/core/motion.dart';
 import 'package:safelens_mobile/core/server_address.dart';
 import 'package:safelens_mobile/core/success.dart';
+import 'package:safelens_mobile/core/adaptive.dart';
 import 'package:safelens_mobile/core/theme.dart';
 import 'package:safelens_mobile/core/token_storage.dart';
 import 'package:safelens_mobile/core/ui.dart';
@@ -186,6 +187,41 @@ class _Notifications extends NotificationsRepository {
       );
 }
 
+/// Page ouverte depuis une autre : bouton de retour compris.
+class _Pushed extends StatefulWidget {
+  const _Pushed(this.page);
+  final Widget page;
+
+  @override
+  State<_Pushed> createState() => _PushedState();
+}
+
+class _PushedState extends State<_Pushed> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => Navigator.push(context, appRoute<void>((_) => widget.page)));
+  }
+
+  @override
+  Widget build(BuildContext context) => const Scaffold();
+}
+
+class _Wheel extends StatelessWidget {
+  const _Wheel();
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: const TopBar(title: 'Nouveau signalement'),
+        body: Padding(
+          padding: const EdgeInsets.all(16),
+          child: AppCard(
+            child: AppSelect<int>(label: 'Type', value: 1, onChanged: (_) {}, options: const [(value: 0, label: 'Chute', icon: null), (value: 1, label: 'Fuite', icon: null), (value: 2, label: 'Incendie', icon: null), (value: 3, label: 'Électricité', icon: null)]),
+          ),
+        ),
+      );
+}
+
 class _Picker extends ImagePicker {
   _Picker(this.path);
   final String? path;
@@ -246,10 +282,11 @@ void main() {
     AppSettings.instance.reset();
     SafeLensColors.dark = _mode.endsWith('dark');
     if (_mode.startsWith('ios')) debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    final iphone = _mode.startsWith('ios'); // iPhone 15 : 393 × 852 points
     t.view
-      ..physicalSize = const Size(412 * 2.0, 892 * 2.0)
+      ..physicalSize = iphone ? const Size(393 * 2.0, 852 * 2.0) : const Size(412 * 2.0, 892 * 2.0)
       ..devicePixelRatio = 2
-      ..padding = const FakeViewPadding(top: 48 * 2.0, bottom: 20 * 2.0);
+      ..padding = iphone ? const FakeViewPadding(top: 59 * 2.0, bottom: 34 * 2.0) : const FakeViewPadding(top: 48 * 2.0, bottom: 20 * 2.0);
     addTearDown(t.view.reset);
     await t.runAsync(_fonts);
     // Le micro n'existe pas dans les tests.
@@ -391,6 +428,8 @@ void main() {
     });
     await shoot(t, '23-permis-signer', permitScreen(permitJson(status: 'requested', can: ['approve', 'reject'], conflicts: [hotWork])));
     await shoot(t, '24-permis-gaz', permitScreen(permitJson(status: 'active', can: ['suspend', 'handBack', 'gasTest'], gasReady: true, checked: 'ok', gasTests: [gasJson()])), before: () async {
+      await t.drag(find.byType(Scrollable).first, const Offset(0, -160)); // sous le bouton du bas sur un petit écran
+      await tick();
       await t.tap(find.text('Nouvelle mesure'));
       await tick();
       await t.enterText(find.byKey(const Key('gas-o2')), '20,9');
@@ -465,7 +504,35 @@ void main() {
     });
     await t.pumpWidget(const SizedBox());
     await shoot(t, '55-preuve', ActionDetailScreen(key: UniqueKey(), repository: ActionsRepository(_at(ReviewApi())), action: CorrectiveAction.fromJson(doneAction())));
+    if (iphone) {
+      Widget home() => HomeScreen(key: UniqueKey(), auth: _auth(), repository: _Reports(false), syncEvery: const Duration(days: 1));
+      await shoot(t, '60-barre-repliee', home(), before: () async {
+        await t.drag(find.byType(Scrollable).first, const Offset(0, -330));
+        await tick();
+      });
+      await shoot(t, '61-page', _Pushed(PermitsScreen(repository: PermitsRepository(permits(permitJson())))));
+      await shoot(t, '62-page-defilee', _Pushed(permitScreen(stopped)), before: () async {
+        await t.drag(find.byType(Scrollable).last, const Offset(0, -260));
+        await tick();
+      });
+      await shoot(t, '63-menu', NewIncidentScreen(key: UniqueKey(), repository: _Reports(false), locate: false, detector: () async => null, picker: _Picker(null)), before: () async {
+        await t.tap(find.byKey(const Key('add-photo')));
+        await tick();
+      });
+      await t.pumpWidget(const SizedBox());
+      await shoot(t, '64-question', Scaffold(appBar: const TopBar(title: 'Urgence'), body: Builder(builder: (c) => TextButton(onPressed: () => confirmDialog(c, title: 'Fausse alerte ?', text: 'L’alerte s’arrête pour tout le monde.', action: 'Arrêter', danger: true), child: const Text('go')))), before: () async {
+        await t.tap(find.text('go'));
+        await tick();
+      });
+      await t.pumpWidget(const SizedBox());
+      await shoot(t, '65-roue', const _Wheel(), before: () async {
+        await t.tap(find.text('Fuite'));
+        await tick();
+      });
+      await t.pumpWidget(const SizedBox());
+    }
     AppSettings.instance.setLang(AppLang.ar).ignore();
+    if (iphone) await shoot(t, '66-accueil-ar', Directionality(textDirection: TextDirection.rtl, child: HomeScreen(key: UniqueKey(), auth: _auth(), repository: _Reports(false), syncEvery: const Duration(days: 1))));
     await shoot(t, '49-meteo-ar', Directionality(textDirection: TextDirection.rtl, child: weather(sky)));
     await shoot(t, '27-permis-ar', Directionality(textDirection: TextDirection.rtl, child: permitScreen(stopped)));
     await shoot(t, '20-demande-ar', Directionality(textDirection: TextDirection.rtl, child: RegisterScreen(key: UniqueKey(), account: signedIn().account)));

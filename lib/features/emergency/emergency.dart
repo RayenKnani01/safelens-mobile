@@ -351,7 +351,7 @@ class EmergencyCenter extends ChangeNotifier {
       await cancel();
     } catch (e) {
       p.needsSite = e is ApiException && e.code == 'site_needed';
-      p.refused = isNetworkError(e) || p.needsSite ? null : '$e';
+      p.refused = isNetworkError(e) || p.needsSite ? null : errorText(e);
       _changed();
     } finally {
       _sending = false;

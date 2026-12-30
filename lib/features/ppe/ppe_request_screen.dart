@@ -63,7 +63,7 @@ class _PpeRequestScreenState extends State<PpeRequestScreen> with FormRunner {
         _site = widget.replaces == null ? siteToSuggest(sites, widget.mySites) : sites.where((s) => s.id == widget.replaces!.siteId).firstOrNull;
       });
     } catch (e) {
-      if (mounted) setState(() => _loadError = '$e');
+      if (mounted) setState(() => _loadError = errorText(e));
     }
   }
 
@@ -97,7 +97,7 @@ class _PpeRequestScreenState extends State<PpeRequestScreen> with FormRunner {
     final item = _item;
     final ready = item != null && _site != null && _reason != null && (item.sizes.isEmpty || _size.isNotEmpty);
     return Scaffold(
-      appBar: AppBar(title: Text(widget.replaces == null ? tr('Demander un EPI') : tr('Remplacer un EPI'))),
+      appBar: TopBar(title: widget.replaces == null ? tr('Demander un EPI') : tr('Remplacer un EPI')),
       body: items == null
           ? (_loadError == null
               ? const SkeletonList(count: 5)
@@ -161,10 +161,10 @@ class _PpeRequestScreenState extends State<PpeRequestScreen> with FormRunner {
             ]),
       bottomNavigationBar: item == null
           ? null
-          : SafeArea(
+          : BottomActions(child: SafeArea(
               minimum: const EdgeInsets.fromLTRB(16, 8, 16, 14),
               child: GradientButton(key: const Key('send-request'), label: tr('Envoyer la demande'), icon: Icons.send_rounded, busy: busy, onPressed: ready ? _send : null),
-            ),
+            )),
     );
   }
 

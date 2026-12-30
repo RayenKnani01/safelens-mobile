@@ -2,7 +2,7 @@ import 'dart:io';
 import '../../core/i18n.dart';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_animate/flutter_animate.dart';
+import '../../core/animate.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../core/api_client.dart';
 import '../../core/icons.dart';
@@ -51,7 +51,7 @@ class ActionsScreenState extends State<ActionsScreen> {
         });
       }
     } catch (e) {
-      if (mounted) setState(() => _error = '$e');
+      if (mounted) setState(() => _error = errorText(e));
     }
   }
 
@@ -209,7 +209,7 @@ class _ActionDetailScreenState extends State<ActionDetailScreen> {
       await showSuccess(context, title: tr('Action réalisée'), subtitle: tr('Action envoyée pour vérification'));
       if (mounted) Navigator.pop(context, true);
     } catch (e) {
-      if (mounted) setState(() => _error = '$e');
+      if (mounted) setState(() => _error = errorText(e));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -224,7 +224,7 @@ class _ActionDetailScreenState extends State<ActionDetailScreen> {
       await widget.repository.verify(widget.action.id, accepted: true);
       if (mounted) Navigator.pop(context, true);
     } catch (e) {
-      if (mounted) setState(() => _error = '$e');
+      if (mounted) setState(() => _error = errorText(e));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -246,7 +246,7 @@ class _ActionDetailScreenState extends State<ActionDetailScreen> {
   Widget build(BuildContext context) {
     final a = widget.action;
     return Scaffold(
-      appBar: AppBar(title: Text(a.incidentReference)),
+      appBar: TopBar(title: a.incidentReference),
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 32), children: [
         AppCard(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -298,7 +298,7 @@ class _ActionDetailScreenState extends State<ActionDetailScreen> {
                 child: OutlinedButton(
                   key: const Key('reject-action'),
                   onPressed: _busy ? null : _reject,
-                  style: OutlinedButton.styleFrom(minimumSize: Size.fromHeight(isIos ? 50 : 56), padding: const EdgeInsets.symmetric(horizontal: 8), foregroundColor: SafeLensColors.ink, side: BorderSide(color: SafeLensColors.line, width: 1.5)),
+                  style: OutlinedButton.styleFrom(minimumSize: Size.fromHeight(isIos ? 52 : 56), padding: const EdgeInsets.symmetric(horizontal: 8), foregroundColor: SafeLensColors.ink, side: isIos ? BorderSide.none : BorderSide(color: SafeLensColors.line, width: 1.5)),
                   child: Text(tr('À refaire'), textAlign: TextAlign.center),
                 ),
               ),

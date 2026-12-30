@@ -73,7 +73,7 @@ class _SuccessCardState extends State<SuccessCard> with SingleTickerProviderStat
             animation: _c,
             builder: (_, __) {
               final t = reduced ? 1.0 : _c.value;
-              final pop = Curves.easeOutBack.transform((t / 0.18).clamp(0.0, 1.0));
+              final pop = Curves.easeOutCubic.transform((t / 0.18).clamp(0.0, 1.0));
               return Transform.scale(
                 scale: 0.8 + 0.2 * pop,
                 child: Material(
@@ -151,7 +151,7 @@ class _BurstPainter extends CustomPainter {
       }
     }
     // Disque.
-    final disc = _part(t, 0, 0.2, Curves.easeOutBack);
+    final disc = _part(t, 0, 0.2, Curves.easeOutCubic);
     canvas.drawCircle(c, r * disc, Paint()..color = SafeLensColors.readable(color, on: Colors.white));
     if (!check) return;
     // Coche tracée au stylo.

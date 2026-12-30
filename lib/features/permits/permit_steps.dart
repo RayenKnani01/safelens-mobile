@@ -219,7 +219,7 @@ class _PermitChecksScreenState extends State<PermitChecksScreen> with FormRunner
     final n = widget.items.length;
     final left = n - _answered;
     return Scaffold(
-      appBar: AppBar(title: Text(widget.title)),
+      appBar: TopBar(title: widget.title),
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 24), children: [
         Text(widget.intro, style: TextStyle(color: SafeLensColors.muted, height: 1.4)),
         const SizedBox(height: 12),
@@ -274,7 +274,7 @@ class _PermitChecksScreenState extends State<PermitChecksScreen> with FormRunner
           ),
         FormError(error),
       ]),
-      bottomNavigationBar: SafeArea(
+      bottomNavigationBar: BottomActions(child: SafeArea(
         minimum: const EdgeInsets.fromLTRB(16, 8, 16, 14),
         child: GradientButton(
           key: const Key('checks-send'),
@@ -282,7 +282,7 @@ class _PermitChecksScreenState extends State<PermitChecksScreen> with FormRunner
           busy: busy,
           onPressed: left == 0 ? _send : null,
         ),
-      ),
+      )),
     );
   }
 }

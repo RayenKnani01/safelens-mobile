@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_animate/flutter_animate.dart';
+import '../../core/animate.dart';
 import '../../core/adaptive.dart';
 import '../../core/icons.dart';
 
@@ -74,7 +74,7 @@ class _PpeScreenState extends State<PpeScreen> {
       await action();
       await _load();
     } catch (e) {
-      if (mounted) _snack('$e');
+      if (mounted) _snack(errorText(e));
     } finally {
       if (mounted) setState(() => _busy = null);
     }

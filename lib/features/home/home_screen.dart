@@ -1,14 +1,16 @@
 import 'dart:async';
 import '../../core/i18n.dart';
 
-import 'dart:ui' show ImageFilter;
-
 import 'package:flutter/material.dart';
+import 'package:flutter/physics.dart';
+import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:flutter/services.dart';
-import 'package:flutter_animate/flutter_animate.dart';
+import '../../core/animate.dart';
 import '../../core/adaptive.dart';
 import '../../core/device.dart';
+import '../../core/glass.dart';
 import '../../core/icons.dart';
+import '../../core/lens_row.dart';
 
 import '../../core/motion.dart';
 import '../../core/theme.dart';
@@ -74,6 +76,29 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   final _banners = <String, AppNotification>{}; // ce que disait chaque bannière, pour l'ouvrir sans attendre le réseau
   String? _emergencyOpen;
 
+  /// iPhone : l'utilisateur descend dans une liste, la barre d'onglets se replie.
+  bool _reading = false;
+
+  void _show(int tab) => setState(() {
+        _tab = tab;
+        _reading = false;
+      });
+
+  ScrollDirection _heading = ScrollDirection.idle;
+
+  /// Repli en descendant, retour dès qu'on remonte ou en haut de la page. Jamais avec des gants : la cible serait trop petite.
+  bool _onScroll(ScrollNotification n) {
+    if (!isIos || n.metrics.axis != Axis.vertical || AppSettings.instance.gloves) return false;
+    if (n is UserScrollNotification) _heading = n.direction;
+    final reading = switch (_heading) {
+      ScrollDirection.reverse => n.metrics.extentBefore > 40 && (_reading || n.metrics.extentAfter > 40),
+      ScrollDirection.forward => false,
+      ScrollDirection.idle => _reading && n.metrics.extentBefore > 40,
+    };
+    if (reading != _reading) setState(() => _reading = reading);
+    return false;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -122,7 +147,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     if (!mounted) return;
     Navigator.of(context).popUntil((r) => r.isFirst);
     final report = id == 'outbox'; // « Rapport envoyé » : il est dans la liste de l'accueil
-    setState(() => _tab = report ? 0 : 2);
+    _show(report ? 0 : 2);
     if (report) return;
     var n = _banners[id];
     if (n == null) {
@@ -227,7 +252,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         await Navigator.push(context, appRoute<bool>((_) => ActionDetailScreen(repository: _actions, action: a)));
         _actionsKey.currentState?.reload();
       } catch (e) {
-        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorText(e))));
       }
     } else if (n.kind.startsWith('inspection_')) {
       final repo = InspectionsRepository(widget.repository.api);
@@ -240,7 +265,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         if (!mounted) return;
         await Navigator.push(context, appRoute<bool>((_) => InspectionFormScreen(repository: repo, inspection: i)));
       } catch (e) {
-        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errorText(e))));
       }
     } else if (n.kind.startsWith('emergency_') && n.targetId != null) {
       await _openEmergency(n.targetId!);
@@ -280,7 +305,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     return Scaffold(
       extendBody: true,
       body: Builder(builder: (context) => Stack(children: [
-        Positioned.fill(child: AnimatedSwitcher(
+        Positioned.fill(child: NotificationListener<ScrollNotification>(onNotification: _onScroll, child: AnimatedSwitcher(
         duration: const Duration(milliseconds: 300),
         child: switch (_tab) {
           0 => _Dashboard(
@@ -291,8 +316,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               unread: _unread,
               onNew: _newReport,
               onWeather: _openWeather,
-              onBell: () => setState(() => _tab = 2),
-              onProfile: () => setState(() => _tab = 3),
+              onBell: () => _show(2),
+              onProfile: () => _show(3),
               onSos: _openSos,
             ),
           1 => ActionsScreen(key: _actionsKey, repository: _actions),
@@ -304,7 +329,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             ),
           _ => _Profile(key: const ValueKey('profile'), auth: widget.auth, outbox: _outbox),
         },
-      )),
+      ))),
         // Au-dessus de la barre d'onglets, sur tous les onglets.
         Positioned(
           left: 16,
@@ -331,9 +356,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           child: const AppIcon(Icons.add_rounded, color: Colors.white, size: 32),
         ),
         ),
-      ).animate().scale(delay: 300.ms, duration: 500.ms, curve: Curves.easeOutBack),
+      ).animate().scale(delay: 200.ms, duration: 350.ms, curve: Curves.easeOutCubic),
       bottomNavigationBar: isIos
-          ? _GlassTabBar(index: _tab, unread: _unread, onChanged: (i) => setState(() => _tab = i), onNew: _newReport)
+          ? _GlassTabBar(index: _tab, unread: _unread, small: _reading, onChanged: (i) => _show(i), onExpand: () => setState(() => _reading = false), onNew: _newReport)
           : _BottomBar(index: _tab, unread: _unread, onChanged: (i) => setState(() => _tab = i)),
     );
   }
@@ -367,8 +392,8 @@ class _BottomBar extends StatelessWidget {
               ),
               child: AnimatedScale(
                 scale: on ? 1.12 : 1,
-                duration: const Duration(milliseconds: 350),
-                curve: Curves.easeOutBack,
+                duration: const Duration(milliseconds: 250),
+                curve: Curves.easeOutCubic,
                 child: AppIcon(on ? active : icon, color: on ? SafeLensColors.orange : SafeLensColors.muted),
               ),
             ),
@@ -409,108 +434,160 @@ class _BottomBar extends StatelessWidget {
 }
 
 /// Barre d'onglets de l'iPhone : verre flottant, et le « + » à part, sous le pouce.
-class _GlassTabBar extends StatelessWidget {
-  const _GlassTabBar({required this.index, required this.unread, required this.onChanged, required this.onNew});
+/// [small] : on lit une liste vers le bas, la barre se replie sur l'onglet en cours et laisse la place au contenu.
+class _GlassTabBar extends StatefulWidget {
+  const _GlassTabBar({required this.index, required this.unread, required this.small, required this.onChanged, required this.onExpand, required this.onNew});
 
   final int index;
   final int unread;
+  final bool small;
   final ValueChanged<int> onChanged;
+  final VoidCallback onExpand;
   final void Function(BuildContext from) onNew;
 
   @override
+  State<_GlassTabBar> createState() => _GlassTabBarState();
+}
+
+class _GlassTabBarState extends State<_GlassTabBar> with SingleTickerProviderStateMixin {
+  static const _height = 62.0;
+
+  /// 0 : barre entière, 1 : repliée.
+  late final _fold = AnimationController.unbounded(vsync: this, value: widget.small ? 1 : 0);
+
+  @override
+  void didUpdateWidget(_GlassTabBar old) {
+    super.didUpdateWidget(old);
+    if (old.small == widget.small) return;
+    final to = widget.small ? 1.0 : 0.0;
+    if (Motion.reduced(context)) {
+      _fold.value = to;
+    } else {
+      // Repart de la forme à l'écran, avec sa vitesse : on peut changer d'avis en route.
+      _fold.animateWith(SpringSimulation(Springs.of(response: 0.36), _fold.value, to, _fold.velocity));
+    }
+  }
+
+  @override
+  void dispose() {
+    _fold.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    Widget tab(int i, IconData icon, IconData active, String label, {int badge = 0}) {
-      final on = i == index;
-      final color = on ? SafeLensColors.accent : SafeLensColors.muted;
-      return Expanded(
-        child: Semantics(
-          button: true,
-          selected: on,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () {
-              HapticFeedback.selectionClick();
-              onChanged(i);
-            },
-            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Badge(
-                isLabelVisible: badge > 0,
-                label: Text(badge > 9 ? '9+' : '$badge'),
-                backgroundColor: SafeLensColors.red,
-                child: AppIcon(on ? active : icon, color: color, size: 25),
-              ),
-              const SizedBox(height: 3),
-              Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 10.5, fontWeight: on ? FontWeight.w600 : FontWeight.w500, color: color)),
-            ]),
+    final tabs = [
+      (Icons.home_outlined, Icons.home_rounded, tr('Accueil'), 0),
+      (Icons.assignment_turned_in_outlined, Icons.assignment_turned_in_rounded, tr('Actions'), 0),
+      (Icons.notifications_none_rounded, Icons.notifications_rounded, tr('Alertes'), widget.unread),
+      (Icons.person_outline_rounded, Icons.person_rounded, tr('Profil'), 0),
+    ];
+    Widget icon(IconData i, Color color, int badge) => Badge(
+          isLabelVisible: badge > 0,
+          label: Text(badge > 9 ? '9+' : '$badge'),
+          backgroundColor: const Color(0xFFD92D45),
+          child: AppIcon(i, color: color, size: 24),
+        );
+
+    final row = LensRow(
+      count: tabs.length,
+      index: widget.index,
+      onChanged: widget.onChanged,
+      lens: DecoratedBox(
+        decoration: BoxDecoration(color: SafeLensColors.lens, borderRadius: BorderRadius.circular(999)),
+      ),
+      builder: (_, i, near) {
+        final (off, on, label, badge) = tabs[i];
+        final color = Color.lerp(SafeLensColors.ink, SafeLensColors.onLens, near)!;
+        return Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+          icon(near > 0.5 ? on : off, color, badge),
+          const SizedBox(height: 2),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 5),
+            child: FittedBox(fit: BoxFit.scaleDown, child: Text(label, maxLines: 1, style: TextStyle(fontSize: 10.5, letterSpacing: 0, fontWeight: near > 0.5 ? FontWeight.w700 : FontWeight.w600, color: color))),
+          ),
+        ]);
+      },
+    );
+    final (_, active, name, badge) = tabs[widget.index];
+
+    // Même distance des trois bords, dans l'arrondi de l'écran.
+    final edge = MediaQuery.paddingOf(context).bottom > 20 ? 21.0 : 14.0;
+    // Le fondu commence sous la barre : la bannière d'urgence, juste au-dessus, reste nette.
+    return BottomActions(rise: 0, child: Padding(
+      padding: EdgeInsets.fromLTRB(edge, 6, edge, edge),
+      child: Row(children: [
+        Expanded(
+          child: LayoutBuilder(
+            builder: (_, c) => AnimatedBuilder(
+              animation: _fold,
+              builder: (_, __) {
+                final f = _fold.value.clamp(0.0, 1.0);
+                final full = c.maxWidth;
+                return Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  heightFactor: 1,
+                  child: SizedBox(
+                    width: full + (_height - full) * f,
+                    height: _height,
+                    child: Glass(
+                      child: Stack(alignment: Alignment.center, children: [
+                        if (f < 0.6)
+                          Positioned.fill(
+                            child: Opacity(
+                              opacity: 1 - f / 0.6,
+                              // La largeur entière est gardée pendant le repli : les onglets ne se tassent pas.
+                              child: OverflowBox(
+                                alignment: AlignmentDirectional.centerStart.resolve(Directionality.of(context)),
+                                minWidth: full,
+                                maxWidth: full,
+                                child: Padding(padding: const EdgeInsets.all(4), child: IgnorePointer(ignoring: widget.small, child: row)),
+                              ),
+                            ),
+                          ),
+                        if (f > 0.4)
+                          Positioned.fill(
+                            child: Opacity(
+                              opacity: (f - 0.4) / 0.6,
+                              child: Semantics(
+                                button: true,
+                                label: name,
+                                hint: tr('Afficher les onglets'),
+                                onTap: widget.onExpand,
+                                excludeSemantics: true,
+                                child: GestureDetector(
+                                  key: const Key('expand-tabs'),
+                                  behavior: HitTestBehavior.opaque,
+                                  onTap: widget.onExpand,
+                                  child: Center(child: icon(active, SafeLensColors.onLens, badge)),
+                                ),
+                              ),
+                            ),
+                          ),
+                      ]),
+                    ),
+                  ),
+                );
+              },
+            ),
           ),
         ),
-      );
-    }
-
-    final glass = BoxDecoration(
-      color: SafeLensColors.card.withValues(alpha: SafeLensColors.dark ? 0.72 : 0.78),
-      borderRadius: BorderRadius.circular(31),
-      border: Border.all(color: SafeLensColors.dark ? Colors.white.withValues(alpha: 0.14) : Colors.white.withValues(alpha: 0.9), width: 0.8),
-    );
-    return SafeArea(
-      top: false,
-      minimum: const EdgeInsets.only(bottom: 14),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
-        child: Row(children: [
-          Expanded(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(31),
-                boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: SafeLensColors.dark ? 0.5 : 0.12), blurRadius: 24, offset: const Offset(0, 6))],
-              ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(31),
-                child: BackdropFilter(
-                  filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
-                  child: Container(
-                    height: 62,
-                    padding: const EdgeInsets.symmetric(horizontal: 6),
-                    decoration: glass,
-                    child: Row(children: [
-                      tab(0, Icons.home_outlined, Icons.home_rounded, tr('Accueil')),
-                      tab(1, Icons.assignment_turned_in_outlined, Icons.assignment_turned_in_rounded, tr('Actions')),
-                      tab(2, Icons.notifications_none_rounded, Icons.notifications_rounded, tr('Alertes'), badge: unread),
-                      tab(3, Icons.person_outline_rounded, Icons.person_rounded, tr('Profil')),
-                    ]),
-                  ),
-                ),
-              ),
-            ),
+        const SizedBox(width: 8),
+        Builder(
+          builder: (from) => GlassButton(
+            key: const Key('new-report'),
+            icon: Icons.add_rounded,
+            label: tr('Nouveau signalement'),
+            size: _height,
+            color: SafeLensColors.action,
+            onTap: () {
+              HapticFeedback.lightImpact();
+              widget.onNew(from);
+            },
           ),
-          const SizedBox(width: 10),
-          Builder(
-            builder: (from) => Semantics(
-              button: true,
-              label: tr('Nouveau signalement'),
-              child: Pressable(
-                scale: 0.92,
-                onTap: () {
-                  HapticFeedback.lightImpact();
-                  onNew(from);
-                },
-                child: Container(
-                  key: const Key('new-report'),
-                  width: 62,
-                  height: 62,
-                  decoration: BoxDecoration(
-                    color: SafeLensColors.action,
-                    shape: BoxShape.circle,
-                    boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.2), blurRadius: 18, offset: const Offset(0, 6))],
-                  ),
-                  child: const AppIcon(Icons.add_rounded, color: Colors.white, size: 30),
-                ),
-              ),
-            ),
-          ),
-        ]),
-      ),
-    );
+        ),
+      ]),
+    ));
   }
 }
 
@@ -586,8 +663,8 @@ class _DashboardState extends State<_Dashboard> {
           subtitle: [user?.fullName, user?.role.label].whereType<String>().join(' · '),
           trailing: Row(mainAxisSize: MainAxisSize.min, children: [
             SosPill(onTap: widget.onSos),
-            const SizedBox(width: 12),
-            GestureDetector(onTap: widget.onProfile, child: _Avatar(name: user?.fullName ?? '?', size: 34)),
+            const SizedBox(width: 8),
+            Semantics(button: true, label: tr('Profil'), excludeSemantics: true, onTap: widget.onProfile, child: Pressable(onTap: widget.onProfile, scale: 0.92, child: _Avatar(name: user?.fullName ?? '?', size: 44))),
           ]),
         ),
         const SliverToBoxAdapter(child: SizedBox(height: 14)),
@@ -599,16 +676,17 @@ class _DashboardState extends State<_Dashboard> {
               scale: 0.98,
               onTap: () => widget.onNew(from),
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(20),
-                child: SizedBox(
-                  height: 168,
-                  child: Stack(fit: StackFit.expand, children: [
-                    const PhotoBackdrop(photo: Photos.pumpjack, dust: Dust.none, parallax: false, overlay: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x33181A1E), Color(0xE60E262E)])),
+                borderRadius: BorderRadius.circular(SafeLensRadius.card),
+                // Au moins 168 : la carte grandit avec « Taille du texte » de l'iPhone.
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 168),
+                  child: Stack(alignment: Alignment.bottomCenter, children: [
+                    const Positioned.fill(child: PhotoBackdrop(photo: Photos.pumpjack, dust: Dust.none, parallax: false, overlay: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x33181A1E), Color(0xE60E262E)]))),
                     Padding(
                       padding: const EdgeInsets.all(18),
                       child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
                         Expanded(
-                          child: Column(mainAxisAlignment: MainAxisAlignment.end, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
                             Text(tr('Nouveau signalement'), style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w700)),
                             const SizedBox(height: 3),
                             Text(tr('Une photo, une note vocale, et c’est envoyé'), style: const TextStyle(color: Color(0xE6FFFFFF), fontSize: 14.5, height: 1.3)),
@@ -709,7 +787,7 @@ class _DashboardState extends State<_Dashboard> {
         });
       }
     } catch (e) {
-      if (mounted) setState(() => _error = '$e');
+      if (mounted) setState(() => _error = errorText(e));
     }
     final me = widget.auth.user;
     if (me != null && reviews(me)) {
@@ -1369,7 +1447,7 @@ class _Profile extends StatelessWidget {
           child: SafeArea(
             child: Center(
               child: Column(mainAxisSize: MainAxisSize.min, children: [
-                _Avatar(name: u?.fullName ?? '?').animate().scale(curve: Curves.easeOutBack, duration: 500.ms),
+                _Avatar(name: u?.fullName ?? '?').animate().scale(curve: Curves.easeOutCubic, duration: 350.ms),
                 const SizedBox(height: 12),
                 Text(u?.fullName ?? '', style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w700)),
                 Text(u?.email ?? '', style: TextStyle(color: Colors.white.withValues(alpha: 0.85))),

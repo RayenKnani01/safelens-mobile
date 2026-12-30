@@ -39,6 +39,9 @@ import UserNotifications
           let number = (call.arguments as? [String: Any])?["number"] as? String ?? ""
           guard !number.isEmpty, let url = URL(string: "tel:\(number)") else { return result(false) }
           UIApplication.shared.open(url, options: [:]) { opened in result(opened) }
+        // « Réduire la transparence » : les surfaces de verre deviennent pleines.
+        case "reduceTransparency":
+          result(UIAccessibility.isReduceTransparencyEnabled)
         case "alertsAllowed":
           alerts.ask(result)
         case "alert":

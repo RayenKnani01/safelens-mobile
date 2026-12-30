@@ -237,7 +237,7 @@ class _SlotWeatherState extends State<SlotWeather> {
                   : OutlinedButton(
                       key: const Key('better-slot'),
                       onPressed: () => widget.onPick(better),
-                      style: OutlinedButton.styleFrom(backgroundColor: SafeLensColors.card, foregroundColor: SafeLensColors.ink, minimumSize: const Size.fromHeight(48), side: BorderSide(color: SafeLensColors.line)),
+                      style: OutlinedButton.styleFrom(backgroundColor: SafeLensColors.card, foregroundColor: SafeLensColors.ink, minimumSize: const Size.fromHeight(48), padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10), side: isIos ? BorderSide.none : BorderSide(color: SafeLensColors.line)),
                       child: Text('${better.clear ? tr('Créneau sans risque') : tr('Créneau moins risqué')} : ${spanText(better.from, better.to)}', textAlign: TextAlign.center),
                     )),
     );

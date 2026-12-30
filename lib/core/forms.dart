@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_animate/flutter_animate.dart';
+import 'animate.dart';
+import 'i18n.dart';
 import 'icons.dart';
 
 import 'theme.dart';
@@ -20,7 +21,7 @@ mixin FormRunner<T extends StatefulWidget> on State<T> {
       await action();
       return true;
     } catch (e) {
-      if (mounted) setState(() => error = e.toString());
+      if (mounted) setState(() => error = errorText(e));
       return false;
     } finally {
       if (mounted) setState(() => busy = false);

@@ -71,7 +71,7 @@ class _PhoneAlertsScreenState extends State<PhoneAlertsScreen> with FormRunner {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text(tr('Alertes sur le téléphone'))),
+        appBar: TopBar(title: tr('Alertes sur le téléphone')),
         body: ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 32), children: [
           Text(tr('DerrickSafe vous prévient quand il est ouvert. Pour être prévenu quand il est fermé, il passe par ntfy, une application gratuite.'),
               style: TextStyle(color: SafeLensColors.muted, height: 1.4)),

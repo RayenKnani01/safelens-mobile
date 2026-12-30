@@ -69,7 +69,7 @@ class _EmergencyScreenState extends State<EmergencyScreen> with FormRunner {
       if (unsent != null) await widget.center.answer(widget.id, unsent, fix: _me);
       _show(await _repo.get(widget.id));
     } catch (e) {
-      if (mounted) setState(() => _loadError = '$e');
+      if (mounted) setState(() => _loadError = errorText(e));
     }
   }
 
@@ -167,7 +167,7 @@ class _EmergencyScreenState extends State<EmergencyScreen> with FormRunner {
     final e = _e;
     if (e == null) {
       return Scaffold(
-        appBar: AppBar(title: Text(tr('Urgence'))),
+        appBar: TopBar(title: tr('Urgence')),
         body: _loadError == null ? const SkeletonList() : EmptyState(icon: Icons.wifi_off_rounded, text: _loadError!, photo: Photos.platform, action: tr('Réessayer'), onAction: _load),
       );
     }
@@ -180,14 +180,7 @@ class _EmergencyScreenState extends State<EmergencyScreen> with FormRunner {
     final mine = unsent ?? e.mine;
     final starter = e.sos && e.startedById == widget.user?.id;
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: e.tone,
-        foregroundColor: Colors.white,
-        iconTheme: const IconThemeData(color: Colors.white),
-        systemOverlayStyle: SystemUiOverlayStyle.light,
-        titleTextStyle: Theme.of(context).appBarTheme.titleTextStyle?.copyWith(color: Colors.white),
-        title: Text(e.title),
-      ),
+      appBar: TopBar(title: e.title, color: e.tone),
       body: ListView(padding: EdgeInsets.zero, children: [
         _Header(emergency: e),
         Padding(
@@ -236,8 +229,8 @@ class _EmergencyScreenState extends State<EmergencyScreen> with FormRunner {
       // Le responsable garde ses deux commandes sous le pouce, même avec une longue liste.
       bottomNavigationBar: !e.lead
           ? null
-          : DecoratedBox(
-              decoration: BoxDecoration(color: SafeLensColors.card, border: Border(top: BorderSide(color: SafeLensColors.line, width: 0.6))),
+          : BottomActions(
+              bar: BoxDecoration(color: SafeLensColors.card, border: Border(top: BorderSide(color: SafeLensColors.line, width: 0.6))),
               child: SafeArea(
                 minimum: const EdgeInsets.fromLTRB(16, 12, 16, 14),
                 child: Row(children: [
@@ -246,7 +239,7 @@ class _EmergencyScreenState extends State<EmergencyScreen> with FormRunner {
                       child: OutlinedButton(
                         key: const Key('remind'),
                         onPressed: busy ? null : _remind,
-                        style: OutlinedButton.styleFrom(minimumSize: Size.fromHeight(isIos ? 50 : 56), padding: const EdgeInsets.symmetric(horizontal: 8)),
+                        style: OutlinedButton.styleFrom(minimumSize: Size.fromHeight(isIos ? 52 : 56), padding: const EdgeInsets.symmetric(horizontal: 8)),
                         child: Text(tr('Rappeler ({0} sans réponse)', [e.counts[PersonStatus.waiting]]), textAlign: TextAlign.center, style: const TextStyle(fontSize: 15, height: 1.2, fontWeight: FontWeight.w600)),
                       ),
                     ),
@@ -319,7 +312,7 @@ class _Ask extends StatelessWidget {
               child: Container(
                 constraints: const BoxConstraints(minHeight: 66),
                 padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-                decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(16)),
+                decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(isIos ? 999 : 16)),
                 child: Row(children: [
                   AppIcon(s.icon, color: Colors.white, size: 26),
                   const SizedBox(width: 14),
@@ -611,7 +604,7 @@ class EmergencyBanner extends StatelessWidget {
           onTap: onTap,
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(18), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.28), blurRadius: 20, offset: const Offset(0, 6))]),
+            decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(isIos ? 28 : 18), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.28), blurRadius: 20, offset: const Offset(0, 6))]),
             child: Row(children: [
               AppIcon(icon, color: Colors.white, size: 24),
               const SizedBox(width: 12),

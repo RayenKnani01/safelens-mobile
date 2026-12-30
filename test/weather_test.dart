@@ -269,8 +269,31 @@ void main() {
     expect(find.text('${dayText(from)}, 06:00'), findsOneWidget);
   });
 
+  /// Météo gardée avec un signalement, telle que le serveur l'envoie : moins de champs que celle d'un site.
+  Map<String, dynamic> kept(Object work) => {'at': _iso(at(14)), 'temp': 41.6, 'humidity': 14, 'wind': 16.0, 'gust': 33.0, 'dust': null, 'heat': 3, 'windLevel': 0, 'sand': 0, 'work': work};
+
+  test('signalement : météo lue avec le format actuel et l’ancien ; illisible, elle ne bloque pas le rapport', () {
+    Incident read(Object? w) => Incident.fromJson({...incidentJson(), 'weather': w});
+    expect(read(kept({'moderate': 15})).weather!.work, 15);
+    expect(read(kept(15)).weather!.work, 15); // ancien serveur : c'est ce qui empêchait d'envoyer
+    expect(read(null).weather, isNull);
+    expect(read({...kept(15), 'temp': 'chaud'}).weather, isNull);
+    expect(read({...kept(15), 'temp': 'chaud'}).reference, isNotEmpty);
+  });
+
+  test('une erreur de programme ne s’affiche jamais telle quelle', () {
+    Object? caught;
+    try {
+      (15 as dynamic) as Map;
+    } catch (e) {
+      caught = e;
+    }
+    expect(errorText(caught!), startsWith('L’application n’a pas compris'));
+    expect(errorText(ApiException('Site inconnu')), 'Site inconnu');
+  });
+
   testWidgets('signalement : la météo du moment est gardée', (t) async {
-    final json = {...incidentJson(), 'weather': hourJson(14, 41.6, heat: 3, gust: 33)};
+    final json = {...incidentJson(), 'weather': kept({'moderate': 15})};
     final api = WeatherApi();
     await open(t, IncidentDetailScreen(repository: WeatherReports(api, json), incidentId: 'i1'));
     expect(find.text('Météo à ce moment'), findsOneWidget);

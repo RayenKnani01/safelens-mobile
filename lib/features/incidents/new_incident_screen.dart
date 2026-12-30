@@ -2,15 +2,15 @@ import 'dart:async';
 import 'dart:io';
 import '../../core/i18n.dart';
 
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_animate/flutter_animate.dart';
+import '../../core/animate.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:uuid/uuid.dart';
 import '../../core/adaptive.dart';
 import '../../core/api_client.dart';
+import '../../core/glass.dart';
 import '../../core/icons.dart';
 
 import '../../core/success.dart';
@@ -271,8 +271,8 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
     _scheduleAnalysis();
   }
 
-  Future<void> _photoSource() async {
-    final source = await chooseAction<ImageSource>(context, [
+  Future<void> _photoSource(BuildContext from) async {
+    final source = await chooseAction<ImageSource>(context, from: from, [
       (value: ImageSource.camera, label: tr('Prendre une photo'), icon: Icons.photo_camera_outlined),
       (value: ImageSource.gallery, label: tr('Choisir dans la galerie'), icon: Icons.photo_library_outlined),
     ]);
@@ -393,7 +393,7 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
       if (isNetworkError(e)) {
         await _fillHere();
       } else if (mounted) {
-        setState(() => _aiError = '$e');
+        setState(() => _aiError = errorText(e));
       }
     } finally {
       if (mounted) setState(() => _analyzing = false);
@@ -539,7 +539,7 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
       if (mounted) Navigator.pop(context, incident);
     } catch (e) {
       if (widget.outbox != null && isNetworkError(e)) return await _keep();
-      if (mounted) setState(() => _error = '$e\nVos données sont conservées : appuyez à nouveau sur Envoyer.');
+      if (mounted) setState(() => _error = '${errorText(e)}\n${tr('Vos données sont conservées : appuyez à nouveau sur Envoyer.')}');
     } finally {
       if (mounted) setState(() => _sending = false);
     }
@@ -578,16 +578,9 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
       canPop: !_busy,
       child: Scaffold(
         appBar: isIos
-            ? AppBar(
-                leadingWidth: 104,
-                leading: CupertinoButton(
-                  key: const Key('close'),
-                  padding: const EdgeInsetsDirectional.only(start: 16),
-                  alignment: AlignmentDirectional.centerStart,
-                  onPressed: _busy ? null : () => Navigator.maybePop(context),
-                  child: Text(tr('Annuler'), style: const TextStyle(fontSize: 17)),
-                ),
-                title: Text(tr('Nouveau signalement')),
+            ? TopBar(
+                title: tr('Nouveau signalement'),
+                leading: GlassButton(key: const Key('close'), icon: Icons.close_rounded, label: tr('Annuler'), onTap: _busy ? null : () => Navigator.maybePop(context)),
               )
             : AppBar(
                 leading: IconButton(
@@ -607,7 +600,7 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
                 height: 110,
                 child: ListView(scrollDirection: Axis.horizontal, clipBehavior: Clip.none, children: [
                   if (_draft.photoPaths.length < _maxPhotos)
-                    _AddTile(key: const Key('add-photo'), onTap: _busy ? null : _photoSource),
+                    Builder(builder: (tile) => _AddTile(key: const Key('add-photo'), onTap: _busy ? null : () => _photoSource(tile))),
                   for (final p in _draft.photoPaths)
                     _PhotoTile(
                       key: ValueKey(p),
@@ -615,7 +608,7 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
                       onRemove: _busy ? null : () => _removePhoto(p),
                     )
                         .animate()
-                        .scale(begin: const Offset(0.6, 0.6), curve: Curves.easeOutBack, duration: 400.ms)
+                        .scale(begin: const Offset(0.8, 0.8), curve: Curves.easeOutCubic, duration: 300.ms)
                         .fadeIn(),
                 ]),
               ),
@@ -729,7 +722,7 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
             ],
           ),
         ),
-        bottomNavigationBar: SafeArea(
+        bottomNavigationBar: BottomActions(child: SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
             child: GradientButton(
@@ -740,7 +733,7 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
               onPressed: _send,
             ),
           ),
-        ),
+        )),
       ),
     );
   }

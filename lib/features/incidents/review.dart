@@ -52,7 +52,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
         _error = null;
       });
     } catch (e) {
-      if (mounted) setState(() => _error = '$e');
+      if (mounted) setState(() => _error = errorText(e));
     }
   }
 
@@ -172,7 +172,7 @@ class DecisionBar extends StatelessWidget {
                 key: Key('decide-${back.name}'),
                 onPressed: busy ? null : () => onDecide(back),
                 style: OutlinedButton.styleFrom(
-                    minimumSize: Size.fromHeight(isIos ? 50 : 56), padding: const EdgeInsets.symmetric(horizontal: 8), foregroundColor: SafeLensColors.ink, side: BorderSide(color: SafeLensColors.line, width: 1.5)),
+                    minimumSize: Size.fromHeight(isIos ? 52 : 56), padding: const EdgeInsets.symmetric(horizontal: 8), foregroundColor: SafeLensColors.ink, side: isIos ? BorderSide.none : BorderSide(color: SafeLensColors.line, width: 1.5)),
                 child: Text(label(incident, back), textAlign: TextAlign.center),
               ),
             ),
@@ -234,7 +234,7 @@ class ActionsCard extends StatelessWidget {
               OutlinedButton.icon(
                 key: const Key('add-action'),
                 onPressed: onAdd,
-                style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48), foregroundColor: SafeLensColors.ink, side: BorderSide(color: SafeLensColors.line, width: 1.5)),
+                style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48), foregroundColor: SafeLensColors.ink, side: isIos ? BorderSide.none : BorderSide(color: SafeLensColors.line, width: 1.5)),
                 icon: const AppIcon(Icons.add_rounded, size: 20),
                 label: Text(tr('Assigner une action')),
               ),
@@ -288,7 +288,7 @@ class _ActionSheetState extends State<_ActionSheet> with FormRunner {
         _who ??= all.where((p) => p.id == widget.incident.reporterId).firstOrNull?.id;
       });
     } catch (e) {
-      if (mounted) setState(() => error = '$e');
+      if (mounted) setState(() => error = errorText(e));
     }
   }
 

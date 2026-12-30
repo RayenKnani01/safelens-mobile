@@ -14,13 +14,45 @@ class Motion {
   /// Mis à false dans les tests : une animation sans fin empêcherait `pumpAndSettle` de finir.
   static bool loopsEnabled = true;
 
-  static bool reduced(BuildContext context) => MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+  /// Le téléphone demande moins d'animations. « Réduire les animations » de l'iPhone n'est pas dans MediaQuery :
+  /// il faut lire les deux réglages.
+  static bool get still {
+    final f = WidgetsBinding.instance.platformDispatcher.accessibilityFeatures;
+    return f.disableAnimations || f.reduceMotion;
+  }
+
+  static bool reduced(BuildContext context) => still || (MediaQuery.maybeDisableAnimationsOf(context) ?? false);
 
   /// Animations en boucle utiles (progression, analyse en cours).
   static bool loops(BuildContext context) => loopsEnabled && !reduced(context);
 
   /// Mouvement décoratif des fonds.
   static bool ambient(BuildContext context) => loops(context) && !AppSettings.instance.gloves;
+}
+
+/// Ressorts à la manière d'Apple. [damping] : 1 = aucun rebond. [response] : vivacité, en secondes.
+/// Rebond réservé à ce que le doigt a lancé ; ce qui apparaît seul n'en a pas.
+class Springs {
+  static SpringDescription of({double damping = 1, double response = 0.35}) =>
+      SpringDescription.withDampingRatio(mass: 1, stiffness: math.pow(2 * math.pi / response, 2).toDouble(), ratio: damping);
+
+  /// Distance encore parcourue par un objet lâché à la vitesse [v].
+  static double project(double v, [double d = 0.99]) => (v / 1000) * d / (1 - d);
+
+  /// Au-delà d'une limite, l'objet résiste de plus en plus au lieu de s'arrêter net.
+  static double rubber(double over, double size, [double c = 0.55]) => (over * size * c) / (size + c * over.abs());
+}
+
+/// Ressort sans rebond, sous forme de courbe, pour les feuilles, menus et questions. Au retour, il repart d'où il est.
+class SpringCurve extends Curve {
+  const SpringCurve([this.stiffness = 9]);
+
+  final double stiffness;
+
+  double _raw(double t) => 1 - math.exp(-stiffness * t) * (1 + stiffness * t);
+
+  @override
+  double transformInternal(double t) => _raw(t) / _raw(1);
 }
 
 /// Photos de fond (crédits : assets/images/CREDITS.txt).
