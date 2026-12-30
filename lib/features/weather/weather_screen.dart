@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/api_client.dart';
 import '../../core/i18n.dart';
 import '../../core/icons.dart';
 import '../../core/motion.dart';
@@ -40,7 +41,7 @@ class _WeatherScreenState extends State<WeatherScreen> {
       final all = await widget.repository.sites();
       final id = _id ?? siteToWatch(all.data, widget.mySites)?.siteId;
       if (mounted) setState(() => _sites = all.data);
-      if (id == null) throw Exception(tr('La météo n’est pas encore disponible.'));
+      if (id == null) throw ApiException(tr('La météo n’est pas encore disponible.'));
       final one = await widget.repository.site(id);
       if (!mounted || (_id ?? id) != id) return;
       setState(() {

@@ -16,6 +16,8 @@ import '../../core/theme.dart';
 import '../../core/ui.dart';
 import '../auth/user.dart';
 import '../notifications/app_notification.dart' show timeAgo;
+import '../sites/site_board.dart';
+import '../sites/site_plan.dart';
 import 'emergency.dart';
 import 'sos_screen.dart' show CallGroup, CallRow;
 
@@ -43,11 +45,17 @@ class _EmergencyScreenState extends State<EmergencyScreen> with FormRunner {
   Fix? _me;
   bool _changing = false;
 
+  /// Plan du site : déjà sur le téléphone si c'est un de mes sites.
+  late final _boards = SiteBoardRepository(widget.center.repository.api);
+  SitePlan? _plan;
+  bool _planAsked = false;
+
   EmergencyRepository get _repo => widget.center.repository;
 
   @override
   void initState() {
     super.initState();
+    if (_e != null) _findPlan(_e!.siteId);
     _load();
     _timer = Timer.periodic(widget.pollEvery, (_) => _load());
     _measure();
@@ -75,6 +83,7 @@ class _EmergencyScreenState extends State<EmergencyScreen> with FormRunner {
 
   void _show(Emergency e) {
     if (!mounted) return;
+    _findPlan(e.siteId);
     if (_e?.active == true && !e.active) {
       HapticFeedback.mediumImpact();
       widget.center.refresh();
@@ -84,6 +93,14 @@ class _EmergencyScreenState extends State<EmergencyScreen> with FormRunner {
       _loadError = null;
     });
   }
+
+  void _findPlan(String siteId) {
+    if (_planAsked || siteId.isEmpty) return;
+    _planAsked = true;
+    _boards.plan(siteId).then((p) => mounted && p != null ? setState(() => _plan = p) : null, onError: (_) => _planAsked = false);
+  }
+
+  Future<void> _openPlan() => Navigator.push(context, appRoute<void>((_) => PlanScreen(repository: _boards, siteId: _plan!.siteId, plan: _plan, only: _plan!.markers.any((m) => m.kind == MarkerKind.assembly) ? MarkerKind.assembly : null)));
 
   /// Ma position sert à dire à quelle distance est la personne ; elle n'est envoyée que si j'ai besoin d'aide.
   void _measure() {
@@ -209,9 +226,10 @@ class _EmergencyScreenState extends State<EmergencyScreen> with FormRunner {
               FormError(error),
               const SizedBox(height: 12),
             ],
-            if (e.active && (e.assemblyPoint.isNotEmpty || e.phone.isNotEmpty)) ...[
+            if (e.active && (e.assemblyPoint.isNotEmpty || e.phone.isNotEmpty || _plan != null)) ...[
               AppGroup(children: [
                 if (e.assemblyPoint.isNotEmpty) AppRow(icon: Icons.groups_rounded, color: const Color(0xFF34A853), title: e.assemblyPoint, subtitle: tr('Point de rassemblement')),
+                if (_plan != null) AppRow(key: const Key('emergency-plan'), icon: Icons.map_rounded, color: SafeLensColors.brandPetrol, title: tr('Plan du site'), subtitle: tr('Zones, issues et secours'), onTap: _openPlan),
                 if (e.phone.isNotEmpty) CallRow(key: const Key('call-site'), number: e.phone, label: tr('Poste d’urgence du site'), icon: Icons.call_rounded),
               ]),
               const SizedBox(height: 12),

@@ -11,6 +11,7 @@ import '../../core/theme.dart';
 import '../../core/ui.dart';
 import '../sites/site.dart';
 import '../sites/site_picker_screen.dart';
+import '../sites/zone_chips.dart';
 import '../weather/weather.dart';
 import '../weather/weather_widgets.dart';
 import 'permit.dart';
@@ -43,6 +44,7 @@ class _PermitFormScreenState extends State<PermitFormScreen> with FormRunner {
   String? _loadError;
   PermitRule? _rule;
   Site? _site;
+  String? _zone;
   DateTime? _start; // null : tout de suite
   int _hours = 4;
   late final _weather = WeatherRepository(widget.repository.api);
@@ -82,7 +84,11 @@ class _PermitFormScreenState extends State<PermitFormScreen> with FormRunner {
       context,
       appRoute((_) => SitePickerScreen(repository: widget.sites, selectedId: _site?.id, mine: widget.mySites, showMap: widget.showMap)),
     );
-    if (s != null && mounted) setState(() => _site = s);
+    if (s == null || !mounted) return;
+    setState(() {
+      if (!s.zones.any((z) => z.id == _zone)) _zone = null;
+      _site = s;
+    });
   }
 
   Future<void> _pickStart() async {
@@ -121,6 +127,7 @@ class _PermitFormScreenState extends State<PermitFormScreen> with FormRunner {
         'type': _rule!.type,
         'title': _title.text.trim(),
         'siteId': _site!.id,
+        if (_zone != null) 'zoneId': _zone,
         'place': _place.text.trim(),
         'startAt': start.toUtc().toIso8601String(),
         'endAt': start.add(Duration(hours: _hours)).toUtc().toIso8601String(),
@@ -185,6 +192,10 @@ class _PermitFormScreenState extends State<PermitFormScreen> with FormRunner {
           AppIcon(Icons.chevron_right_rounded, color: SafeLensColors.muted),
         ]),
       ),
+      if (_site != null && _site!.zones.isNotEmpty) ...[
+        const SizedBox(height: 14),
+        ZoneChips(zones: _site!.zones, value: _zone, onChanged: (id) => setState(() => _zone = id)),
+      ],
       const SizedBox(height: 12),
       _field('place', _place, tr('Lieu exact'), hint: tr('Séparateur S-201, rack R-4…'), max: 120),
       _field('title', _title, tr('Travail à faire'), hint: tr('Soudure du support de la ligne 6 pouces'), max: 150),

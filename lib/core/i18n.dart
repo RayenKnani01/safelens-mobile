@@ -6,6 +6,7 @@ import 'i18n_permits.dart';
 import 'i18n_phone.dart';
 import 'i18n_ppe.dart';
 import 'i18n_review.dart';
+import 'i18n_sites.dart';
 import 'i18n_weather.dart';
 
 /// Langues de l'interface. Le français est la langue source (les clés de [tr] sont les textes français).
@@ -137,6 +138,7 @@ final _serverPatterns = [
 /// Textes français → (arabe, anglais).
 const Map<String, (String, String)> _table = {
   ...permitTexts,
+  ...siteTexts,
   ...weatherTexts,
   ...reviewTexts,
   ...emergencyTexts,

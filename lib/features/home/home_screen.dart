@@ -43,6 +43,8 @@ import '../permits/permit_detail_screen.dart';
 import '../permits/permits_screen.dart';
 import '../ppe/ppe.dart';
 import '../ppe/ppe_screen.dart';
+import '../sites/site_board.dart';
+import '../sites/site_screen.dart';
 import '../weather/weather.dart';
 import '../weather/weather_screen.dart';
 import '../weather/weather_widgets.dart';
@@ -115,6 +117,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     _emergencies
       ..addListener(_onEmergency)
       ..restore().then((_) => _emergencies.refresh());
+    // Les plans de mes sites sont mis de côté : une urgence coupe souvent le réseau.
+    unawaited(SiteBoardRepository(widget.repository.api).keep(widget.auth.user?.siteIds ?? const {}));
     _emergencyTimer = Timer.periodic(widget.syncEvery ~/ 2, (_) => _emergencies.refresh());
   }
 
@@ -295,6 +299,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Future<void> _openWeather(String? siteId) => Navigator.push(
       context, appRoute<void>((_) => WeatherScreen(repository: WeatherRepository(widget.repository.api), siteId: siteId, mySites: widget.auth.user?.siteIds ?? const {})));
 
+  /// Page d'un site ; sans [siteId], le premier des miens.
+  Widget _siteScreen([String? siteId]) => SiteScreen(
+        repository: SiteBoardRepository(widget.repository.api),
+        incidents: widget.repository,
+        user: widget.auth.user,
+        siteId: siteId,
+        onEmergency: _openEmergency,
+        onWeather: _openWeather,
+      );
+
   /// Le formulaire s'ouvre depuis l'élément touché : bouton « + » ou carte du haut.
   Future<void> _newReport(BuildContext from, {double radius = 26}) async {
     await openFrom<void>(from, (_) => NewIncidentScreen(repository: widget.repository, outbox: _outbox, mySites: widget.auth.user?.siteIds ?? const {}), radius: radius, modal: true);
@@ -317,6 +331,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               unread: _unread,
               onNew: _newReport,
               onWeather: _openWeather,
+              site: _siteScreen,
               onBell: () => _show(2),
               onProfile: () => _show(3),
               onSos: _openSos,
@@ -618,6 +633,7 @@ class _Dashboard extends StatefulWidget {
     required this.outbox,
     required this.onNew,
     required this.onWeather,
+    required this.site,
     required this.onBell,
     required this.onProfile,
     required this.onSos,
@@ -629,6 +645,7 @@ class _Dashboard extends StatefulWidget {
   final Outbox outbox;
   final void Function(BuildContext from) onNew;
   final void Function(String siteId) onWeather;
+  final Widget Function() site;
   final VoidCallback onBell;
   final VoidCallback onProfile;
   final VoidCallback onSos;
@@ -639,6 +656,8 @@ class _Dashboard extends StatefulWidget {
 }
 
 class _DashboardState extends State<_Dashboard> {
+  String get _siteLabel => widget.auth.user?.siteIds.length == 1 ? tr('Mon site') : tr('Sites');
+
   Future<void> _module(Widget screen) async {
     await Navigator.push(context, appRoute<void>((_) => screen));
     reload();
@@ -728,6 +747,7 @@ class _DashboardState extends State<_Dashboard> {
           AppRow(key: const Key('tile-inspections'), icon: Icons.checklist_rounded, color: const Color(0xFF34A853), title: tr('Inspections'), onTap: () => _module(InspectionsScreen(repository: InspectionsRepository(api)))),
           AppRow(key: const Key('tile-permits'), icon: Icons.assignment_rounded, color: SafeLensColors.action, title: tr('Permis'), badge: _permitsTodo, onTap: () => _module(PermitsScreen(repository: PermitsRepository(api), mySites: user?.siteIds ?? const {}))),
           AppRow(key: const Key('tile-ppe'), icon: Icons.health_and_safety_rounded, color: const Color(0xFF1784E0), title: tr('EPI'), badge: _ppeTodo, onTap: () => _module(PpeScreen(repository: PpeRepository(api), user: user))),
+          AppRow(key: const Key('tile-site'), icon: Icons.map_rounded, color: const Color(0xFFB7791F), title: _siteLabel, onTap: () => _module(widget.site())),
           AppRow(key: const Key('tile-handover'), icon: Icons.record_voice_over_rounded, color: SafeLensColors.brandPetrol, title: tr('Passation'), onTap: () => _module(HandoversScreen(repository: HandoversRepository(api)))),
         ])),
         const SliverToBoxAdapter(child: SizedBox(height: 28)),
@@ -1012,6 +1032,21 @@ class _DashboardState extends State<_Dashboard> {
                 ),
               ),
             ]).animate().fadeIn(delay: 380.ms),
+          ),
+        ),
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+          sliver: SliverToBoxAdapter(
+            child: _Tile(
+              key: const Key('tile-site'),
+              icon: Icons.map_rounded,
+              color: SafeLensColors.petrol,
+              label: _siteLabel,
+              onTap: (from) async {
+                await openFrom<void>(from, (_) => widget.site());
+                reload();
+              },
+            ).animate().fadeIn(delay: 420.ms),
           ),
         ),
         SliverPadding(

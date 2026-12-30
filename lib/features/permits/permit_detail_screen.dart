@@ -220,7 +220,7 @@ class _PermitDetailScreenState extends State<PermitDetailScreen> {
               ],
               const SizedBox(height: 12),
               _Section(tr('Chantier'), [
-                _Fact(Icons.place_rounded, tr('Lieu'), [if (p.siteName != null) p.siteName!, p.place].join(' · ')),
+                _Fact(Icons.place_rounded, tr('Lieu'), [p.siteName, p.zoneName, p.place].whereType<String>().join(' · ')),
                 _Fact(Icons.schedule_rounded, tr('Horaires'), spanText(p.startAt, p.endAt)),
                 _Fact(Icons.engineering_rounded, tr('Responsable des travaux'), p.holder ?? '—'),
                 _Fact(Icons.groups_rounded, tr('Intervenants'), p.workers.join(', ')),

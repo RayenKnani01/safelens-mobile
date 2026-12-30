@@ -40,6 +40,37 @@ extension SiteKindX on SiteKind {
       };
 }
 
+enum ZoneKind { well, process, tank, loading, pipeline, power, workshop, living, other }
+
+extension ZoneKindX on ZoneKind {
+  static ZoneKind parse(String? v) => ZoneKind.values.firstWhere((k) => k.name == v, orElse: () => ZoneKind.other);
+
+  String get label => switch (this) {
+        ZoneKind.well => tr('Puits'),
+        ZoneKind.process => tr('Traitement'),
+        ZoneKind.tank => tr('Stockage'),
+        ZoneKind.loading => tr('Chargement'),
+        ZoneKind.pipeline => tr('Pipeline'),
+        ZoneKind.power => tr('Électricité'),
+        ZoneKind.workshop => tr('Atelier'),
+        ZoneKind.living => tr('Base vie'),
+        ZoneKind.other => tr('Autre'),
+      };
+}
+
+/// Partie d'un site : un signalement ou un permis y est rattaché.
+class SiteZone {
+  const SiteZone({required this.id, required this.name, this.kind = ZoneKind.other});
+
+  factory SiteZone.fromJson(Map<String, dynamic> j) => SiteZone(id: j['id'] as String, name: j['name'] as String, kind: ZoneKindX.parse(j['kind'] as String?));
+
+  final String id, name;
+  final ZoneKind kind;
+}
+
+/// Où exactement : la zone, puis l'équipement.
+String whereText(String? zone, String place) => [zone, place].whereType<String>().where((s) => s.isNotEmpty).join(' · ');
+
 /// Site pétrolier ou gazier (champ, plateforme, terminal…).
 class Site {
   const Site({
@@ -55,6 +86,8 @@ class Site {
     this.distanceKm,
     this.assemblyPoint = '',
     this.emergencyPhone = '',
+    this.zones = const [],
+    this.hasPlan = false,
   });
 
   factory Site.fromJson(Map<String, dynamic> j) => Site(
@@ -70,6 +103,8 @@ class Site {
         distanceKm: (j['distanceKm'] as num?)?.toDouble(),
         assemblyPoint: j['assemblyPoint'] as String? ?? '',
         emergencyPhone: j['emergencyPhone'] as String? ?? '',
+        zones: [for (final z in j['zones'] as List? ?? const []) SiteZone.fromJson(z as Map<String, dynamic>)],
+        hasPlan: j['hasPlan'] == true,
       );
 
   final String id;
@@ -88,6 +123,10 @@ class Site {
   /// Où se retrouver, et qui appeler sur place : gardés sur le téléphone pour servir sans réseau.
   final String assemblyPoint;
   final String emergencyPhone;
+
+  /// Zones à proposer ; vide tant que personne ne les a créées sur le site web.
+  final List<SiteZone> zones;
+  final bool hasPlan;
 
   bool get hasPosition => lat != null && lng != null;
 
@@ -109,7 +148,7 @@ List<Site> sortByDistance(List<Site> sites, double? lat, double? lng) {
 
   final out = [
     for (final s in sites)
-      Site(id: s.id, name: s.name, kind: s.kind, code: s.code, location: s.location, operator: s.operator, lat: s.lat, lng: s.lng, approximate: s.approximate, distanceKm: km(s), assemblyPoint: s.assemblyPoint, emergencyPhone: s.emergencyPhone),
+      Site(id: s.id, name: s.name, kind: s.kind, code: s.code, location: s.location, operator: s.operator, lat: s.lat, lng: s.lng, approximate: s.approximate, distanceKm: km(s), assemblyPoint: s.assemblyPoint, emergencyPhone: s.emergencyPhone, zones: s.zones, hasPlan: s.hasPlan),
   ];
   return out..sort((a, b) => lat == null || lng == null
       ? a.name.toLowerCase().compareTo(b.name.toLowerCase())
