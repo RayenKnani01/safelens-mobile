@@ -1,5 +1,5 @@
-"NSCameraUsageDescription" = "SafeLens photographie les dangers et les chantiers que vous signalez.";
-"NSLocalNetworkUsageDescription" = "SafeLens se connecte au serveur SafeLens de votre site.";
-"NSLocationWhenInUseUsageDescription" = "SafeLens indique où se trouve le danger signalé, propose le site le plus proche et, si vous lancez un SOS, montre votre position aux secours du site.";
-"NSMicrophoneUsageDescription" = "SafeLens enregistre votre note vocale pour rédiger le rapport.";
-"NSPhotoLibraryUsageDescription" = "SafeLens joint les photos que vous choisissez à vos signalements.";
+"NSCameraUsageDescription" = "DerrickSafe photographie les dangers et les chantiers que vous signalez.";
+"NSLocalNetworkUsageDescription" = "DerrickSafe se connecte au serveur DerrickSafe de votre site.";
+"NSLocationWhenInUseUsageDescription" = "DerrickSafe indique où se trouve le danger signalé, propose le site le plus proche et, si vous lancez un SOS, montre votre position aux secours du site.";
+"NSMicrophoneUsageDescription" = "DerrickSafe enregistre votre note vocale pour rédiger le rapport.";
+"NSPhotoLibraryUsageDescription" = "DerrickSafe joint les photos que vous choisissez à vos signalements.";

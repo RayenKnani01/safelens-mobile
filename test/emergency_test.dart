@@ -247,7 +247,7 @@ void main() {
     final center = EmergencyCenter(EmergencyRepository(api));
     await show(t, EmergencyScreen(center: center, id: 'e1', user: person(role: Role.hseManager, sites: {}), locate: nowhere, showMap: false));
     expect(find.text('Êtes-vous en sécurité ?'), findsNothing); // pas sur le site
-    expect(find.text('Son téléphone ne sonne pas si SafeLens est fermé : appelez-le.'), findsOneWidget);
+    expect(find.text('Son téléphone ne sonne pas si DerrickSafe est fermé : appelez-le.'), findsOneWidget);
     await t.tap(find.byKey(const Key('person-k')));
     await t.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 3));
     await t.tap(find.text('En sécurité : je l’ai vu ou joint'));
@@ -338,7 +338,7 @@ void main() {
     }
     await t.tap(find.text('Nouveauté du serveur'));
     await t.pump(const Duration(milliseconds: 500));
-    expect(find.text('À ouvrir sur le site web, ou dans une version plus récente de SafeLens.'), findsOneWidget);
+    expect(find.text('À ouvrir sur le site web, ou dans une version plus récente de DerrickSafe.'), findsOneWidget);
     api.now = emergencyJson(type: 'evacuation', drill: true, kind: 'fire');
     await t.tap(find.text('EXERCICE · El Borma : répondez à l’appel'));
     for (var i = 0; i < 6; i++) {
@@ -352,7 +352,7 @@ void main() {
 
   test('blanc lisible sur les couleurs de l’urgence', () {
     double lum(Color c) => c.computeLuminance();
-    for (final c in [emergencyRed, drillViolet, safeGreen, SafeLensColors.night]) {
+    for (final c in [emergencyRed, drillBlue, safeGreen, SafeLensColors.night]) {
       expect(1.05 / (lum(c) + 0.05), greaterThanOrEqualTo(4.5), reason: '$c');
     }
   });

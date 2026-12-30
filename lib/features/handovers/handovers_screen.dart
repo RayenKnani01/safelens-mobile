@@ -201,7 +201,7 @@ class _HandoverCard extends StatelessWidget {
           if (h.status == 'failed') Text(tr('Échec'), style: TextStyle(color: SafeLensColors.readable(SafeLensColors.red))),
         ]),
         if (h.summary.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text(h.summary)),
-        section(tr('En cours'), h.inProgress, SafeLensColors.violet),
+        section(tr('En cours'), h.inProgress, SafeLensColors.petrol),
         section(tr('Risques'), h.risks, SafeLensColors.red),
         section(tr('À faire'), h.toDo, SafeLensColors.teal),
         if (h.status == 'ready')

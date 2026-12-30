@@ -221,7 +221,7 @@ class _IncidentDetailScreenState extends State<IncidentDetailScreen> {
                     gradient: LinearGradient(
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
-                      colors: [Color(0x66000000), Colors.transparent, Color(0xCC0E1636)],
+                      colors: [Color(0x66000000), Colors.transparent, Color(0xE6082E39)],
                       stops: [0, 0.4, 1],
                     ),
                   ),
@@ -269,7 +269,7 @@ class _IncidentDetailScreenState extends State<IncidentDetailScreen> {
                   ]),
                 ),
               Row(children: [
-                _Fact(icon: Icons.calendar_today_rounded, label: tr('Date'), value: formatDateTime(i.occurredAt), color: SafeLensColors.violet),
+                _Fact(icon: Icons.calendar_today_rounded, label: tr('Date'), value: formatDateTime(i.occurredAt), color: SafeLensColors.petrol),
                 const SizedBox(width: 10),
                 _Fact(icon: i.type.icon, label: tr('Type'), value: i.type.label, color: SafeLensColors.orange),
               ]),
@@ -502,7 +502,7 @@ class _Card extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(16, 12, 8, 16),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
-              if (icon != null) ...[AppIcon(icon, size: 18, color: SafeLensColors.violet), const SizedBox(width: 8)],
+              if (icon != null) ...[AppIcon(icon, size: 18, color: SafeLensColors.petrol), const SizedBox(width: 8)],
               Expanded(child: Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15))),
               if (trailing != null) trailing!,
             ]),

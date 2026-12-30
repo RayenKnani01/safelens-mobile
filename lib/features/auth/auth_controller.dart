@@ -101,7 +101,7 @@ class AuthController extends ChangeNotifier {
     final me = User.fromJson(json);
     if (!mobileRoles.contains(me.role)) {
       await logout();
-      throw ApiException(tr('Ce compte utilise le back-office web SafeLens.'), statusCode: 403);
+      throw ApiException(tr('Ce compte utilise le back-office web DerrickSafe.'), statusCode: 403);
     }
     user = me;
     await OfflineCache.instance.put(_me, json);

@@ -205,7 +205,7 @@ class ActionsCard extends StatelessWidget {
           key: const Key('actions-card'),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Row(children: [
-              AppIcon(Icons.task_alt_rounded, size: 18, color: SafeLensColors.violet),
+              AppIcon(Icons.task_alt_rounded, size: 18, color: SafeLensColors.petrol),
               const SizedBox(width: 8),
               Expanded(child: Text(tr('Actions correctives'), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15))),
             ]),
@@ -328,11 +328,11 @@ class _ActionSheetState extends State<_ActionSheet> with FormRunner {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
                 decoration: BoxDecoration(
-                  color: SafeLensColors.softViolet,
+                  color: SafeLensColors.softPetrol,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: _title.text == idea ? SafeLensColors.violet : Colors.transparent, width: 1.5),
+                  border: Border.all(color: _title.text == idea ? SafeLensColors.petrol : Colors.transparent, width: 1.5),
                 ),
-                child: Text(idea, style: TextStyle(height: 1.35, color: SafeLensColors.readable(SafeLensColors.violet, on: SafeLensColors.softViolet))),
+                child: Text(idea, style: TextStyle(height: 1.35, color: SafeLensColors.readable(SafeLensColors.petrol, on: SafeLensColors.softPetrol))),
               ),
             ),
           ),

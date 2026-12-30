@@ -620,7 +620,7 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
                 ]),
               ),
               const SizedBox(height: 22),
-              _section(tr('Note vocale'), Icons.mic_rounded, SafeLensColors.pink),
+              _section(tr('Note vocale'), Icons.mic_rounded, SafeLensColors.orange),
               AppSegmented<VoiceLanguage>(
                 key: const Key('voice-language'),
                 segments: {for (final l in VoiceLanguage.values) l: l.label},
@@ -649,7 +649,7 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
                 child: _SiteField(site: _site, suggested: _siteSuggested, onTap: _busy ? null : _pickSite),
               ),
               const SizedBox(height: 22),
-              _section(tr('Détails'), Icons.edit_note_rounded, SafeLensColors.violet),
+              _section(tr('Détails'), Icons.edit_note_rounded, SafeLensColors.petrol),
               AppCard(
                 padding: const EdgeInsets.fromLTRB(14, 16, 14, 16),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -776,11 +776,11 @@ class _SiteField extends StatelessWidget {
           height: 64,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(isIos ? 10 : 18),
-            gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [SafeLensColors.softSky, SafeLensColors.softViolet]),
+            gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [SafeLensColors.softSky, SafeLensColors.softPetrol]),
           ),
           child: Stack(alignment: Alignment.center, children: [
             AppIcon(Icons.map_outlined, size: 40, color: SafeLensColors.sky.withValues(alpha: 0.35)),
-            AppIcon(s?.kind.icon ?? Icons.add_location_alt_rounded, color: s?.kind.color ?? SafeLensColors.violet, size: 26),
+            AppIcon(s?.kind.icon ?? Icons.add_location_alt_rounded, color: s?.kind.color ?? SafeLensColors.petrol, size: 26),
           ]),
         ),
         const SizedBox(width: 14),
@@ -797,7 +797,7 @@ class _SiteField extends StatelessWidget {
                       s.kind.label,
                       if (s.distanceLabel != null) s.distanceLabel!,
                     ].join(' · '),
-              style: TextStyle(color: suggested ? SafeLensColors.violet : SafeLensColors.muted, fontSize: 12.5,
+              style: TextStyle(color: suggested ? SafeLensColors.petrol : SafeLensColors.muted, fontSize: 12.5,
                   fontWeight: suggested ? FontWeight.w600 : FontWeight.w400),
             ),
           ]),
@@ -904,7 +904,7 @@ class _AddTile extends StatelessWidget {
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [SafeLensColors.softOrange, SafeLensColors.dark ? SafeLensColors.softOrange : const Color(0xFFFFE4EE)],
+                colors: [SafeLensColors.softOrange, SafeLensColors.dark ? SafeLensColors.softOrange : const Color(0xFFFFE6D6)],
               ),
               borderRadius: BorderRadius.circular(SafeLensRadius.card),
               border: Border.all(color: SafeLensColors.orange.withValues(alpha: 0.35), width: 1.5),

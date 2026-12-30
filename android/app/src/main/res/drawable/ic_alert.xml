@@ -1,6 +1,10 @@
-<!-- Bouclier blanc : icône des alertes dans la barre d'état. -->
+<!-- Logo DerrickSafe en blanc : icône des alertes dans la barre d'état. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
-    <path android:fillColor="#FFFFFFFF"
-        android:pathData="M12,1L3,5v6c0,5.55 3.84,10.74 9,12 5.16,-1.26 9,-6.45 9,-12L21,5L12,1zM10,17l-4,-4 1.41,-1.41L10,14.17l6.59,-6.59L18,9L10,17z"/>
+    android:width="24dp" android:height="24dp" android:viewportWidth="512" android:viewportHeight="512">
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="40" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M88 352H196L230 304L276 408L308 352H424"/>
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="42" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M256 32L456 96V260C456 376 376 448 256 488C136 448 56 376 56 260V96Z"/>
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="40" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M212 126H300"/>
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="40" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M232 126L172 284"/>
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="40" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M280 126L340 284"/>
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="40" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M202 214H310"/>
 </vector>

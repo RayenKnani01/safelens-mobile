@@ -76,7 +76,7 @@ class ActionsScreenState extends State<ActionsScreen> {
             child: GradientHeader(
               photo: Photos.flare,
               dust: Dust.embers,
-              overlay: SafeLensGradients.photoViolet,
+              overlay: SafeLensGradients.photoPetrol,
               alignment: const Alignment(0.3, -0.6),
               child: SafeArea(
                 bottom: false,

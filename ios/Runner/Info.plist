@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>SafeLens</string>
+	<string>DerrickSafe</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -13,7 +13,7 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>SafeLens</string>
+	<string>DerrickSafe</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -48,15 +48,15 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>SafeLens photographie les dangers et les chantiers que vous signalez.</string>
+	<string>DerrickSafe photographie les dangers et les chantiers que vous signalez.</string>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>SafeLens se connecte au serveur SafeLens de votre site.</string>
+	<string>DerrickSafe se connecte au serveur DerrickSafe de votre site.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>SafeLens indique où se trouve le danger signalé, propose le site le plus proche et, si vous lancez un SOS, montre votre position aux secours du site.</string>
+	<string>DerrickSafe indique où se trouve le danger signalé, propose le site le plus proche et, si vous lancez un SOS, montre votre position aux secours du site.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>SafeLens enregistre votre note vocale pour rédiger le rapport.</string>
+	<string>DerrickSafe enregistre votre note vocale pour rédiger le rapport.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>SafeLens joint les photos que vous choisissez à vos signalements.</string>
+	<string>DerrickSafe joint les photos que vous choisissez à vos signalements.</string>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>
 	<key>UIMainStoryboardFile</key>

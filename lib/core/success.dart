@@ -124,7 +124,7 @@ class _BurstPainter extends CustomPainter {
   final Color color;
   final bool check;
 
-  static const _palette = [SafeLensColors.orange, SafeLensColors.pink, SafeLensColors.brandViolet, SafeLensColors.amber, SafeLensColors.teal];
+  static const _palette = [SafeLensColors.orange, Color(0xFFFFA36B), SafeLensColors.brandPetrol, SafeLensColors.amber, SafeLensColors.teal];
 
   static double _part(double t, double a, double b, [Curve curve = Curves.easeOutCubic]) =>
       curve.transform(((t - a) / (b - a)).clamp(0.0, 1.0));

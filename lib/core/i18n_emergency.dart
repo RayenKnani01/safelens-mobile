@@ -37,14 +37,14 @@ const Map<String, (String, String)> emergencyTexts = {
   'Recherche de votre position…': ('جارٍ تحديد مكانك…', 'Finding your position…'),
   'Position introuvable': ('تعذّر تحديد المكان', 'Position not found'),
   'L’alerte part quand même, avec votre nom et le site.': ('سيُرسل التنبيه مع اسمك والموقع.', 'The alert still goes out, with your name and the site.'),
-  'SafeLens s’ajoute à l’alarme, à la radio et au plan d’urgence du site. Il ne les remplace pas.': (
-    'SafeLens يُكمّل جهاز الإنذار والراديو وخطة طوارئ الموقع ولا يعوّضها.',
-    'SafeLens adds to the site’s alarm, radio and emergency plan. It does not replace them.'
+  'DerrickSafe s’ajoute à l’alarme, à la radio et au plan d’urgence du site. Il ne les remplace pas.': (
+    'DerrickSafe يُكمّل جهاز الإنذار والراديو وخطة طوارئ الموقع ولا يعوّضها.',
+    'DerrickSafe adds to the site’s alarm, radio and emergency plan. It does not replace them.'
   ),
   'Votre SOS n’est pas encore parti': ('لم يُرسل نداؤك بعد', 'Your SOS has not gone out yet'),
-  'Pas de réponse du serveur. SafeLens réessaie toutes les 5 secondes : gardez l’application ouverte, et appelez.': (
-    'الخادم لا يستجيب. يعيد SafeLens المحاولة كل 5 ثوانٍ: أبقِ التطبيق مفتوحًا واتصل بالهاتف.',
-    'The server is not answering. SafeLens tries again every 5 seconds: keep the app open, and call.'
+  'Pas de réponse du serveur. DerrickSafe réessaie toutes les 5 secondes : gardez l’application ouverte, et appelez.': (
+    'الخادم لا يستجيب. يعيد DerrickSafe المحاولة كل 5 ثوانٍ: أبقِ التطبيق مفتوحًا واتصل بالهاتف.',
+    'The server is not answering. DerrickSafe tries again every 5 seconds: keep the app open, and call.'
   ),
   'Choisissez le site à prévenir.': ('اختر الموقع المراد تنبيهه.', 'Choose the site to alert.'),
   'Annuler le SOS': ('إلغاء النداء', 'Cancel the SOS'),
@@ -98,7 +98,7 @@ const Map<String, (String, String)> emergencyTexts = {
   'répondu par {0}': ('أجاب عنه {0}', 'answered by {0}'),
   'Touchez un nom pour répondre à sa place, si vous l’avez vu ou joint.': ('المس اسمًا للإجابة عنه إذا رأيته أو اتصلت به.', 'Tap a name to answer for someone you have seen or reached.'),
   'En sécurité : je l’ai vu ou joint': ('في أمان: رأيته أو اتصلت به', 'Safe: I have seen or reached them'),
-  'Son téléphone ne sonne pas si SafeLens est fermé : appelez-le.': ('هاتفه لا يرن إذا كان SafeLens مغلقًا: اتصل به.', 'Their phone stays silent when SafeLens is closed: call them.'),
+  'Son téléphone ne sonne pas si DerrickSafe est fermé : appelez-le.': ('هاتفه لا يرن إذا كان DerrickSafe مغلقًا: اتصل به.', 'Their phone stays silent when DerrickSafe is closed: call them.'),
   'Personne n’est affecté à ce site : l’appel est vide. L’administrateur affecte les sites dans « Comptes ».': (
     'لا يوجد أحد معيّن لهذا الموقع: قائمة النداء فارغة. يعيّن المسؤول المواقع في «الحسابات».',
     'Nobody is assigned to this site, so the roll call is empty. The administrator assigns sites in “Accounts”.'

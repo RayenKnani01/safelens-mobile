@@ -63,7 +63,24 @@ AuthController signedIn() => AuthController(PhoneApi())
 AppNotification note(String id, {bool read = false}) =>
     AppNotification.fromJson({'id': id, 'kind': 'incident_critical', 'title': 't', 'body': '', 'read': read, 'createdAt': '2026-12-27T10:00:00.000Z'});
 
+
+/// L'ancien nom ne doit plus apparaître à l'écran ; il reste dans les noms techniques (classes, stockage, serveur).
+final _oldName = RegExp(r"(?<![A-Za-z_])(SafeLens|SAFELENS)(?![A-Za-z_])");
+
 void main() {
+  test('le nom affiché est DerrickSafe partout, téléphone compris', () {
+    final sources = [
+      ...Directory('lib').listSync(recursive: true).whereType<File>().where((f) => f.path.endsWith('.dart')),
+      ...Directory('ios/Runner').listSync(recursive: true).whereType<File>().where((f) => f.path.endsWith('.plist') || f.path.endsWith('.strings') || f.path.endsWith('.swift')),
+      File('android/app/src/main/AndroidManifest.xml'),
+    ];
+    for (final f in sources) {
+      expect(_oldName.hasMatch(f.readAsStringSync()), isFalse, reason: f.path);
+    }
+    expect(File('android/app/src/main/AndroidManifest.xml').readAsStringSync(), contains('android:label="DerrickSafe"'));
+    expect(File('ios/Runner/Info.plist').readAsStringSync(), contains('<string>DerrickSafe</string>'));
+  });
+
   tearDown(() {
     AppSettings.instance.reset();
     SafeLensColors.dark = false;
@@ -102,7 +119,7 @@ void main() {
               ('titre du champ', SafeLensColors.muted, Color.alphaBlend(SafeLensColors.field, on)),
             ],
           ('texte ambre', SafeLensColors.onAmber, SafeLensColors.softAmber),
-          ('violet', SafeLensColors.violet, c),
+          ('petrol', SafeLensColors.petrol, c),
           for (final s in Severity.values) ('gravité ${s.name}', SafeLensColors.readable(s.color, on: s.softColor), s.softColor),
           for (final s in [SafeLensColors.orange, SafeLensColors.teal, SafeLensColors.red, SafeLensColors.sky, SafeLensColors.amber]) ('lisible', SafeLensColors.readable(s), c),
         ]) {

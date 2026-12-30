@@ -3,6 +3,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import '../../core/adaptive.dart';
 import '../../core/icons.dart';
 import '../../core/api_client.dart';
+import '../../core/brand.dart';
 import '../../core/i18n.dart';
 
 import '../../core/motion.dart';
@@ -103,7 +104,7 @@ class _LoginScreenState extends State<LoginScreen> with FormRunner {
     final c = _challenge;
     if (c == null) return tr('Connectez-vous pour signaler un danger sur site.');
     if (_recovery) return tr('Saisissez l’un de vos codes de secours. Il ne servira qu’une fois.');
-    if (c.totp) return tr('Ouvrez votre application d’authentification et recopiez le code SafeLens.');
+    if (c.totp) return tr('Ouvrez votre application d’authentification et recopiez le code DerrickSafe.');
     return tr('Nouvel appareil : un code a été envoyé à {0}. Il expire dans 10 minutes.', [c.emailHint]);
   }
 
@@ -171,8 +172,8 @@ class _LoginScreenState extends State<LoginScreen> with FormRunner {
                   padding: const EdgeInsets.fromLTRB(24, 28, 24, 0),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Row(children: [
-                      const _Logo().animate().scale(duration: 600.ms, curve: Curves.easeOutBack),
-                      const Spacer(),
+                      Expanded(child: const BrandLogo(height: 58).animate().fadeIn(duration: 500.ms).slideX(begin: -0.08, curve: Curves.easeOut)),
+                      const SizedBox(width: 12),
                       _LangMenu(),
                     ]),
                     const SizedBox(height: 22),
@@ -211,7 +212,7 @@ class _LoginScreenState extends State<LoginScreen> with FormRunner {
             child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               // Le cadenas n'est affiché que si l'adresse de l'API est en HTTPS.
               if (_serverUrl.startsWith('https')) ...[AppIcon(Icons.lock_rounded, size: 15, color: SafeLensColors.muted), const SizedBox(width: 6)],
-              Text(tr(_serverUrl.startsWith('https') ? 'Connexion chiffrée · SafeLens pour ETAP' : 'SafeLens pour ETAP'), style: TextStyle(color: SafeLensColors.muted, fontSize: 12)),
+              Text(tr(_serverUrl.startsWith('https') ? 'Connexion chiffrée · DerrickSafe pour ETAP' : 'DerrickSafe pour ETAP'), style: TextStyle(color: SafeLensColors.muted, fontSize: 12)),
             ]),
           ),
           if (_challenge == null)
@@ -229,24 +230,6 @@ class _LoginScreenState extends State<LoginScreen> with FormRunner {
             ),
         ]),
       ),
-    );
-  }
-}
-
-class _Logo extends StatelessWidget {
-  const _Logo();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 64,
-      height: 64,
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.22),
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.5), width: 1.5),
-      ),
-      child: const AppIcon(Icons.verified_user_rounded, color: Colors.white, size: 34),
     );
   }
 }

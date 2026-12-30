@@ -277,7 +277,7 @@ void main() {
     ]));
     await open(t, detail(api));
     // Données saisies par l'équipe, gardées telles quelles.
-    const typed = ['Nettoyage', 'PT-2026', 'El Borma', 'Ali Trabelsi', 'Sami Ben Ali', 'Vannes V-31', 'SafeLens', '/'];
+    const typed = ['Nettoyage', 'PT-2026', 'El Borma', 'Ali Trabelsi', 'Sami Ben Ali', 'Vannes V-31', 'DerrickSafe', '/'];
     final french = t
         .widgetList<Text>(find.byType(Text))
         .map((w) => w.data ?? '')

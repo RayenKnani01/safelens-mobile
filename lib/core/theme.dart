@@ -5,56 +5,57 @@ import 'package:flutter/services.dart';
 
 import 'motion.dart';
 
-/// iPhone : police, barres, listes et icônes d'Apple. Android garde le dessin SafeLens.
+/// iPhone : police, barres, listes et icônes d'Apple. Android garde le dessin DerrickSafe.
 bool get isIos => defaultTargetPlatform == TargetPlatform.iOS;
 
-/// Palette SafeLens. Les couleurs de la marque sont fixes ; textes et surfaces suivent le mode clair ou sombre.
+/// Palette DerrickSafe. Les couleurs de la marque sont fixes ; textes et surfaces suivent le mode clair ou sombre.
 class SafeLensColors {
   /// Mode sombre actif. Fixé par l'application avant de construire les écrans (voir main.dart).
   static bool dark = false;
 
   // Marque
-  static const orange = Color(0xFFFF6A2B);
-  static const pink = Color(0xFFFF3D7F);
-  static const brandViolet = Color(0xFF6D4AFF);
+  static const orange = Color(0xFFFF6B1A);
+
+  /// Bleu pétrole du logo, éclairci : boutons secondaires, icônes, étapes en cours.
+  static const brandPetrol = Color(0xFF1B6A7D);
   static const teal = Color(0xFF12C8A2);
   static const amber = Color(0xFFFFB020);
   static const red = Color(0xFFFF4D5E);
   static const sky = Color(0xFF2BA8FF);
 
-  /// Fond nuit derrière les photos : le même dans les deux modes.
-  static const night = Color(0xFF0E1636);
+  /// Bleu pétrole du logo : fonds et voiles, le même dans les deux modes.
+  static const night = Color(0xFF0B3C49);
 
   /// Fond d'un bouton principal de l'iPhone : texte blanc lisible dans les deux modes.
-  static const action = Color(0xFFD2420B);
+  static const action = Color(0xFFCB4209);
 
   static Color _pick(Color light, Color darkAndroid, Color lightIos, Color darkIos) =>
       isIos ? (dark ? darkIos : lightIos) : (dark ? darkAndroid : light);
 
-  /// Violet en texte ou en icône : éclairci en mode sombre.
-  static Color get violet => dark ? const Color(0xFF9C86FF) : brandViolet;
+  /// Pétrole en texte ou en icône : éclairci en mode sombre.
+  static Color get petrol => dark ? const Color(0xFF7CC4D2) : brandPetrol;
 
   /// Orange en texte : lien, onglet choisi.
   static Color get accent => dark ? const Color(0xFFFF8A50) : (isIos ? action : orange);
 
   // Texte et surfaces
-  static Color get ink => _pick(night, const Color(0xFFF1F3FB), const Color(0xFF111114), const Color(0xFFF5F5F7));
-  static Color get muted => _pick(const Color(0xFF5B6488), const Color(0xFFA7AFCB), const Color(0xFF63636A), const Color(0xFFA3A3AB));
-  static Color get background => _pick(const Color(0xFFF4F6FF), const Color(0xFF0B1020), const Color(0xFFF2F2F7), const Color(0xFF000000));
-  static Color get card => _pick(Colors.white, const Color(0xFF171D31), Colors.white, const Color(0xFF1C1C1E));
+  static Color get ink => _pick(const Color(0xFF0A2E38), const Color(0xFFEEF5F6), const Color(0xFF111114), const Color(0xFFF5F5F7));
+  static Color get muted => _pick(const Color(0xFF51686F), const Color(0xFF9DB4BA), const Color(0xFF63636A), const Color(0xFFA3A3AB));
+  static Color get background => _pick(const Color(0xFFF2F6F7), const Color(0xFF07191F), const Color(0xFFF2F2F7), const Color(0xFF000000));
+  static Color get card => _pick(Colors.white, const Color(0xFF0F272F), Colors.white, const Color(0xFF1C1C1E));
 
   /// Panneau posé au-dessus de l'écran, et champs dans une carte.
-  static Color get raised => _pick(Colors.white, const Color(0xFF1F2740), const Color(0xFFF2F2F7), const Color(0xFF2C2C2E));
+  static Color get raised => _pick(Colors.white, const Color(0xFF16343E), const Color(0xFFF2F2F7), const Color(0xFF2C2C2E));
   /// Champ de saisie de l'iPhone : gris translucide, visible sur une carte comme sur le fond de l'écran.
   static Color get field => dark ? const Color(0x3D767680) : const Color(0x1F767680);
   /// Panneau du bas : sur l'iPhone en mode sombre, il se détache du fond noir.
   static Color get sheet => isIos && dark ? card : background;
-  static Color get line => _pick(const Color(0xFFE6E9F5), const Color(0xFF2B3350), const Color(0xFFDCDCE1), const Color(0xFF38383A));
-  static Color get hint => _pick(const Color(0xFF9AA1BE), const Color(0xFF7780A0), const Color(0xFF8E8E93), const Color(0xFF7C7C82));
+  static Color get line => _pick(const Color(0xFFDFE8EA), const Color(0xFF23434D), const Color(0xFFDCDCE1), const Color(0xFF38383A));
+  static Color get hint => _pick(const Color(0xFF8FA3A9), const Color(0xFF6F8990), const Color(0xFF8E8E93), const Color(0xFF7C7C82));
 
   // Fonds doux
   static Color _soft(Color c, Color light) => dark ? Color.alphaBlend(c.withValues(alpha: 0.2), card) : light;
-  static Color get softViolet => _soft(brandViolet, const Color(0xFFEEEAFF));
+  static Color get softPetrol => _soft(brandPetrol, const Color(0xFFE1EEF1));
   static Color get softOrange => _soft(orange, const Color(0xFFFFF0E8));
   static Color get softTeal => _soft(teal, const Color(0xFFE2FAF4));
   static Color get softRed => _soft(red, const Color(0xFFFFE8EB));
@@ -89,44 +90,45 @@ class SafeLensColors {
 
 class SafeLensGradients {
   /// Bouton principal, bouton « + ».
-  static const brand = LinearGradient(colors: [SafeLensColors.orange, SafeLensColors.pink]);
+  static const brand = LinearGradient(colors: [Color(0xFFE0540B), SafeLensColors.action]);
 
   /// En-têtes d'écran.
   static const hero = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [SafeLensColors.orange, SafeLensColors.pink, SafeLensColors.brandViolet],
-    stops: [0, 0.55, 1],
+    colors: [SafeLensColors.night, SafeLensColors.brandPetrol, Color(0xFF2A8092)],
+    stops: [0, 0.6, 1],
   );
 
-  /// Voile posé sur les photos : sombre du côté du texte, couleurs de la marque à l'opposé.
+  /// Voile posé sur les photos : pétrole du côté du texte, orange à l'opposé, brun entre les deux.
+  /// Du pétrole sur un ciel jaune donnerait du vert.
   static const photo = LinearGradient(
     begin: AlignmentDirectional.topStart,
     end: AlignmentDirectional.bottomEnd,
-    colors: [Color(0xD90E1636), Color(0x992A1A6B), Color(0x80C22A6A), Color(0x66FF6A2B)],
-    stops: [0, 0.42, 0.8, 1],
+    colors: [Color(0xE60B3C49), Color(0xB31B262C), Color(0x6B3A1E14), Color(0x66FF6B1A)],
+    stops: [0, 0.4, 0.78, 1],
   );
 
-  /// Variante violette (actions, inspections).
-  static const photoViolet = LinearGradient(
+  /// Variante sans orange (actions, inspections).
+  static const photoPetrol = LinearGradient(
     begin: AlignmentDirectional.topStart,
     end: AlignmentDirectional.bottomEnd,
-    colors: [Color(0xD90E1636), Color(0xA63B1FA8), Color(0x806D4AFF)],
+    colors: [Color(0xE60B3C49), Color(0xB31C2B33), Color(0x8C243640)],
   );
 
   /// Photo plein écran avec le texte en bas.
   static const photoTall = LinearGradient(
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
-    colors: [Color(0x800E1636), Color(0x140E1636), Color(0xB30E1636), Color(0xF20E1636)],
+    colors: [Color(0xB30B2A33), Color(0x14181A1E), Color(0xA8181C20), Color(0xF2082E39)],
     stops: [0, 0.3, 0.62, 1],
   );
 
   /// Carte « Nouveau signalement ».
-  static const violet = LinearGradient(
+  static const petrol = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [SafeLensColors.brandViolet, Color(0xFF8F55FF), SafeLensColors.pink],
+    colors: [SafeLensColors.night, Color(0xFF14505F), SafeLensColors.brandPetrol],
   );
 }
 
@@ -198,10 +200,10 @@ class SafeLensTheme {
       brightness: dark ? Brightness.dark : Brightness.light,
       fontFamily: font,
       colorScheme: ColorScheme.fromSeed(
-        seedColor: SafeLensColors.brandViolet,
+        seedColor: SafeLensColors.brandPetrol,
         brightness: dark ? Brightness.dark : Brightness.light,
         primary: ios ? SafeLensColors.accent : SafeLensColors.orange,
-        secondary: SafeLensColors.violet,
+        secondary: SafeLensColors.petrol,
         surface: card,
         onSurface: ink,
         error: SafeLensColors.red,
@@ -251,7 +253,7 @@ class SafeLensTheme {
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: ios ? SafeLensColors.accent : SafeLensColors.violet,
+          foregroundColor: ios ? SafeLensColors.accent : SafeLensColors.petrol,
           minimumSize: Size(gloves ? 64 : 48, gloves ? 56 : 44),
           textStyle: TextStyle(fontFamily: font, fontSize: ios ? 16 : null, fontWeight: ios ? FontWeight.w500 : FontWeight.w700),
         ),
@@ -268,7 +270,7 @@ class SafeLensTheme {
         fillColor: fill,
         contentPadding: ios ? EdgeInsets.fromLTRB(16, gloves ? 14 : 9, 16, gloves ? 14 : 9) : EdgeInsets.symmetric(horizontal: 16, vertical: gloves ? 22 : 16),
         labelStyle: TextStyle(color: muted, fontWeight: FontWeight.w500),
-        floatingLabelStyle: TextStyle(color: ios ? SafeLensColors.accent : SafeLensColors.violet, fontWeight: FontWeight.w600),
+        floatingLabelStyle: TextStyle(color: ios ? SafeLensColors.accent : SafeLensColors.petrol, fontWeight: FontWeight.w600),
         hintStyle: TextStyle(color: SafeLensColors.hint),
         prefixIconColor: muted,
         suffixIconColor: muted,
@@ -280,8 +282,8 @@ class SafeLensTheme {
       ),
       segmentedButtonTheme: SegmentedButtonThemeData(
         style: ButtonStyle(
-          backgroundColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? SafeLensColors.softViolet : card),
-          foregroundColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? SafeLensColors.violet : muted),
+          backgroundColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? SafeLensColors.softPetrol : card),
+          foregroundColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? SafeLensColors.petrol : muted),
           side: WidgetStatePropertyAll(BorderSide(color: line, width: 1.2)),
           textStyle: WidgetStatePropertyAll(TextStyle(fontFamily: font, fontWeight: FontWeight.w600, fontSize: 13)),
           shape: WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
@@ -301,7 +303,7 @@ class SafeLensTheme {
         labelStyle: TextStyle(fontFamily: font, fontWeight: FontWeight.w600, fontSize: 12.5, color: ink),
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
-        backgroundColor: ios ? SafeLensColors.action : SafeLensColors.brandViolet,
+        backgroundColor: ios ? SafeLensColors.action : SafeLensColors.brandPetrol,
         foregroundColor: Colors.white,
         elevation: ios ? 2 : null,
         shape: const StadiumBorder(),

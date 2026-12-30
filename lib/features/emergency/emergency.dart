@@ -10,9 +10,9 @@ import '../../core/offline_cache.dart';
 import '../../core/theme.dart';
 import '../sites/site.dart';
 
-/// Rouge des urgences et violet des exercices : texte blanc lisible dessus.
+/// Rouge des urgences et bleu pétrole des exercices : texte blanc lisible dessus.
 const emergencyRed = Color(0xFFD92D45);
-const drillViolet = Color(0xFF5B38E8);
+const drillBlue = Color(0xFF14677C);
 const safeGreen = Color(0xFF08755F);
 
 /// Numéros nationaux tunisiens.
@@ -122,7 +122,7 @@ class RollCallPerson {
   final String note;
   final Fix? position;
 
-  /// Son téléphone sonne même SafeLens fermé ; seuls les responsables le savent.
+  /// Son téléphone sonne même DerrickSafe fermé ; seuls les responsables le savent.
   final bool? reachable;
 }
 
@@ -172,7 +172,7 @@ class Emergency {
   final List<RollCallPerson> people;
 
   int get answered => total - counts[PersonStatus.waiting]!;
-  Color get tone => !active ? SafeLensColors.night : drill ? drillViolet : emergencyRed;
+  Color get tone => !active ? SafeLensColors.night : drill ? drillBlue : emergencyRed;
   String get title => drill ? tr('Exercice') : sos ? tr('SOS') : tr('Évacuation');
 }
 

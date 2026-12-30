@@ -35,7 +35,7 @@ class MainActivity : FlutterActivity() {
                     "call" -> result.success(open("tel:" + (call.argument<String>("number") ?: ""), "tel", Intent.ACTION_DIAL))
                     "alertsAllowed" -> ask(result)
                     "alert" -> {
-                        show(call.argument<String>("id") ?: "", call.argument<String>("title") ?: "SafeLens", call.argument<String>("body") ?: "")
+                        show(call.argument<String>("id") ?: "", call.argument<String>("title") ?: "DerrickSafe", call.argument<String>("body") ?: "")
                         result.success(null)
                     }
                     "clearAlerts" -> {
@@ -77,7 +77,7 @@ class MainActivity : FlutterActivity() {
 
     private fun show(id: String, title: String, body: String) {
         val builder = if (Build.VERSION.SDK_INT >= 26) {
-            manager.createNotificationChannel(NotificationChannel(ALERTS, "SafeLens", NotificationManager.IMPORTANCE_HIGH))
+            manager.createNotificationChannel(NotificationChannel(ALERTS, "DerrickSafe", NotificationManager.IMPORTANCE_HIGH))
             Notification.Builder(this, ALERTS)
         } else {
             @Suppress("DEPRECATION")
@@ -86,7 +86,7 @@ class MainActivity : FlutterActivity() {
         val tap = Intent(this, MainActivity::class.java).putExtra(ALERTS, id).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
         val notification = builder
             .setSmallIcon(R.drawable.ic_alert)
-            .setColor(0xFFFF6A2B.toInt())
+            .setColor(0xFFFF6B1A.toInt())
             .setContentTitle(title)
             .setContentText(body)
             .setStyle(Notification.BigTextStyle().bigText(body))

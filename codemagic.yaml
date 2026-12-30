@@ -3,7 +3,7 @@
 # Rien ne démarre tout seul : les 250 minutes gratuites du mois ne partent que sur demande.
 workflows:
   iphone:
-    name: SafeLens iPhone
+    name: DerrickSafe iPhone
     instance_type: mac_mini_m2
     max_build_duration: 45
     environment:
@@ -47,8 +47,8 @@ workflows:
           set -e
           mkdir -p build/ipa/Payload
           cp -R build/ios/iphoneos/Runner.app build/ipa/Payload/
-          cd build/ipa && zip -qry SafeLens.ipa Payload
+          cd build/ipa && zip -qry DerrickSafe.ipa Payload
     artifacts:
-      - build/ipa/SafeLens.ipa
+      - build/ipa/DerrickSafe.ipa
       - /tmp/xcodebuild_logs/*.log
       - /tmp/cocoapods.log

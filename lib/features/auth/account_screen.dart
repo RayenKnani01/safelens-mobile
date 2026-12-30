@@ -99,7 +99,7 @@ class _AccountScreenState extends State<AccountScreen> {
               SliverPadding(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
                 sliver: SliverList.list(children: [
-                  _Row(Icons.person_outline_rounded, SafeLensColors.violet, tr('Nom complet'), u?.fullName ?? '', () => _open(NameScreen(auth: auth))),
+                  _Row(Icons.person_outline_rounded, SafeLensColors.petrol, tr('Nom complet'), u?.fullName ?? '', () => _open(NameScreen(auth: auth))),
                   _Row(Icons.mail_outline_rounded, SafeLensColors.sky, tr('Adresse e-mail'), u?.email ?? '', () => _open(EmailScreen(auth: auth))),
                   _Row(Icons.lock_outline_rounded, SafeLensColors.orange, tr('Mot de passe'), '••••••••', () => _open(PasswordScreen(auth: auth))),
                   _Row(Icons.phonelink_lock_rounded, SafeLensColors.teal, tr('Application d’authentification'),
@@ -433,7 +433,7 @@ class _TotpScreenState extends State<TotpScreen> with FormRunner {
             ]
           : setup != null
               ? [
-                  Text(tr('1. Installez une application gratuite, par exemple Google Authenticator.\n2. Ajoutez SafeLens avec le bouton ou la clé.\n3. Saisissez le code affiché.'),
+                  Text(tr('1. Installez une application gratuite, par exemple Google Authenticator.\n2. Ajoutez DerrickSafe avec le bouton ou la clé.\n3. Saisissez le code affiché.'),
                       style: const TextStyle(height: 1.6)),
                   const SizedBox(height: 16),
                   OutlinedButton.icon(

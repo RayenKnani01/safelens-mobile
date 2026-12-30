@@ -284,7 +284,7 @@ class _SitePickerScreenState extends State<SitePickerScreen> with TickerProvider
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(colors: [s.kind.color, Color.lerp(s.kind.color, SafeLensColors.pink, 0.5)!]),
+                  gradient: LinearGradient(colors: [s.kind.color, Color.lerp(s.kind.color, SafeLensColors.night, 0.35)!]),
                   borderRadius: BorderRadius.circular(18),
                   boxShadow: SafeLensShadows.glow(s.kind.color),
                 ),
@@ -349,7 +349,7 @@ class _Pin extends StatelessWidget {
           width: 42,
           height: 42,
           decoration: BoxDecoration(
-            gradient: LinearGradient(colors: [c, Color.lerp(c, SafeLensColors.pink, 0.45)!]),
+            gradient: LinearGradient(colors: [c, Color.lerp(c, SafeLensColors.night, 0.35)!]),
             shape: BoxShape.circle,
             border: Border.all(color: Colors.white, width: 3),
             boxShadow: SafeLensShadows.glow(c),
@@ -435,7 +435,7 @@ class _SiteTile extends StatelessWidget {
             const SizedBox(width: 8),
             Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
               if (site.distanceLabel != null)
-                Text(site.distanceLabel!, style: TextStyle(color: SafeLensColors.violet, fontWeight: FontWeight.w700, fontSize: 12.5)),
+                Text(site.distanceLabel!, style: TextStyle(color: SafeLensColors.petrol, fontWeight: FontWeight.w700, fontSize: 12.5)),
               if (mine)
                 Text(tr('Mon site'), style: TextStyle(color: SafeLensColors.readable(SafeLensColors.teal), fontWeight: FontWeight.w700, fontSize: 11.5)),
             ]),

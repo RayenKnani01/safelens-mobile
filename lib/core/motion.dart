@@ -41,7 +41,7 @@ class Photos {
 /// Ce qui flotte devant la photo.
 enum Dust { none, sand, embers }
 
-/// Photo vivante : zoom lent, parallaxe au défilement, sable ou étincelles, voile aux couleurs SafeLens.
+/// Photo vivante : zoom lent, parallaxe au défilement, sable ou étincelles, voile aux couleurs DerrickSafe.
 /// Le voile est le plus sombre du côté du texte (début de ligne) pour garder un contraste suffisant.
 class PhotoBackdrop extends StatefulWidget {
   const PhotoBackdrop({

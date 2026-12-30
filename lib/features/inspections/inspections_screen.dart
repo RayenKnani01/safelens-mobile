@@ -152,7 +152,7 @@ class _InspectionCard extends StatelessWidget {
         ? (i.nonConformities > 0 ? SafeLensColors.amber : SafeLensColors.teal)
         : i.overdue
             ? SafeLensColors.red
-            : SafeLensColors.violet;
+            : SafeLensColors.petrol;
     return AppCard(
       key: Key('inspection-${i.id}'),
       onTap: () => onTap(context),

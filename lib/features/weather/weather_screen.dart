@@ -134,7 +134,7 @@ class _WeatherScreenState extends State<WeatherScreen> {
     final now = s.now;
     final hours = day == null ? const <HourWeather>[] : s.hours.where((h) => sameDay(h.at, day.day) && (h.at.hour >= 5 || h.level > 0 || sameDay(h.at, DateTime.now()))).toList(); // la nuit calme des jours suivants est passée
     return [
-      if (info.replay != null) _Banner(Icons.replay_rounded, tr('Essai : météo du {0}, affichée comme si c’était aujourd’hui.', [dayText(DateTime.parse(info.replay!))]), SafeLensColors.softViolet, SafeLensColors.ink),
+      if (info.replay != null) _Banner(Icons.replay_rounded, tr('Essai : météo du {0}, affichée comme si c’était aujourd’hui.', [dayText(DateTime.parse(info.replay!))]), SafeLensColors.softPetrol, SafeLensColors.ink),
       if (info.old)
         _Banner(Icons.wifi_off_rounded, tr('Prévision trop ancienne : fiez-vous à la météo sur place.'), SafeLensColors.softRed, SafeLensColors.readable(SafeLensColors.red, on: SafeLensColors.softRed)),
       if (now != null && !info.old) _Now(now),

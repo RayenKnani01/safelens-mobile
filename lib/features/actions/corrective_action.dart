@@ -102,7 +102,7 @@ class CorrectiveAction {
       ? SafeLensColors.red
       : switch (status) {
           ActionStatus.open => SafeLensColors.amber,
-          ActionStatus.done => SafeLensColors.violet,
+          ActionStatus.done => SafeLensColors.petrol,
           ActionStatus.verified => SafeLensColors.teal,
         };
 

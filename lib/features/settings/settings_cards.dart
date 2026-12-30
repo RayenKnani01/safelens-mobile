@@ -47,7 +47,7 @@ class SettingsCards extends StatelessWidget {
         if (isIos) {
           return AppGroup(children: [
             _picker(Icons.translate_rounded, const Color(0xFF1784E0), tr('Langue de l’application'), language),
-            _picker(Icons.dark_mode_outlined, const Color(0xFF5856D6), tr('Apparence'), look),
+            _picker(Icons.dark_mode_outlined, const Color(0xFF14505F), tr('Apparence'), look),
             if (api != null)
               AppRow(key: const Key('phone-alerts-row'), icon: Icons.notifications_rounded, color: const Color(0xFFD92D45), title: tr('Alertes sur le téléphone'), onTap: openAlerts),
             if (api != null)
@@ -75,7 +75,7 @@ class SettingsCards extends StatelessWidget {
         return Column(children: [
           card(Icons.translate_rounded, SafeLensColors.sky, SafeLensColors.softSky, tr('Langue de l’application'), language),
           const SizedBox(height: 12),
-          card(Icons.dark_mode_outlined, SafeLensColors.violet, SafeLensColors.softViolet, tr('Apparence'), look),
+          card(Icons.dark_mode_outlined, SafeLensColors.petrol, SafeLensColors.softPetrol, tr('Apparence'), look),
           const SizedBox(height: 12),
           if (api != null)
             for (final (key, icon, color, soft, title, open) in [

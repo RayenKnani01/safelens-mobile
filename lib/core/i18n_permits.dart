@@ -98,7 +98,7 @@ const Map<String, (String, String)> permitTexts = {
   'Travaux incompatibles au même moment sur ce site': ('أعمال غير متوافقة في الوقت نفسه في هذا الموقع', 'Incompatible jobs at the same time on this site'),
   'Avant': ('قبل', 'Before'),
   'Après': ('بعد', 'After'),
-  'SafeLens, automatique': ('SafeLens، تلقائي', 'SafeLens, automatic'),
+  'DerrickSafe, automatique': ('DerrickSafe، تلقائي', 'DerrickSafe, automatic'),
   'facultatif': ('اختياري', 'optional'),
   'Mesure de gaz': ('قياس الغاز', 'Gas test'),
   'Recopiez l’écran du détecteur, à l’endroit exact du travail.': ('انقل قراءة الكاشف في مكان العمل بالضبط.', 'Copy the detector screen, at the exact work spot.'),

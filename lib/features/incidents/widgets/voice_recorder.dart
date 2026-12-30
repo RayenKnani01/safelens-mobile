@@ -176,8 +176,8 @@ class _VoiceRecorderState extends State<VoiceRecorder> {
       decoration: BoxDecoration(
         color: SafeLensColors.card,
         borderRadius: BorderRadius.circular(isIos ? SafeLensRadius.card : 24),
-        border: Border.all(color: _recording ? SafeLensColors.pink : Colors.transparent, width: 1.5),
-        boxShadow: _recording ? SafeLensShadows.glow(SafeLensColors.pink) : SafeLensShadows.card,
+        border: Border.all(color: _recording ? SafeLensColors.red : Colors.transparent, width: 1.5),
+        boxShadow: _recording ? SafeLensShadows.glow(SafeLensColors.red) : SafeLensShadows.card,
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
@@ -282,7 +282,7 @@ class _RecordButtonState extends State<_RecordButton> with SingleTickerProviderS
                   height: 60 + 22 * _pulse.value,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: SafeLensColors.pink.withValues(alpha: 0.35 * (1 - _pulse.value)),
+                    color: SafeLensColors.red.withValues(alpha: 0.35 * (1 - _pulse.value)),
                   ),
                 ),
               child!,
@@ -295,10 +295,10 @@ class _RecordButtonState extends State<_RecordButton> with SingleTickerProviderS
                 shape: BoxShape.circle,
                 gradient: widget.enabled
                     ? (widget.recording
-                        ? const LinearGradient(colors: [SafeLensColors.pink, SafeLensColors.red])
+                        ? const LinearGradient(colors: [SafeLensColors.red, Color(0xFFD92D45)])
                         : SafeLensGradients.brand)
                     : const LinearGradient(colors: [SafeLensColors.teal, Color(0xFF0EA5E9)]),
-                boxShadow: SafeLensShadows.glow(widget.recording ? SafeLensColors.pink : SafeLensColors.orange),
+                boxShadow: SafeLensShadows.glow(widget.recording ? SafeLensColors.red : SafeLensColors.orange),
               ),
               child: AnimatedSwitcher(
                 duration: const Duration(milliseconds: 200),
@@ -343,7 +343,7 @@ class _Waveform extends StatelessWidget {
                       gradient: LinearGradient(
                         begin: Alignment.bottomCenter,
                         end: Alignment.topCenter,
-                        colors: [SafeLensColors.orange, SafeLensColors.pink, SafeLensColors.violet],
+                        colors: [SafeLensColors.orange, const Color(0xFFFFA36B), SafeLensColors.petrol],
                       ),
                     ),
                   ),

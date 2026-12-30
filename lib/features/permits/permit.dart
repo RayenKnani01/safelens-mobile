@@ -31,7 +31,7 @@ extension PermitStatusX on PermitStatus {
 
   Color get color => switch (this) {
         PermitStatus.requested || PermitStatus.hseReview || PermitStatus.handedBack => SafeLensColors.amber,
-        PermitStatus.approved => SafeLensColors.violet,
+        PermitStatus.approved => SafeLensColors.petrol,
         PermitStatus.active => SafeLensColors.teal,
         PermitStatus.suspended || PermitStatus.expired => SafeLensColors.red,
         _ => SafeLensColors.muted,

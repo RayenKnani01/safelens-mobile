@@ -70,7 +70,7 @@ void main() {
     await t.enterText(find.byKey(const Key('address')), '192.168.1.7');
     await t.tap(find.byKey(const Key('save-server')));
     await wait();
-    expect(find.text('SafeLens ne répond pas à cette adresse.'), findsOneWidget);
+    expect(find.text('DerrickSafe ne répond pas à cette adresse.'), findsOneWidget);
     expect(api.dio.options.baseUrl, contains('10.0.2.2'));
     await t.enterText(find.byKey(const Key('address')), '192.168.1.194');
     await t.tap(find.byKey(const Key('save-server')));

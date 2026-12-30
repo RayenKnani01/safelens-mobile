@@ -116,7 +116,7 @@ class _OfflineScreenState extends State<OfflineScreen> {
     final row = AppRow(
       key: Key('pack-${p.id}'),
       icon: Icons.mic_rounded,
-      color: SafeLensColors.brandViolet,
+      color: SafeLensColors.brandPetrol,
       title: p.label,
       subtitle: loading
           ? tr('{0} % de {1}', [(_packs.progress(p) * 100).floor(), p.sizeLabel])
