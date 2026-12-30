@@ -280,14 +280,15 @@ void main() {
     expect(seen('Puits EB-12'), 0.25);
     await t.tap(find.byKey(const Key('sign-extinguisher')));
     await t.pump();
-    // Toucher deux fois agrandit, sans grossir les noms hors de proportion.
-    final before = t.getCenter(find.text('Puits EB-12'));
+    // Toucher deux fois agrandit : les signes suivent exactement le dessin.
+    final sign = find.descendant(of: find.byType(PlanOverlay), matching: find.byWidgetPredicate((w) => w is PlanSign && w.kind == MarkerKind.extinguisher)).first;
+    final before = t.getCenter(sign);
     final at = t.getCenter(find.byKey(const Key('plan-image')));
     await t.tapAt(at);
     await t.pump(const Duration(milliseconds: 60));
     await t.tapAt(at);
     await wait(t);
-    expect((t.getCenter(find.text('Puits EB-12')) - at).dx, closeTo((before - at).dx * 2.6, 2));
+    expect((t.getCenter(sign) - at).dx, closeTo((before - at).dx * 2.6, 2));
     expect(t.takeException(), isNull);
   });
 
