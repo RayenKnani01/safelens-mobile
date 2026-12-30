@@ -325,8 +325,9 @@ class _HourColumn extends StatelessWidget {
             width: 42,
             height: 42,
             alignment: Alignment.center,
-            decoration: BoxDecoration(color: h.level == 0 ? SafeLensColors.background : tone.back, borderRadius: BorderRadius.circular(12)),
-            child: h.level == 0 ? null : AppIcon(h.worst.icon, size: 21, color: tone.text),
+            decoration: BoxDecoration(color: tone.back, borderRadius: BorderRadius.circular(12)),
+            // Une case vide ressemble à une image qui n'a pas chargé : « rien à signaler » se voit aussi.
+            child: AppIcon(h.level == 0 ? Icons.check_rounded : h.worst.icon, size: h.level == 0 ? 18 : 21, color: tone.text),
           ),
           const SizedBox(height: 6),
           Text('${h.gust.round()}', style: TextStyle(color: h.levels[Hazard.wind]! > 0 ? SafeLensColors.ink : SafeLensColors.muted, fontSize: 12, fontWeight: h.levels[Hazard.wind]! > 0 ? FontWeight.w700 : FontWeight.w500)),
