@@ -7,6 +7,7 @@ import 'package:safelens_mobile/core/api_client.dart';
 import 'package:safelens_mobile/core/i18n.dart';
 import 'package:safelens_mobile/core/live.dart';
 import 'package:safelens_mobile/core/theme.dart';
+import 'package:safelens_mobile/core/ui.dart';
 import 'package:safelens_mobile/features/auth/auth_controller.dart';
 import 'package:safelens_mobile/features/emergency/auto_evacuation_screen.dart';
 import 'package:safelens_mobile/features/emergency/emergency.dart';
@@ -206,6 +207,8 @@ void main() {
     await t.tap(find.byKey(const Key('evacuation-site')));
     await beat(t);
     await t.tap(find.text('El Borma').last);
+    await beat(t);
+    await t.tap(find.byType(GradientButton));
     await beat(t);
     expect(api.decided, [{'action': 'site', 'siteId': 's1'}]);
     expect(find.text('Évacuation dans'), findsOneWidget);

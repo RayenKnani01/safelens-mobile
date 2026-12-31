@@ -269,16 +269,16 @@ class _AutoEvacuationScreenState extends State<AutoEvacuationScreen> with FormRu
 
 /// Une ligne d'arabe sous le français ou l'anglais : dans une urgence, personne ne change la langue de son téléphone.
 class ArabicLine extends StatelessWidget {
-  const ArabicLine(this.text, {super.key, this.size = 18, this.color = Colors.white, this.center = false});
+  const ArabicLine(this.text, {super.key, this.size = 18, this.height = 1.5, this.color = Colors.white, this.center = false});
 
   final String text;
-  final double size;
+  final double size, height;
   final Color color;
   final bool center;
 
   @override
   Widget build(BuildContext context) => Text(text,
-      textDirection: TextDirection.rtl, locale: const Locale('ar'), textAlign: center ? TextAlign.center : TextAlign.start, style: TextStyle(color: color, fontSize: size, height: 1.5, letterSpacing: 0, fontWeight: FontWeight.w700));
+      textDirection: TextDirection.rtl, locale: const Locale('ar'), textAlign: center ? TextAlign.center : TextAlign.start, style: TextStyle(color: color, fontSize: size, height: height, letterSpacing: 0, fontWeight: FontWeight.w700));
 }
 
 /// Secours à appeler pendant que l'évacuation part.
