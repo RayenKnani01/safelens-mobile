@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 /// Liaison en direct avec le serveur (WebSocket). Il dit seulement ce qui a changé : « incidents », « permits »…

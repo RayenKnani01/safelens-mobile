@@ -153,7 +153,6 @@ const Map<String, (String, String)> emergencyTexts = {
   'Pas de danger : annuler': ('لا يوجد خطر: إلغاء', 'No danger: cancel'),
   'Non, pas de danger': ('لا، لا يوجد خطر', 'No, no danger'),
   'Ce n’est pas ce site': ('ليس هذا الموقع', 'Not this site'),
-  'Choisir le site': ('اختيار الموقع', 'Choose the site'),
   'Quel site faut-il évacuer ?': ('ما هو الموقع الذي يجب إخلاؤه؟', 'Which site must be evacuated?'),
   'Le danger est-il encore là ?': ('هل ما زال الخطر موجودًا؟', 'Is the danger still there?'),
   'Le site n’a pas été reconnu : rien ne part sans votre réponse.': ('لم يتم التعرف على الموقع: لن يبدأ شيء دون ردك.', 'The site was not recognised: nothing starts without your answer.'),

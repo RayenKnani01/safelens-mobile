@@ -26,7 +26,7 @@ class LocalReport {
     );
   }
 
-  static final _gas = RegExp(r"(?<![a-z])(gaz|gas|h2s|gpl|gnl|butane|propane|methane)(?![a-z])|غاز|ڨاز|قاز");
+  static final _anyGas = RegExp(r"(?<![a-z])(gaz|gas|h2s|gpl|gnl|butane|propane|methane)(?![a-z])|غاز|ڨاز|قاز");
   static final _over = RegExp(r"(?<!pas )(?<!pas encore )(?<!not )(?<!not yet )(?<![a-z])(eteinte?s?|maitrisee?s?|sous controle|extinguished|under control|hier|yesterday|exercice|drill)(?![a-z])|تم اطفاء|تحت السيطره|تمرين|البارح");
 
   /// Même règle que le serveur, en plus simple : feu, fumée ou gaz, grave, et pas déjà maîtrisé.
@@ -34,7 +34,7 @@ class LocalReport {
     if (severity != Severity.high && severity != Severity.critical) return false;
     final t = fold(note);
     if (_over.hasMatch(t)) return false;
-    return type == IncidentType.fire || type == IncidentType.smoke || type == IncidentType.leak && _gas.hasMatch(t);
+    return type == IncidentType.fire || type == IncidentType.smoke || type == IncidentType.leak && _anyGas.hasMatch(t);
   }
 
   static String _title(IncidentType type, String where, String note) {
