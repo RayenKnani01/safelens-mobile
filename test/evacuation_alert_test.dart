@@ -86,7 +86,8 @@ void main() {
   for (final ios in [false, true]) {
     testWidgets('${ios ? 'iPhone' : 'Android'} : une évacuation s’affiche seule en moins de 5 secondes, sonne, et montre les bonnes issues', (t) async {
       final api = EscapeApi();
-      await show(t, HomeScreen(auth: AuthController(api)..user = person(), repository: _Reports(api)));
+      // La police des tests est bien plus large que la vraie : il lui faut plus de hauteur pour tout montrer.
+      await show(t, HomeScreen(auth: AuthController(api)..user = person(), repository: _Reports(api)), size: const Size(400, 940));
       sounds.clear();
       api.now = evacuation(avoid: [exit3], message: 'près du bac 3');
       await t.pump(const Duration(seconds: 5));
