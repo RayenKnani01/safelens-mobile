@@ -305,7 +305,7 @@ class EscapeMap extends StatefulWidget {
 
 class _EscapeMapState extends State<EscapeMap> with TickerProviderStateMixin {
   final _zoom = TransformationController();
-  late final _zooming = AnimationController(vsync: this, duration: const Duration(milliseconds: 380))..addListener(() => _zoom.value = _path!.transform(const SpringCurve().transform(_zooming.value)));
+  late final AnimationController _zooming = AnimationController(vsync: this, duration: const Duration(milliseconds: 380))..addListener(() => _zoom.value = _path!.transform(const SpringCurve().transform(_zooming.value)));
   late final _pulse = AnimationController(vsync: this, duration: const Duration(milliseconds: 1500));
   late final Future<Uint8List> _image = widget.repository.image(widget.plan);
   Matrix4Tween? _path;

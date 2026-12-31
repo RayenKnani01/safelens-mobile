@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../core/adaptive.dart';
 import '../../core/device.dart';
 import '../../core/forms.dart';
 import '../../core/i18n.dart';
