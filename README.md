@@ -40,6 +40,7 @@ lib/
 - The alert goes out without GPS (name and site only) and shows as **not sent** until the server has it; it is retried every 5 seconds, and answers too.
 - National numbers (198, 190, 193) and the site's own number are always one tap away.
 - With DerrickSafe closed, a phone only rings if its owner turned on Profile → Alerts on the phone (ntfy).
+- Evacuation or drill: every phone of the site that has the app open shows a full-screen alert within about 5 seconds, with the exits on the site plan, an alarm and a spoken message (`assets/sounds/`, credits inside). It uses the alarm volume on Android and ignores the silent switch on iPhone. It rings until the person answers or mutes it; it rings again if the exits change. The person who launched it is not alerted. A closed app stays silent.
 - It adds to the site's alarm, radio and emergency plan. It does not replace them.
 
 ## Site weather

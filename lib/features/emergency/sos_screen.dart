@@ -9,6 +9,7 @@ import '../../core/device.dart';
 import '../../core/forms.dart';
 import '../../core/i18n.dart';
 import '../../core/icons.dart';
+import '../../core/sheets.dart';
 import '../../core/theme.dart';
 import '../../core/ui.dart';
 import '../auth/user.dart';
@@ -18,6 +19,7 @@ import '../sites/site_picker_screen.dart';
 import '../sites/site_plan.dart';
 import 'emergency.dart';
 import 'emergency_screen.dart';
+import 'evacuation_alert.dart';
 
 /// Entrée de l'urgence, toujours visible en haut de l'accueil.
 class SosPill extends StatelessWidget {
@@ -151,21 +153,19 @@ class _SosScreenState extends State<SosScreen> with FormRunner {
   Future<void> _evacuate({required bool drill}) async {
     final s = _site;
     if (s == null) return _chooseSite();
-    final ok = await confirmDialog(
+    final e = await openSheet<Emergency>(
       context,
-      title: drill ? tr('Lancer un exercice ?') : tr('Faire évacuer le site ?'),
-      text: drill
-          ? tr('{0} : tout le monde reçoit une alerte marquée « Exercice » et doit répondre à l’appel.', [s.name])
-          : tr('{0} : tout le monde reçoit une alerte et doit répondre à l’appel.', [s.name]),
-      action: drill ? tr('Lancer') : tr('Faire évacuer'),
-      danger: !drill,
+      EvacuateSheet(
+        boards: SiteBoardRepository(_repository.api),
+        siteId: s.id,
+        siteName: s.name,
+        drill: drill,
+        onStart: (avoid) => _center.repository.start(sos: false, siteId: s.id, drill: drill, avoid: avoid),
+      ),
     );
-    if (!ok || !mounted) return;
-    Emergency? e;
-    await run(() async => e = await _center.repository.start(sos: false, siteId: s.id, drill: drill));
     if (e == null || !mounted) return;
     unawaited(_center.refresh());
-    _open(e!);
+    _open(e);
   }
 
   @override

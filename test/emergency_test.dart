@@ -284,7 +284,8 @@ void main() {
     await show(t, SosScreen(center: center, user: person(role: Role.supervisor), locate: here, showMap: false));
     await t.tap(find.byKey(const Key('drill')));
     await t.pump(const Duration(milliseconds: 400));
-    await t.tap(find.byKey(const Key('confirm')));
+    await t.pump(const Duration(milliseconds: 400));
+    await t.tap(find.byKey(const Key('start-evacuation')));
     for (var i = 0; i < 4; i++) {
       await t.pump(const Duration(milliseconds: 300));
     }
@@ -345,7 +346,7 @@ void main() {
       await t.pump(const Duration(milliseconds: 300));
     }
     expect(find.byType(EmergencyScreen), findsOneWidget);
-    expect(find.text('Je suis en sécurité'), findsOneWidget);
+    expect(find.text('Je suis sorti, en sécurité'), findsOneWidget); // un exercice ouvre l'alarme et le plan
     await t.pumpWidget(const SizedBox());
     await t.pump(const Duration(seconds: 1));
   }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));

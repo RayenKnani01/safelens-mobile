@@ -119,7 +119,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       ..restore().then((_) => _emergencies.refresh());
     // Les plans de mes sites sont mis de côté : une urgence coupe souvent le réseau.
     unawaited(SiteBoardRepository(widget.repository.api).keep(widget.auth.user?.siteIds ?? const {}));
-    _emergencyTimer = Timer.periodic(widget.syncEvery ~/ 2, (_) => _emergencies.refresh());
+    _emergencyTimer = Timer.periodic(widget.syncEvery ~/ 4, (_) => _emergencies.refresh());
   }
 
   @override
@@ -177,11 +177,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     Device.badge(n);
   }
 
+  /// Un SOS déjà vu qui devient une évacuation, ou des issues qui changent : l'alarme sonne de nouveau.
+  String _alarmKey(Emergency e) => '${e.id} ${[for (final a in e.avoid) a.at].join()}';
+  bool _rings(Emergency e) => e.ringsFor(widget.auth.user?.id) && _emergencies.unsent(e.id) == null;
+
   Future<void> _openEmergency(String id, {Emergency? preview}) async {
     _shown.add(id);
     if (_emergencyOpen == id) return; // elle s'est affichée d'elle-même pendant l'appui
+    final alarm = preview != null && _rings(preview) && _shown.add(_alarmKey(preview));
     _emergencyOpen = id;
-    await Navigator.push(context, appRoute<void>((_) => EmergencyScreen(center: _emergencies, id: id, preview: preview, user: widget.auth.user)));
+    await Navigator.push(context, appRoute<void>((_) => EmergencyScreen(center: _emergencies, id: id, preview: preview, user: widget.auth.user, alarm: alarm)));
     if (_emergencyOpen == id) _emergencyOpen = null;
     _emergencies.refresh();
   }
@@ -190,17 +195,21 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   /// Une alerte me concerne : elle s'affiche d'elle-même, une fois, par-dessus l'écran en cours.
   void _onEmergency() {
-    if (!mounted || _emergencies.sosOpen) return;
-    final sent = _emergencies.takeSent();
+    if (!mounted) return;
+    final sosOpen = _emergencies.sosOpen;
+    if (sosOpen && _emergencies.pending != null) return;
+    final sent = sosOpen ? null : _emergencies.takeSent();
     if (sent != null) {
       _openEmergency(sent.id, preview: sent);
       return;
     }
     for (final e in _emergencies.active) {
-      final mine = e.mine == PersonStatus.waiting || (e.mine == null && e.lead && !e.drill);
-      if (!mine || _shown.contains(e.id)) continue;
+      final alarm = _rings(e);
+      // L'écran SOS ouvert, seule une évacuation passe devant.
+      final mine = alarm || !sosOpen && (e.mine == PersonStatus.waiting || (e.mine == null && e.lead && !e.drill));
+      if (!mine || _emergencies.open.contains(e.id) || _shown.contains(alarm ? _alarmKey(e) : e.id)) continue;
       HapticFeedback.heavyImpact();
-      SystemSound.play(SystemSoundType.alert);
+      if (!alarm) SystemSound.play(SystemSoundType.alert);
       _openEmergency(e.id, preview: e);
       return;
     }

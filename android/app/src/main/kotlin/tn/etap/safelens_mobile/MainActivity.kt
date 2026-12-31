@@ -8,8 +8,13 @@ import android.app.PendingIntent
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.media.AudioAttributes
+import android.media.AudioManager
+import android.media.MediaPlayer
 import android.net.Uri
 import android.os.Build
+import android.view.WindowManager
+import io.flutter.FlutterInjector
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -17,7 +22,10 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterActivity() {
     private var channel: MethodChannel? = null
     private var asked: MethodChannel.Result? = null
+    private var alarm: MediaPlayer? = null
+    private var volumeBefore: Int? = null
 
+    private val audio get() = getSystemService(AudioManager::class.java)
     private val manager get() = getSystemService(NotificationManager::class.java)
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -40,6 +48,11 @@ class MainActivity : FlutterActivity() {
                     }
                     "clearAlerts" -> {
                         manager.cancelAll()
+                        result.success(null)
+                    }
+                    "alarm" -> result.success(startAlarm(call.argument<String>("asset") ?: ""))
+                    "alarmStop" -> {
+                        stopAlarm()
                         result.success(null)
                     }
                     else -> result.notImplemented()
@@ -100,6 +113,61 @@ class MainActivity : FlutterActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         intent.getStringExtra(ALERTS)?.let { channel?.invokeMethod("alertTapped", it) }
+    }
+
+    /** Alarme d'évacuation : elle passe par le volume « alarme », qui sonne même en silencieux, et garde l'écran allumé. */
+    private fun startAlarm(asset: String): Boolean {
+        stopAlarm()
+        return try {
+            val key = FlutterInjector.instance().flutterLoader().getLookupKeyForAsset(asset)
+            val player = MediaPlayer()
+            alarm = player
+            player.setAudioAttributes(
+                AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build(),
+            )
+            getAssets().openFd(key).use { player.setDataSource(it.fileDescriptor, it.startOffset, it.length) }
+            player.isLooping = true
+            player.prepare()
+            raiseVolume()
+            player.start()
+            window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            true
+        } catch (e: Exception) {
+            stopAlarm()
+            false
+        }
+    }
+
+    /** Un volume trop bas est monté pendant l'alarme, puis remis comme avant. */
+    private fun raiseVolume() {
+        val now = audio.getStreamVolume(AudioManager.STREAM_ALARM)
+        val wanted = audio.getStreamMaxVolume(AudioManager.STREAM_ALARM) * 8 / 10
+        if (now >= wanted) return
+        try {
+            audio.setStreamVolume(AudioManager.STREAM_ALARM, wanted, 0)
+            volumeBefore = now
+        } catch (e: SecurityException) {
+            // « Ne pas déranger » interdit de le changer : l'alarme sonne au volume choisi.
+        }
+    }
+
+    private fun stopAlarm() {
+        alarm?.release()
+        alarm = null
+        volumeBefore?.let {
+            try {
+                audio.setStreamVolume(AudioManager.STREAM_ALARM, it, 0)
+            } catch (e: SecurityException) {
+                // Rien à remettre si le téléphone le refuse.
+            }
+        }
+        volumeBefore = null
+        window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+    }
+
+    override fun onDestroy() {
+        stopAlarm()
+        super.onDestroy()
     }
 
     private companion object {

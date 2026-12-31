@@ -19,16 +19,20 @@ import '../notifications/app_notification.dart' show timeAgo;
 import '../sites/site_board.dart';
 import '../sites/site_plan.dart';
 import 'emergency.dart';
+import 'evacuation_alert.dart';
 import 'sos_screen.dart' show CallGroup, CallRow;
 
 /// Une alerte en direct : ma réponse d'abord, puis où aider, puis l'appel.
 class EmergencyScreen extends StatefulWidget {
-  const EmergencyScreen({super.key, required this.center, required this.id, this.preview, this.user, this.locate = locateMe, this.showMap = true, this.pollEvery = const Duration(seconds: 5)});
+  const EmergencyScreen({super.key, required this.center, required this.id, this.preview, this.user, this.alarm = false, this.locate = locateMe, this.showMap = true, this.pollEvery = const Duration(seconds: 5)});
 
   final EmergencyCenter center;
   final String id;
   final Emergency? preview;
   final User? user;
+
+  /// Ouvert de lui-même par une évacuation : l'alarme sonne et le plan montre les issues.
+  final bool alarm;
   final Locate locate;
   final bool showMap;
   final Duration pollEvery;
@@ -44,6 +48,7 @@ class _EmergencyScreenState extends State<EmergencyScreen> with FormRunner {
   StreamSubscription<Fix>? _gps;
   Fix? _me;
   bool _changing = false;
+  late bool _alarm = widget.alarm;
 
   /// Plan du site : déjà sur le téléphone si c'est un de mes sites.
   late final _boards = SiteBoardRepository(widget.center.repository.api);
@@ -55,6 +60,7 @@ class _EmergencyScreenState extends State<EmergencyScreen> with FormRunner {
   @override
   void initState() {
     super.initState();
+    widget.center.open.add(widget.id);
     if (_e != null) _findPlan(_e!.siteId);
     _load();
     _timer = Timer.periodic(widget.pollEvery, (_) => _load());
@@ -64,6 +70,7 @@ class _EmergencyScreenState extends State<EmergencyScreen> with FormRunner {
 
   @override
   void dispose() {
+    widget.center.open.remove(widget.id);
     _timer?.cancel();
     _gpsTimer?.cancel();
     _gps?.cancel();
@@ -88,6 +95,10 @@ class _EmergencyScreenState extends State<EmergencyScreen> with FormRunner {
       HapticFeedback.mediumImpact();
       widget.center.refresh();
     }
+    final was = _e;
+    // Un SOS devient une évacuation, ou les issues changent, pendant que l'écran est ouvert.
+    if (e.ringsFor(widget.user?.id) && widget.center.unsent(e.id) == null && (was == null || !was.evacuate || !e.sameExits(was))) _alarm = true;
+    if (!e.ringsFor(widget.user?.id)) _alarm = false;
     setState(() {
       _e = e;
       _loadError = null;
@@ -100,7 +111,12 @@ class _EmergencyScreenState extends State<EmergencyScreen> with FormRunner {
     _boards.plan(siteId).then((p) => mounted && p != null ? setState(() => _plan = p) : null, onError: (_) => _planAsked = false);
   }
 
-  Future<void> _openPlan() => Navigator.push(context, appRoute<void>((_) => PlanScreen(repository: _boards, siteId: _plan!.siteId, plan: _plan, only: _plan!.markers.any((m) => m.kind == MarkerKind.assembly) ? MarkerKind.assembly : null)));
+  Future<void> _openPlan() => Navigator.push(context, appRoute<void>((_) => PlanScreen(repository: _boards, siteId: _plan!.siteId, plan: _plan, avoids: _e!.avoids, only: _plan!.markers.any((m) => m.kind == MarkerKind.assembly) ? MarkerKind.assembly : null)));
+
+  Future<void> _exits() async {
+    final next = await openSheet<Emergency>(context, ExitsSheet(boards: _boards, plan: _plan!, emergency: _e!, onSend: (l) => _repo.exits(widget.id, l)));
+    if (next != null) _show(next);
+  }
 
   /// Ma position sert à dire à quelle distance est la personne ; elle n'est envoyée que si j'ai besoin d'aide.
   void _measure() {
@@ -114,7 +130,7 @@ class _EmergencyScreenState extends State<EmergencyScreen> with FormRunner {
 
   Future<void> _answer(PersonStatus s) => run(() async {
         HapticFeedback.mediumImpact();
-        _changing = false;
+        _changing = _alarm = false;
         final e = await widget.center.answer(widget.id, s, fix: s == PersonStatus.away ? null : _me);
         if (e != null) _show(e);
       });
@@ -188,6 +204,9 @@ class _EmergencyScreenState extends State<EmergencyScreen> with FormRunner {
         body: _loadError == null ? const SkeletonList() : EmptyState(icon: Icons.wifi_off_rounded, text: _loadError!, photo: Photos.platform, action: tr('Réessayer'), onAction: _load),
       );
     }
+    if (_alarm && e.active) {
+      return EvacuationAlert(emergency: e, plan: _plan, boards: _boards, busy: busy, error: error, onAnswer: _answer, onDetails: () => setState(() => _alarm = false));
+    }
     final places = [
       if (e.position != null) (fix: e.position!, name: e.startedBy ?? '', me: e.startedById == widget.user?.id),
       for (final p in e.people)
@@ -230,6 +249,10 @@ class _EmergencyScreenState extends State<EmergencyScreen> with FormRunner {
               AppGroup(children: [
                 if (e.assemblyPoint.isNotEmpty) AppRow(icon: Icons.groups_rounded, color: const Color(0xFF34A853), title: e.assemblyPoint, subtitle: tr('Point de rassemblement')),
                 if (_plan != null) AppRow(key: const Key('emergency-plan'), icon: Icons.map_rounded, color: SafeLensColors.brandPetrol, title: tr('Plan du site'), subtitle: tr('Zones, issues et secours'), onTap: _openPlan),
+                if (e.evacuate && e.lead && (_plan?.exits.length ?? 0) > 1)
+                  AppRow(key: const Key('edit-exits'), icon: Icons.block_rounded, color: emergencyRed, title: tr('Issues à éviter'), subtitle: e.avoid.isEmpty ? tr('Toutes les issues sont ouvertes') : e.avoid.map((a) => a.label.isEmpty ? tr('Issue de secours') : a.label).join(', '), onTap: _exits)
+                else if (e.avoid.isNotEmpty)
+                  AppRow(icon: Icons.block_rounded, color: emergencyRed, title: tr('N’utilisez pas : {0}', [e.avoid.map((a) => a.label.isEmpty ? tr('l’issue barrée') : a.label).join(', ')])),
                 if (e.phone.isNotEmpty) CallRow(key: const Key('call-site'), number: e.phone, label: tr('Poste d’urgence du site'), icon: Icons.call_rounded),
               ]),
               const SizedBox(height: 12),
@@ -320,26 +343,8 @@ class _Ask extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget big(PersonStatus s, String label, Color color) => Padding(
-          padding: const EdgeInsets.only(bottom: 10),
-          child: Semantics(
-            button: true,
-            child: Pressable(
-              key: Key('answer-${s.name}'),
-              onTap: busy ? null : () => onAnswer(s),
-              child: Container(
-                constraints: const BoxConstraints(minHeight: 66),
-                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-                decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(isIos ? 999 : 16)),
-                child: Row(children: [
-                  AppIcon(s.icon, color: Colors.white, size: 26),
-                  const SizedBox(width: 14),
-                  Expanded(child: Text(label, style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w700))),
-                ]),
-              ),
-            ),
-          ),
-        );
+    Widget big(PersonStatus s, String label, Color color) =>
+        Padding(padding: const EdgeInsets.only(bottom: 10), child: AnswerButton(s, key: Key('answer-${s.name}'), label: label, color: color, onTap: busy ? null : () => onAnswer(s)));
     return AppCard(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 6),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

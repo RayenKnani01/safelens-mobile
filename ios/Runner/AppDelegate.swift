@@ -1,3 +1,4 @@
+import AVFoundation
 import BackgroundTasks
 import Flutter
 import UIKit
@@ -7,6 +8,7 @@ import UserNotifications
 @objc class AppDelegate: FlutterAppDelegate {
   private let alerts = AlertCenter()
   private let sync = BackgroundSync()
+  private let alarm = AlarmSound()
 
   override func application(
     _ application: UIApplication,
@@ -19,6 +21,7 @@ import UserNotifications
       alerts.start(channel)
       let sync = self.sync
       sync.start(channel)
+      let alarm = self.alarm
       channel.setMethodCallHandler { call, result in
         switch call.method {
         // « iPhone · iOS 18.2 » : affiché dans la liste des appareils connectés.
@@ -52,6 +55,12 @@ import UserNotifications
           result(nil)
         case "syncLater":
           sync.schedule()
+          result(nil)
+        case "alarm":
+          let asset = (call.arguments as? [String: Any])?["asset"] as? String ?? ""
+          result(alarm.start(registrar.lookupKey(forAsset: asset)))
+        case "alarmStop":
+          alarm.stop()
           result(nil)
         case "clearAlerts":
           alerts.clear()
@@ -119,6 +128,38 @@ final class AlertCenter: NSObject, UNUserNotificationCenterDelegate {
   ) {
     channel?.invokeMethod("alertTapped", arguments: response.notification.request.identifier)
     completionHandler()
+  }
+}
+
+/// Alarme d'évacuation : elle sonne même si l'iPhone est en silencieux, et garde l'écran allumé.
+final class AlarmSound {
+  private var player: AVAudioPlayer?
+
+  func start(_ key: String) -> Bool {
+    stop()
+    guard let path = Bundle.main.path(forResource: key, ofType: nil) else { return false }
+    do {
+      let session = AVAudioSession.sharedInstance()
+      try session.setCategory(.playback, mode: .default, options: [])
+      try session.setActive(true)
+      let sound = try AVAudioPlayer(contentsOf: URL(fileURLWithPath: path))
+      sound.numberOfLoops = -1
+      sound.volume = 1
+      player = sound
+      UIApplication.shared.isIdleTimerDisabled = true
+      return sound.play()
+    } catch {
+      stop()
+      return false
+    }
+  }
+
+  func stop() {
+    guard let sound = player else { return }
+    sound.stop()
+    player = nil
+    UIApplication.shared.isIdleTimerDisabled = false
+    try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
   }
 }
 

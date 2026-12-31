@@ -70,6 +70,8 @@ class SitePlan {
   final List<({String name, Offset at})> zones;
   final List<PlanMarker> markers;
 
+  List<PlanMarker> get exits => [for (final m in markers) if (m.kind == MarkerKind.exit) m];
+
   String get version => Uri.parse(url).queryParameters['v'] ?? url;
 }
 
