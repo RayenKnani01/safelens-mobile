@@ -244,7 +244,7 @@ void main() {
   });
 
   testWidgets('téléphone en arabe : une seule fois en arabe', (t) async {
-    await AppSettings.instance.setLang(AppLang.ar);
+    AppSettings.instance.setLang(AppLang.ar).ignore(); // sans attendre : le stockage du téléphone n'existe pas ici
     final api = DangerApi();
     await show(t, asking(api));
     await t.tap(find.text('go'));
