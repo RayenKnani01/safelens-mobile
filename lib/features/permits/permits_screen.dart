@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../core/animate.dart';
 import '../../core/adaptive.dart';
 import '../../core/icons.dart';
+import '../../core/live.dart';
 
 import '../../core/i18n.dart';
 import '../../core/motion.dart';
@@ -26,7 +27,14 @@ class PermitsScreen extends StatefulWidget {
   State<PermitsScreen> createState() => _PermitsScreenState();
 }
 
-class _PermitsScreenState extends State<PermitsScreen> {
+class _PermitsScreenState extends State<PermitsScreen> with LiveScreen {
+  @override
+  Live get live => widget.repository.api.live;
+  @override
+  Set<String> get liveTopics => const {'permits'};
+  @override
+  void onLive() => _load();
+
   List<Permit>? _items;
   String? _error;
   bool _done = false;

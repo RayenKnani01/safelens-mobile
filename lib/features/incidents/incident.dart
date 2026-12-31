@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../core/i18n.dart';
 
 import '../../core/theme.dart';
+import '../emergency/emergency.dart' show EmergencyKind, EmergencyKindX;
 import '../weather/weather.dart';
 
 enum IncidentStatus { draft, submitted, returned, approved, actionsInProgress, verification, closed }
@@ -257,6 +258,36 @@ class AiDraft {
   }
 }
 
+/// Où en est l'évacuation décidée par le rapport. asking : à la personne de répondre (site inconnu, rapport ancien).
+enum EvacuationStep { asking, counting, started, cancelled, skipped }
+
+class AutoEvacuation {
+  const AutoEvacuation({required this.status, required this.kind, this.siteId, this.siteName, this.left = Duration.zero});
+
+  static AutoEvacuation? parse(Object? j) {
+    if (j is! Map) return null;
+    final status = EvacuationStep.values.where((s) => s.name == j['status']).firstOrNull;
+    if (status == null) return null;
+    return AutoEvacuation(
+      status: status,
+      kind: EmergencyKindX.parse(j['kind'] as String?),
+      siteId: j['siteId'] as String?,
+      siteName: j['siteName'] as String?,
+      left: Duration(milliseconds: (((j['secondsLeft'] as num?) ?? 0) * 1000).round()),
+    );
+  }
+
+  final EvacuationStep status;
+  final EmergencyKind kind;
+  final String? siteId, siteName;
+
+  /// Temps qui reste, compté par le serveur : l'heure du téléphone peut être fausse.
+  final Duration left;
+
+  /// La personne peut encore répondre.
+  bool get waits => status == EvacuationStep.asking || status == EvacuationStep.counting;
+}
+
 class HistoryEntry {
   const HistoryEntry({required this.at, required this.by, required this.to, this.comment});
 
@@ -297,6 +328,7 @@ class Incident {
     this.zoneName,
     this.canSetZone = false,
     this.weather,
+    this.evacuation,
     this.reporterId,
     this.reporterName,
     this.commentFor = const {},
@@ -344,6 +376,7 @@ class Incident {
       reporterName: (j['reporter'] as Map<String, dynamic>?)?['fullName'] as String?,
       canEdit: (j['canEdit'] as bool?) ?? false,
       weather: _weather(j['weather']),
+      evacuation: AutoEvacuation.parse(j['evacuation']),
       aiDraft: AiDraft.fromJson(j['aiDraft'] as Map<String, dynamic>?),
     );
   }
@@ -363,6 +396,9 @@ class Incident {
   final bool canSetZone;
   final String place;
   final DateTime occurredAt;
+
+  /// Évacuation décidée par l'analyse du rapport.
+  final AutoEvacuation? evacuation;
   final double? lat;
   final double? lng;
   final List<MediaItem> media;

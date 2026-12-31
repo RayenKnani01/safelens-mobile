@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/api_client.dart';
 import '../../core/i18n.dart';
+import '../../core/live.dart';
 import '../../core/icons.dart';
 import '../../core/motion.dart';
 import '../../core/sheets.dart';
@@ -23,7 +24,14 @@ class WeatherScreen extends StatefulWidget {
   State<WeatherScreen> createState() => _WeatherScreenState();
 }
 
-class _WeatherScreenState extends State<WeatherScreen> {
+class _WeatherScreenState extends State<WeatherScreen> with LiveScreen {
+  @override
+  Live get live => widget.repository.api.live;
+  @override
+  Set<String> get liveTopics => const {'weather'};
+  @override
+  void onLive() => _load();
+
   late String? _id = widget.siteId;
   List<SiteWeather> _sites = const [];
   WeatherInfo<SiteWeather>? _info;

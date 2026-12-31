@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../core/adaptive.dart';
 import '../../core/forms.dart';
 import '../../core/i18n.dart';
+import '../../core/live.dart';
 import '../../core/icons.dart';
 import '../../core/sheets.dart';
 import '../../core/theme.dart';
@@ -58,7 +59,14 @@ class WeatherCard extends StatefulWidget {
   State<WeatherCard> createState() => WeatherCardState();
 }
 
-class WeatherCardState extends State<WeatherCard> {
+class WeatherCardState extends State<WeatherCard> with LiveScreen {
+  @override
+  Live get live => widget.repository.api.live;
+  @override
+  Set<String> get liveTopics => const {'weather'};
+  @override
+  void onLive() => reload();
+
   WeatherInfo<List<SiteWeather>>? _info;
   Timer? _timer;
 

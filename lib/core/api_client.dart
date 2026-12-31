@@ -5,6 +5,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
 import 'i18n.dart';
+import 'live.dart';
 
 import 'token_storage.dart';
 
@@ -63,6 +64,9 @@ class ApiClient {
 
   /// Le serveur a-t-il répondu la dernière fois ?
   final online = ValueNotifier<bool>(true);
+
+  /// Ce qui change sur le serveur, au moment où ça change.
+  late final live = Live(url: () => absolute('/live').replaceFirst('http', 'ws'), token: tokens.read);
 
   /// Appelé quand l'API répond 401 (session expirée).
   void Function()? onUnauthorized;

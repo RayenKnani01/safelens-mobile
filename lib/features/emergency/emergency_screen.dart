@@ -311,7 +311,7 @@ class _Header extends StatelessWidget {
         const SizedBox(height: 6),
         Text(
           [
-            if (e.startedBy != null) e.sos ? tr(e.active ? '{0} a besoin d’aide' : '{0} a demandé de l’aide', [e.startedBy]) : tr('Lancé par {0}', [e.startedBy]),
+            if (e.startedBy != null) e.sos ? tr(e.active ? '{0} a besoin d’aide' : '{0} a demandé de l’aide', [e.startedBy]) : tr(e.auto ? 'Lancée automatiquement après le rapport de {0}' : 'Lancé par {0}', [e.startedBy]),
             timeAgo(e.startedAt),
           ].join(' · '),
           style: text,

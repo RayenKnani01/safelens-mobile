@@ -40,8 +40,14 @@ lib/
 - The alert goes out without GPS (name and site only) and shows as **not sent** until the server has it; it is retried every 5 seconds, and answers too.
 - National numbers (198, 190, 193) and the site's own number are always one tap away.
 - With DerrickSafe closed, a phone only rings if its owner turned on Profile → Alerts on the phone (ntfy).
-- Evacuation or drill: every phone of the site that has the app open shows a full-screen alert within about 5 seconds, with the exits on the site plan, an alarm and a spoken message (`assets/sounds/`, credits inside). It uses the alarm volume on Android and ignores the silent switch on iPhone. It rings until the person answers or mutes it; it rings again if the exits change. The person who launched it is not alerted. A closed app stays silent.
+- Evacuation or drill: every phone of the site that has the app open shows a full-screen alert at once, with the exits on the site plan, an alarm and a spoken message (`assets/sounds/`, credits inside). It uses the alarm volume on Android and ignores the silent switch on iPhone. It rings until the person answers or mutes it; it rings again if the exits change. The person who launched it is not alerted. A closed app stays silent.
 - It adds to the site's alarm, radio and emergency plan. It does not replace them.
+
+- Automatic evacuation (`auto_evacuation_screen.dart`): when the analysis of a report finds fire, smoke, gas or a critical leak, the reporter sees a countdown and can evacuate now, cancel, or name another site. The server holds the countdown, so it starts even if the phone dies. Without a network the form says that nobody has been warned and offers the emergency numbers.
+- Alerts are shown in Arabic under French or English, and spoken in the three languages.
+
+## Live updates
+`lib/core/live.dart`: one WebSocket to the server, opened by the home screen. The server only says what changed; a screen with the `LiveScreen` mixin then reads its data again. It reconnects by itself (1, 2, 5, 10, 30 s, when the network returns, when the app is reopened) and reloads everything after a cut. The old timers stay as a fallback.
 
 ## Site weather
 `lib/features/weather/`: heat, wind and sand for the next 5 days, per site, with what the team must do.

@@ -184,6 +184,17 @@ class AuthController extends ChangeNotifier {
     unawaited(_loadPhoto());
   }
 
+  /// Rôle, sites ou photo changés ailleurs : l'application suit.
+  Future<void> reload() async {
+    if (status != AuthStatus.authenticated) return;
+    try {
+      final j = await _api.get('/auth/me');
+      if (jsonEncode(j) == jsonEncode(await OfflineCache.instance.read<Map<String, dynamic>>(_me))) return;
+      await OfflineCache.instance.put(_me, j);
+      if (status == AuthStatus.authenticated) updateUser(User.fromJson(j));
+    } catch (_) {} // hors ligne ; un compte fermé ramène de lui-même à la connexion
+  }
+
   /// Ferme la session ici et sur le serveur.
   Future<void> logout() async {
     try {

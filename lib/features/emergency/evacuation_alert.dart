@@ -14,6 +14,7 @@ import '../../core/theme.dart';
 import '../../core/ui.dart';
 import '../sites/site_board.dart';
 import '../sites/site_plan.dart';
+import 'auto_evacuation_screen.dart' show ArabicLine;
 import 'emergency.dart';
 
 const _exitGreen = Color(0xFF00843D);
@@ -145,7 +146,7 @@ class _EvacuationAlertState extends State<EvacuationAlert> with WidgetsBindingOb
                       child: EscapeMap(key: const Key('escape-map'), repository: widget.boards, plan: plan, avoids: e.avoids, focus: _focus),
                     ),
                   Expanded(
-                    child: ListView(padding: const EdgeInsets.fromLTRB(16, 14, 16, 14), children: [
+                    child: ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 12), children: [
                       Text(
                         good.isEmpty ? tr('Sortez par l’issue la plus proche, sans courir.') : good.length == 1 ? tr('Prenez cette issue') : tr('Prenez l’issue la plus proche de vous'),
                         style: TextStyle(fontSize: good.isEmpty ? 21 : 17, height: 1.3, fontWeight: FontWeight.w700),
@@ -174,7 +175,7 @@ class _EvacuationAlertState extends State<EvacuationAlert> with WidgetsBindingOb
   }
 
   Widget _head(Emergency e) => Padding(
-        padding: const EdgeInsets.fromLTRB(18, 12, 8, 14),
+        padding: const EdgeInsets.fromLTRB(18, 8, 8, 10),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           ScaleTransition(
             scale: Tween(begin: 0.94, end: 1.08).animate(CurvedAnimation(parent: _beat, curve: Curves.easeInOut)),
@@ -187,9 +188,10 @@ class _EvacuationAlertState extends State<EvacuationAlert> with WidgetsBindingOb
                 liveRegion: true,
                 child: Text(e.drill ? tr('Exercice : évacuez') : tr('Évacuez maintenant'), style: const TextStyle(color: Colors.white, fontSize: 27, height: 1.1, letterSpacing: -0.4, fontWeight: FontWeight.w800)),
               ),
-              const SizedBox(height: 4),
+              if (AppSettings.instance.lang != AppLang.ar) ArabicLine(e.drill ? 'تمرين: أخلوا المكان' : 'أخلوا المكان الآن', size: 21, height: 1.25),
+              const SizedBox(height: 2),
               Text([e.siteName, if (e.kind != EmergencyKind.unknown) e.kind.label].join(' · '), style: const TextStyle(color: Colors.white, fontSize: 16, height: 1.3, fontWeight: FontWeight.w600)),
-              if (e.message.isNotEmpty) Text(e.message, maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 16, height: 1.3)),
+              if (e.message.isNotEmpty) Text(e.message, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 16, height: 1.3)),
             ]),
           ),
           IconButton(
@@ -239,7 +241,7 @@ class _EvacuationAlertState extends State<EvacuationAlert> with WidgetsBindingOb
     const quiet = TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w600);
     VoidCallback? say(PersonStatus s) => widget.busy ? null : () => widget.onAnswer(s);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
       child: Column(children: [
         AnswerButton(PersonStatus.safe, key: const Key('answer-safe'), label: tr('Je suis sorti, en sécurité'), color: safeGreen, onTap: say(PersonStatus.safe)),
         const SizedBox(height: 8),

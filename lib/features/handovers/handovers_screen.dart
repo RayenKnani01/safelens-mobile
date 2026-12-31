@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../core/animate.dart';
 import '../../core/adaptive.dart';
 import '../../core/icons.dart';
+import '../../core/live.dart';
 
 import '../../core/api_client.dart';
 import '../../core/offline_cache.dart';
@@ -80,7 +81,14 @@ class HandoversScreen extends StatefulWidget {
   State<HandoversScreen> createState() => _HandoversScreenState();
 }
 
-class _HandoversScreenState extends State<HandoversScreen> {
+class _HandoversScreenState extends State<HandoversScreen> with LiveScreen {
+  @override
+  Live get live => widget.repository.api.live;
+  @override
+  Set<String> get liveTopics => const {'handovers'};
+  @override
+  void onLive() => _load();
+
   List<Handover>? _items;
   String? _error;
 

@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../core/adaptive.dart';
 import '../../core/icons.dart';
+import '../../core/live.dart';
 
 import '../../core/i18n.dart';
 import '../../core/motion.dart';
@@ -29,7 +30,14 @@ class PermitDetailScreen extends StatefulWidget {
   State<PermitDetailScreen> createState() => _PermitDetailScreenState();
 }
 
-class _PermitDetailScreenState extends State<PermitDetailScreen> {
+class _PermitDetailScreenState extends State<PermitDetailScreen> with LiveScreen {
+  @override
+  Live get live => widget.repository.api.live;
+  @override
+  Set<String> get liveTopics => const {'permits'};
+  @override
+  void onLive() => _load();
+
   late Permit? _p = widget.preview;
   late final _picker = widget.picker ?? ImagePicker();
   String? _error;
