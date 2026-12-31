@@ -211,7 +211,7 @@ void main() {
   });
 
   testWidgets('en arabe et en grand texte, rien ne déborde', (t) async {
-    AppSettings.instance.locale = const Locale('ar');
+    AppSettings.instance.setLang(AppLang.ar).ignore();
     t.platformDispatcher.textScaleFactorTestValue = 1.6;
     addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
     await show(t, Directionality(textDirection: TextDirection.rtl, child: screen(EscapeApi(now: evacuation(avoid: [exit3], message: 'près du bac 3')))), size: const Size(360, 760));
