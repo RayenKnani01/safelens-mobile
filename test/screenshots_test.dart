@@ -571,7 +571,8 @@ void main() {
     await shoot(t, '87-evacuation-sans-plan', escape(evacuation(), plan: false), before: decoded);
     await shoot(t, '88-lancer-evacuation', SosScreen(key: UniqueKey(), center: EmergencyCenter(EmergencyRepository(EscapeApi())), user: person(role: Role.supervisor), locate: here, showMap: false), before: () async {
       await tick();
-      await t.ensureVisible(find.byKey(const Key('evacuate')));
+      await t.drag(find.byType(Scrollable).first, const Offset(0, -900));
+      await tick();
       await t.tap(find.byKey(const Key('evacuate')));
       await tick();
       await decoded();

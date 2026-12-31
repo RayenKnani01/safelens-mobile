@@ -367,6 +367,8 @@ void main() {
     final center = EmergencyCenter(EmergencyRepository(api));
     addTearDown(center.dispose);
     await open(t, EmergencyScreen(center: center, id: 'e1', user: person(), locate: nowhere, showMap: false), height: 1700);
+    await t.tap(find.byKey(const Key('alert-details'))); // l'alarme s'affiche d'abord
+    await wait(t);
     await t.ensureVisible(find.byKey(const Key('emergency-plan')));
     await t.tap(find.byKey(const Key('emergency-plan')));
     await wait(t);

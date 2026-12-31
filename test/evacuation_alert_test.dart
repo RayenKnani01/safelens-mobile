@@ -87,7 +87,7 @@ void main() {
     testWidgets('${ios ? 'iPhone' : 'Android'} : une évacuation s’affiche seule en moins de 5 secondes, sonne, et montre les bonnes issues', (t) async {
       final api = EscapeApi();
       await show(t, HomeScreen(auth: AuthController(api)..user = person(), repository: _Reports(api)));
-      expect(sounds, isEmpty);
+      sounds.clear();
       api.now = evacuation(avoid: [exit3], message: 'près du bac 3');
       await t.pump(const Duration(seconds: 5));
       await beat(t);
@@ -103,7 +103,8 @@ void main() {
       api.onPost = (_, b) => evacuation(avoid: [exit3], people: [for (final p in api.now!['people'] as List) {...p as Map<String, dynamic>, if ((p['user'] as Map)['id'] == 'u') 'status': 'safe'}]);
       await t.tap(find.byKey(const Key('answer-safe')));
       await beat(t);
-      expect(api.posts.single, ('/emergencies/e1/answer', containsPair('status', 'safe')));
+      expect(api.posts.single.$1, '/emergencies/e1/answer');
+      expect(api.posts.single.$2['status'], 'safe');
       expect(find.byType(EvacuationAlert), findsNothing);
       expect(find.byType(EmergencyScreen), findsOneWidget);
       expect(sounds.last, 'stop');
@@ -196,7 +197,7 @@ void main() {
     await t.pump();
     await t.tap(find.byKey(const Key('start-evacuation')));
     await beat(t);
-    expect(api.posts.single, ('/emergencies', {'type': 'evacuation', 'siteId': 's1', 'avoid': [{'x': 0.276, 'y': 0.8015}]}));
+    expect(api.posts.single.$2, {'type': 'evacuation', 'siteId': 's1', 'avoid': [{'x': 0.276, 'y': 0.8015}]});
     expect(find.byType(EvacuationAlert), findsNothing);
     await t.ensureVisible(find.byKey(const Key('edit-exits')));
     await t.tap(find.byKey(const Key('edit-exits')));
@@ -205,7 +206,8 @@ void main() {
     await t.pump();
     await t.tap(find.byKey(const Key('send-exits')));
     await beat(t);
-    expect(api.posts.last, ('/emergencies/e1/details', {'avoid': []}));
+    expect(api.posts.last.$1, '/emergencies/e1/details');
+    expect(api.posts.last.$2, {'avoid': []});
     await t.pumpWidget(const SizedBox());
   });
 

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -19,11 +20,11 @@ const _exitGreen = Color(0xFF00843D);
 
 /// Grand bouton de réponse à l'appel, utilisable avec des gants.
 class AnswerButton extends StatelessWidget {
-  const AnswerButton(this.status, {super.key, required this.label, required this.color, required this.onTap, this.compact = false});
+  const AnswerButton(this.status, {super.key, required this.label, required this.color, required this.onTap, this.ink = Colors.white, this.compact = false});
 
   final PersonStatus status;
   final String label;
-  final Color color;
+  final Color color, ink;
   final VoidCallback? onTap;
   final bool compact;
 
@@ -37,9 +38,9 @@ class AnswerButton extends StatelessWidget {
             padding: EdgeInsets.symmetric(horizontal: compact ? 14 : 18, vertical: compact ? 8 : 12),
             decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(isIos ? 999 : 16)),
             child: Row(children: [
-              AppIcon(status.icon, color: Colors.white, size: compact ? 22 : 26),
+              AppIcon(status.icon, color: ink, size: compact ? 22 : 26),
               SizedBox(width: compact ? 10 : 14),
-              Expanded(child: Text(label, style: TextStyle(color: Colors.white, fontSize: compact ? 16.5 : 19, height: 1.15, fontWeight: FontWeight.w700))),
+              Expanded(child: Text(label, style: TextStyle(color: ink, fontSize: compact ? 17 : 19, height: 1.15, fontWeight: FontWeight.w700))),
             ]),
           ),
         ),
@@ -136,10 +137,14 @@ class _EvacuationAlertState extends State<EvacuationAlert> with WidgetsBindingOb
                 margin: const EdgeInsets.symmetric(horizontal: 12),
                 clipBehavior: Clip.antiAlias,
                 decoration: BoxDecoration(color: SafeLensColors.card, borderRadius: BorderRadius.circular(20)),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  if (plan != null && exits.isNotEmpty) Expanded(flex: 3, child: EscapeMap(key: const Key('escape-map'), repository: widget.boards, plan: plan, avoids: e.avoids, focus: _focus)),
+                // Le plan prend sa place exacte ; ce qui reste va aux consignes.
+                child: LayoutBuilder(builder: (context, box) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  if (plan != null && exits.isNotEmpty)
+                    SizedBox(
+                      height: math.min(box.maxWidth * plan.size.height / plan.size.width, box.maxHeight * 0.56),
+                      child: EscapeMap(key: const Key('escape-map'), repository: widget.boards, plan: plan, avoids: e.avoids, focus: _focus),
+                    ),
                   Expanded(
-                    flex: 2,
                     child: ListView(padding: const EdgeInsets.fromLTRB(16, 14, 16, 14), children: [
                       Text(
                         good.isEmpty ? tr('Sortez par l’issue la plus proche, sans courir.') : good.length == 1 ? tr('Prenez cette issue') : tr('Prenez l’issue la plus proche de vous'),
@@ -158,7 +163,7 @@ class _EvacuationAlertState extends State<EvacuationAlert> with WidgetsBindingOb
                       FormError(widget.error),
                     ]),
                   ),
-                ]),
+                ])),
               ),
             ),
             _answers(),
@@ -173,7 +178,7 @@ class _EvacuationAlertState extends State<EvacuationAlert> with WidgetsBindingOb
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           ScaleTransition(
             scale: Tween(begin: 0.94, end: 1.08).animate(CurvedAnimation(parent: _beat, curve: Curves.easeInOut)),
-            child: Container(width: 48, height: 48, alignment: Alignment.center, decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle), child: AppIcon(Icons.campaign_rounded, size: 28, color: e.tone)),
+            child: Container(width: 48, height: 48, alignment: Alignment.center, decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle), child: Icon(Icons.directions_run_rounded, size: 30, color: e.tone)),
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -236,16 +241,10 @@ class _EvacuationAlertState extends State<EvacuationAlert> with WidgetsBindingOb
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
       child: Column(children: [
-        // Contour blanc : le bouton rouge se détache du fond rouge.
-        DecoratedBox(
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(isIos ? 999 : 16), border: Border.all(color: Colors.white, width: 2), color: Colors.white),
-          child: AnswerButton(PersonStatus.safe, key: const Key('answer-safe'), label: tr('Je suis sorti, en sécurité'), color: safeGreen, onTap: say(PersonStatus.safe)),
-        ),
+        AnswerButton(PersonStatus.safe, key: const Key('answer-safe'), label: tr('Je suis sorti, en sécurité'), color: safeGreen, onTap: say(PersonStatus.safe)),
         const SizedBox(height: 8),
-        DecoratedBox(
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(isIos ? 999 : 16), border: Border.all(color: Colors.white, width: 2), color: Colors.white),
-          child: AnswerButton(PersonStatus.help, key: const Key('answer-help'), label: tr('J’ai besoin d’aide'), color: const Color(0xFFB4162F), onTap: say(PersonStatus.help), compact: true),
-        ),
+        // Blanc : rouge sur rouge ne se verrait pas.
+        AnswerButton(PersonStatus.help, key: const Key('answer-help'), label: tr('J’ai besoin d’aide'), color: Colors.white, ink: const Color(0xFFB4162F), onTap: say(PersonStatus.help), compact: true),
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
           Flexible(child: TextButton(key: const Key('answer-away'), onPressed: say(PersonStatus.away), child: Text(tr('Je ne suis pas sur le site'), style: quiet))),
           Flexible(child: TextButton(key: const Key('alert-details'), onPressed: widget.onDetails, child: Text(tr('Voir l’appel'), style: quiet))),
