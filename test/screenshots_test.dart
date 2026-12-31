@@ -27,6 +27,7 @@ import 'package:safelens_mobile/features/auth/onboarding_screen.dart';
 import 'package:safelens_mobile/features/auth/register_screen.dart';
 import 'package:safelens_mobile/features/auth/server_screen.dart';
 import 'package:safelens_mobile/features/auth/user.dart';
+import 'package:safelens_mobile/features/emergency/auto_evacuation_screen.dart';
 import 'package:safelens_mobile/features/emergency/emergency.dart';
 import 'package:safelens_mobile/features/emergency/emergency_screen.dart';
 import 'package:safelens_mobile/features/emergency/sos_screen.dart';
@@ -58,6 +59,7 @@ import 'package:safelens_mobile/features/weather/weather.dart';
 import 'package:safelens_mobile/features/weather/weather_screen.dart';
 
 import 'accounts_test.dart' show FakeApi, goodCode, meJson;
+import 'live_updates_test.dart' show DangerApi, dangerJson;
 import 'evacuation_alert_test.dart' show EscapeApi, evacuation, exit3;
 import 'emergency_test.dart' show EmergencyApi, emergencyJson, here, nowhere, person, personJson;
 import 'extensions_test.dart' show FakeHandovers, FakeInspections;
@@ -569,6 +571,11 @@ void main() {
     });
     await shoot(t, '86-evacuation-exercice', escape(evacuation(drill: true, kind: 'unknown')), before: decoded);
     await shoot(t, '87-evacuation-sans-plan', escape(evacuation(), plan: false), before: decoded);
+    Widget danger(Map<String, dynamic> j) => AutoEvacuationScreen(key: UniqueKey(), repository: IncidentsRepository(DangerApi()..report = j), incident: Incident.fromJson(j), showMap: false);
+    await shoot(t, '89-danger-compte', danger(dangerJson(site: 'Champ d’El Borma')), settle: false, before: tick);
+    await shoot(t, '90-danger-site', danger(dangerJson(status: 'asking', left: 0, site: null, kind: 'gas')), settle: false, before: tick);
+    await shoot(t, '91-danger-parti', danger(dangerJson(left: 0, site: 'Champ d’El Borma')), settle: false, before: tick);
+    await shoot(t, '92-danger-sans-reseau', Scaffold(key: UniqueKey(), body: const SafeArea(child: Padding(padding: EdgeInsets.all(16), child: SingleChildScrollView(child: OfflineDangerCard())))), settle: false, before: tick);
     await shoot(t, '88-lancer-evacuation', SosScreen(key: UniqueKey(), center: EmergencyCenter(EmergencyRepository(EscapeApi())), user: person(role: Role.supervisor), locate: here, showMap: false), before: () async {
       await tick();
       await t.drag(find.byType(Scrollable).first, const Offset(0, -900));

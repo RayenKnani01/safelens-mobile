@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/adaptive.dart';
 import '../../core/i18n.dart';
+import '../../core/live.dart';
 import '../../core/icons.dart';
 import '../../core/motion.dart';
 import '../../core/theme.dart';
@@ -37,7 +38,14 @@ class SiteScreen extends StatefulWidget {
   State<SiteScreen> createState() => _SiteScreenState();
 }
 
-class _SiteScreenState extends State<SiteScreen> {
+class _SiteScreenState extends State<SiteScreen> with LiveScreen {
+  @override
+  Live get live => widget.repository.api.live;
+  @override
+  Set<String> get liveTopics => const {'sites'};
+  @override
+  void onLive() => _load();
+
   late final _sites = SitesRepository(widget.repository.api);
   late final Set<String> _mine = widget.user?.siteIds ?? const {};
   late String? _id = widget.siteId ?? _mine.firstOrNull;

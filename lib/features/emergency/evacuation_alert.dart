@@ -14,6 +14,7 @@ import '../../core/theme.dart';
 import '../../core/ui.dart';
 import '../sites/site_board.dart';
 import '../sites/site_plan.dart';
+import 'auto_evacuation_screen.dart' show ArabicLine;
 import 'emergency.dart';
 
 const _exitGreen = Color(0xFF00843D);
@@ -187,9 +188,10 @@ class _EvacuationAlertState extends State<EvacuationAlert> with WidgetsBindingOb
                 liveRegion: true,
                 child: Text(e.drill ? tr('Exercice : évacuez') : tr('Évacuez maintenant'), style: const TextStyle(color: Colors.white, fontSize: 27, height: 1.1, letterSpacing: -0.4, fontWeight: FontWeight.w800)),
               ),
+              if (AppSettings.instance.lang != AppLang.ar) ArabicLine(e.drill ? 'تمرين: أخلوا المكان' : 'أخلوا المكان الآن', size: 24),
               const SizedBox(height: 4),
               Text([e.siteName, if (e.kind != EmergencyKind.unknown) e.kind.label].join(' · '), style: const TextStyle(color: Colors.white, fontSize: 16, height: 1.3, fontWeight: FontWeight.w600)),
-              if (e.message.isNotEmpty) Text(e.message, maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 16, height: 1.3)),
+              if (e.message.isNotEmpty) Text(e.message, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 16, height: 1.3)),
             ]),
           ),
           IconButton(

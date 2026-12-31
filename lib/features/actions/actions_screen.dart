@@ -1,5 +1,6 @@
 import 'dart:io';
 import '../../core/i18n.dart';
+import '../../core/live.dart';
 
 import 'package:flutter/material.dart';
 import '../../core/animate.dart';
@@ -26,7 +27,14 @@ class ActionsScreen extends StatefulWidget {
   State<ActionsScreen> createState() => ActionsScreenState();
 }
 
-class ActionsScreenState extends State<ActionsScreen> {
+class ActionsScreenState extends State<ActionsScreen> with LiveScreen {
+  @override
+  Live get live => widget.repository.api.live;
+  @override
+  Set<String> get liveTopics => const {'actions'};
+  @override
+  void onLive() => reload();
+
   List<CorrectiveAction>? _items;
   String? _error;
 

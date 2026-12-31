@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../core/animate.dart';
 import '../../core/adaptive.dart';
 import '../../core/icons.dart';
+import '../../core/live.dart';
 
 import '../../core/i18n.dart';
 import '../../core/motion.dart';
@@ -33,7 +34,14 @@ class PpeScreen extends StatefulWidget {
   State<PpeScreen> createState() => _PpeScreenState();
 }
 
-class _PpeScreenState extends State<PpeScreen> {
+class _PpeScreenState extends State<PpeScreen> with LiveScreen {
+  @override
+  Live get live => widget.repository.api.live;
+  @override
+  Set<String> get liveTopics => const {'ppe'};
+  @override
+  void onLive() => _load();
+
   List<PpeIssue>? _mine;
   PpeOverview? _all;
   String? _error;

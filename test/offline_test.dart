@@ -245,6 +245,20 @@ void main() {
     });
   });
 
+  test('sans réseau, reconnaît un danger qui s’étend, pas encore maîtrisé', () {
+    bool must(String note) {
+      final (t, s) = LocalReport.classify(note);
+      return LocalReport.mustEvacuate(note, t, s);
+    }
+
+    for (final n in ['incendie au bac 3, grosses flammes', 'fuite de gaz sur la vanne V-12, le détecteur a sonné', 'le feu n’est pas éteint', 'fire near the pump']) {
+      expect(must(n), isTrue, reason: n);
+    }
+    for (final n in ['un ouvrier sans casque', 'le feu est éteint', 'exercice incendie ce matin', 'petite fuite d’huile sur la pompe']) {
+      expect(must(n), isFalse, reason: n);
+    }
+  });
+
   group('modèles de parole', () {
     late HttpServer server;
     late ApiClient client;
@@ -377,6 +391,7 @@ void main() {
       await t.pumpAndSettle();
       expect(t.widget<VoiceRecorder>(find.byType(VoiceRecorder)).uncompressed, isTrue);
       expect(find.text('Fuite : vanne V-12'), findsOneWidget);
+      expect(find.byKey(const Key('danger-offline')), findsOneWidget); // du gaz : personne n'est prévenu
       expect(find.text('Vérifiez les champs avant d’envoyer.'), findsOneWidget);
       await t.tap(find.byKey(const Key('send')));
       await t.pump();

@@ -28,6 +28,7 @@ import '../incidents/review.dart';
 import '../incidents/widgets/badges.dart';
 import '../actions/actions_screen.dart';
 import '../actions/corrective_action.dart';
+import '../emergency/auto_evacuation_screen.dart';
 import '../emergency/emergency.dart';
 import '../emergency/emergency_screen.dart';
 import '../emergency/sos_screen.dart';
@@ -112,6 +113,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       return _outbox.pending == 0;
     });
     widget.repository.api.online.addListener(_onNetwork);
+    widget.repository.api.live
+      ..listen(_onLive)
+      ..start();
     _sync();
     _timer = Timer.periodic(widget.syncEvery, (_) => _sync());
     _emergencies
@@ -131,6 +135,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     Device.stopListening();
     Device.badge(0); // déconnecté : plus rien à annoncer
     widget.repository.api.online.removeListener(_onNetwork);
+    widget.repository.api.live
+      ..unlisten(_onLive)
+      ..stop();
+    _reloadSoon?.cancel();
     super.dispose();
   }
 
@@ -140,6 +148,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       Device.clearAlerts();
       _sync();
       _emergencies.refresh();
+      widget.repository.api.live.refresh();
+      _checkEvacuation();
     } else if (state == AppLifecycleState.paused) {
       // Sans réponse (hors ligne), le serveur reprend les alertes de lui-même au bout de 45 secondes.
       _notifications.away().ignore();
@@ -215,11 +225,38 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
   }
 
+  Timer? _reloadSoon;
+
+  /// Le serveur annonce un changement : l'écran concerné se relit, sans attendre le prochain passage.
+  void _onLive(Set<String>? topics) {
+    if (!mounted) return;
+    bool any(Set<String> l) => topics == null || topics.any(l.contains);
+    if (any(const {'emergencies'})) _emergencies.refresh();
+    if (any(const {'notifications'})) _sync();
+    if (any(const {'incidents'})) _checkEvacuation();
+    if (any(const {'me', 'users'})) widget.auth.reload();
+    if (any(const {'incidents', 'permits', 'ppe'})) {
+      _reloadSoon?.cancel();
+      _reloadSoon = Timer(const Duration(milliseconds: 300), () => _dashboard.currentState?.reload());
+    }
+  }
+
+  /// J'ai quitté le formulaire avant la fin de l'analyse : la question s'affiche quand même.
+  Future<void> _checkEvacuation() async {
+    try {
+      for (final i in await widget.repository.evacuations()) {
+        if (!mounted) return;
+        await AutoEvacuationScreen.show(context, widget.repository, i, mySites: widget.auth.user?.siteIds ?? const {});
+      }
+    } catch (_) {} // hors ligne, ou serveur plus ancien
+  }
+
   /// La connexion revient : les rapports partent sans attendre le prochain passage.
   void _onNetwork() {
     if (!mounted) return;
     setState(() {});
     if (widget.repository.api.online.value) {
+      if (!widget.repository.api.live.connected.value) widget.repository.api.live.refresh();
       _sync();
       _emergencies.refresh();
       _dashboard.currentState?.reload();

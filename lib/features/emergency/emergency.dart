@@ -154,6 +154,7 @@ class Emergency {
         lead = (j['can'] as Map?)?['lead'] == true,
         falseAlarm = (j['can'] as Map?)?['falseAlarm'] == true,
         sos = j['type'] == 'sos',
+        auto = j['auto'] == true,
         evacuate = j['evacuate'] as bool? ?? j['type'] != 'sos',
         avoid = [for (final a in (j['avoid'] as List? ?? const []).cast<Map<String, dynamic>>()) (label: a['label'] as String? ?? '', at: Offset((a['x'] as num).toDouble(), (a['y'] as num).toDouble()))],
         people = [for (final p in j['people'] as List? ?? const []) RollCallPerson.fromJson(p as Map<String, dynamic>)];
@@ -163,6 +164,9 @@ class Emergency {
 
   /// Quelqu'un a appelé à l'aide ; sinon, un responsable fait évacuer.
   final bool sos;
+
+  /// Lancée après un rapport, sans décision d'un responsable.
+  final bool auto;
 
   /// Tout le monde doit sortir : évacuation, exercice, ou SOS suivi d'une évacuation.
   final bool evacuate;
@@ -184,8 +188,9 @@ class Emergency {
 
   bool sameExits(Emergency o) => avoid.length == o.avoid.length && avoid.every((a) => o.avoid.any((b) => (a.at - b.at).distance < 2e-4));
 
-  /// L'alarme sonne chez ceux qui doivent sortir et n'ont pas répondu, sauf chez celui qui l'a lancée.
-  bool ringsFor(String? userId) => active && evacuate && mine == PersonStatus.waiting && startedById != userId;
+  /// L'alarme sonne chez ceux qui doivent sortir et n'ont pas répondu, sauf chez celui qui l'a lancée ;
+  /// partie toute seule, elle sonne aussi chez l'auteur du rapport.
+  bool ringsFor(String? userId) => active && evacuate && mine == PersonStatus.waiting && (auto || startedById != userId);
 
   int get answered => total - counts[PersonStatus.waiting]!;
   Color get tone => !active ? SafeLensColors.night : drill ? drillBlue : emergencyRed;

@@ -183,6 +183,13 @@ class IncidentsRepository {
     return (items: items, total: (r['total'] as num?)?.toInt() ?? items.length);
   }
 
+  /// Mes rapports qui vont faire évacuer un site, ou qui attendent ma réponse.
+  Future<List<Incident>> evacuations() async => [for (final j in await api.getList('/incidents/evacuation/mine')) Incident.fromJson(j as Map<String, dynamic>)];
+
+  /// cancel : pas de danger ; now : tout de suite ; site : dire quel site évacuer.
+  Future<Incident> decideEvacuation(String id, String action, {String? siteId}) async =>
+      Incident.fromJson(await api.post('/incidents/$id/evacuation', {'action': action, if (siteId != null) 'siteId': siteId}));
+
   Future<Incident> transition(String id, IncidentStatus to, {String? comment}) async =>
       Incident.fromJson(await api.post('/incidents/$id/transitions', {'to': to.api, 'comment': comment}));
 
@@ -313,11 +320,14 @@ class IncidentsRepository {
     final end = DateTime.now().add(max);
     var incident = await get(id);
     while (incident.aiDraft.status == 'pending' && DateTime.now().isBefore(end)) {
-      await Future<void>.delayed(every);
+      await _pause(every);
       incident = await get(id);
     }
     return incident;
   }
+
+  /// Attend un peu, ou moins : la liaison en direct annonce que c'est prêt.
+  Future<void> _pause(Duration every) => api.live.connected.value ? Future.any([Future<void>.delayed(every), api.live.next('incidents')]) : Future<void>.delayed(every);
 
   Future<String?> _waitForTranscript(String id, Duration max, Duration every) async {
     final end = DateTime.now().add(max);
@@ -327,7 +337,7 @@ class IncidentsRepository {
       final status = audio.first.transcriptStatus;
       if (status == 'done') return audio.first.transcriptText;
       if (status != 'pending') return null; // failed / unavailable : on envoie sans
-      await Future<void>.delayed(every);
+      await _pause(every);
     }
     return null;
   }

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/adaptive.dart';
 import '../../core/forms.dart';
 import '../../core/i18n.dart';
+import '../../core/live.dart';
 import '../../core/icons.dart';
 import '../../core/motion.dart';
 import '../../core/sheets.dart';
@@ -30,7 +31,14 @@ class ReviewScreen extends StatefulWidget {
   State<ReviewScreen> createState() => _ReviewScreenState();
 }
 
-class _ReviewScreenState extends State<ReviewScreen> {
+class _ReviewScreenState extends State<ReviewScreen> with LiveScreen {
+  @override
+  Live get live => widget.repository.api.live;
+  @override
+  Set<String> get liveTopics => const {'incidents'};
+  @override
+  void onLive() => _load();
+
   List<Incident>? _items;
   Map<String, String> _headers = const {};
   String? _error;

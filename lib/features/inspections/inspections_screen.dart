@@ -5,6 +5,7 @@ import '../../core/animate.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../core/adaptive.dart';
 import '../../core/icons.dart';
+import '../../core/live.dart';
 
 import '../../core/i18n.dart';
 import '../../core/motion.dart';
@@ -27,7 +28,14 @@ class InspectionsScreen extends StatefulWidget {
   State<InspectionsScreen> createState() => _InspectionsScreenState();
 }
 
-class _InspectionsScreenState extends State<InspectionsScreen> {
+class _InspectionsScreenState extends State<InspectionsScreen> with LiveScreen {
+  @override
+  Live get live => widget.repository.api.live;
+  @override
+  Set<String> get liveTopics => const {'inspections'};
+  @override
+  void onLive() => _load();
+
   List<Inspection>? _items;
   String? _error;
 

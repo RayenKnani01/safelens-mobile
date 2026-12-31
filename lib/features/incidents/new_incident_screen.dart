@@ -24,6 +24,7 @@ import 'incidents_repository.dart';
 import 'outbox.dart';
 import '../detection/on_device_detector.dart';
 import '../detection/suggestions.dart';
+import '../emergency/auto_evacuation_screen.dart';
 import '../offline/local_report.dart';
 import '../offline/local_voice.dart';
 import 'widgets/fill_panel.dart';
@@ -115,6 +116,9 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
 
   /// Le rapport a été rempli par le téléphone : le serveur le complétera s'il redevient joignable.
   bool _filledHere = false;
+
+  /// Feu, fumée ou gaz reconnus sans réseau : l'évacuation ne peut pas partir d'ici.
+  bool _dangerHere = false;
   String? _offlineHint;
 
   bool _analyzing = false;
@@ -403,9 +407,10 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
           if (_filledHere) continue;
         }
         setState(() {
-          _filledHere = false;
+          _filledHere = _dangerHere = false;
           _applyAi(incident.aiDraft);
         });
+        unawaited(_askEvacuation(incident));
       } while (_analysisAgain && _draft.hasMedia && mounted);
     } catch (e) {
       if (isNetworkError(e)) {
@@ -416,6 +421,17 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
     } finally {
       if (mounted) setState(() => _analyzing = false);
     }
+  }
+
+  /// Danger qui s'étend : le site va être évacué, sauf si la personne dit non.
+  Future<void> _askEvacuation(Incident i) async {
+    final site = await AutoEvacuationScreen.show(context, widget.repository, i, sites: _sites, mySites: widget.mySites);
+    if (site == null || !mounted) return;
+    setState(() {
+      _site = site;
+      _siteSuggested = false;
+      _fitZone();
+    });
   }
 
   /// Le réseau revient pendant la saisie : le serveur, plus précis, reprend ce que le téléphone avait rempli.
@@ -449,6 +465,7 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
       _filledHere = true;
       _offlineHint = null;
       _applyAi(LocalReport.build(note: note, seen: labelsSeen(detections), photos: describeDetections(detections), sites: sites, chosen: _site));
+      _dangerHere = LocalReport.mustEvacuate(note, _aiDraft?.type, _aiDraft?.suggestedSeverity);
     });
   }
 
@@ -646,6 +663,7 @@ class _NewIncidentScreenState extends State<NewIncidentScreen> {
                 _scheduleAnalysis();
               }),
               const SizedBox(height: 22),
+              if (_dangerHere) const OfflineDangerCard(key: Key('danger-offline')),
               FillPanel(
                 key: const Key('fill-panel'),
                 busy: _analyzing,

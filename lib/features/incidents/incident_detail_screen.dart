@@ -3,6 +3,7 @@ import '../../core/animate.dart';
 import '../../core/adaptive.dart';
 import '../../core/glass.dart';
 import '../../core/icons.dart';
+import '../../core/live.dart';
 import '../../core/i18n.dart';
 
 import '../../core/api_client.dart';
@@ -44,7 +45,14 @@ class IncidentDetailScreen extends StatefulWidget {
   State<IncidentDetailScreen> createState() => _IncidentDetailScreenState();
 }
 
-class _IncidentDetailScreenState extends State<IncidentDetailScreen> {
+class _IncidentDetailScreenState extends State<IncidentDetailScreen> with LiveScreen {
+  @override
+  Live get live => widget.repository.api.live;
+  @override
+  Set<String> get liveTopics => const {'incidents'};
+  @override
+  void onLive() => _load();
+
   late Incident? _incident = widget.preview;
   String? _error;
   bool _busy = false;

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/animate.dart';
 import '../../core/i18n.dart';
+import '../../core/live.dart';
 
 import '../../core/motion.dart';
 import '../../core/glass.dart';
@@ -20,7 +21,14 @@ class NotificationsScreen extends StatefulWidget {
   State<NotificationsScreen> createState() => NotificationsScreenState();
 }
 
-class NotificationsScreenState extends State<NotificationsScreen> {
+class NotificationsScreenState extends State<NotificationsScreen> with LiveScreen {
+  @override
+  Live get live => widget.repository.api.live;
+  @override
+  Set<String> get liveTopics => const {'notifications'};
+  @override
+  void onLive() => reload();
+
   List<AppNotification>? _items;
   String? _error;
 
