@@ -65,6 +65,21 @@ class Device {
     } catch (_) {}
   }
 
+  /// Fait sonner un son de l'application en boucle, même téléphone en silencieux. Faux s'il n'a pas pu partir.
+  static Future<bool> alarm(String asset) async {
+    try {
+      return await _channel.invokeMethod<bool>('alarm', {'asset': asset}) ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<void> alarmStop() async {
+    try {
+      await _channel.invokeMethod<void>('alarmStop');
+    } catch (_) {}
+  }
+
   static Future<void> clearAlerts() async {
     try {
       await _channel.invokeMethod<void>('clearAlerts');

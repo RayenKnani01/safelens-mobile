@@ -38,6 +38,7 @@ flutter:
     - assets/images/
     - assets/logo/
     - assets/models/
+    - assets/sounds/
   fonts:
     - family: PlusJakartaSans # SIL Open Font License 1.1 (Tokotype)
       fonts:

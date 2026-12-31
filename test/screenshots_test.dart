@@ -58,6 +58,7 @@ import 'package:safelens_mobile/features/weather/weather.dart';
 import 'package:safelens_mobile/features/weather/weather_screen.dart';
 
 import 'accounts_test.dart' show FakeApi, goodCode, meJson;
+import 'evacuation_alert_test.dart' show EscapeApi, evacuation, exit3;
 import 'emergency_test.dart' show EmergencyApi, emergencyJson, here, nowhere, person, personJson;
 import 'extensions_test.dart' show FakeHandovers, FakeInspections;
 import 'incidents_test.dart' show incidentJson;
@@ -558,6 +559,25 @@ void main() {
       await tick();
     });
     await shoot(t, '80-urgence-plan', EmergencyScreen(key: UniqueKey(), center: EmergencyCenter(EmergencyRepository(sites)), id: 'e1', user: person(), locate: nowhere, showMap: false), before: decoded);
+    Widget escape(Map<String, dynamic> e, {bool plan = true, Role role = Role.inspector, bool alarm = true}) =>
+        EmergencyScreen(key: UniqueKey(), center: EmergencyCenter(EmergencyRepository(EscapeApi(now: e, plan: plan))), id: 'e1', preview: Emergency.fromJson(e), user: person(role: role), alarm: alarm, locate: nowhere, showMap: false);
+    await shoot(t, '84-evacuation', escape(evacuation(avoid: [exit3], message: 'Fumée au deuxième étage')), before: decoded);
+    await shoot(t, '85-evacuation-issue', escape(evacuation(avoid: [exit3])), before: () async {
+      await decoded();
+      await t.tap(find.byKey(const Key('exit-Escalier 1')));
+      await tick();
+    });
+    await shoot(t, '86-evacuation-exercice', escape(evacuation(drill: true, kind: 'unknown')), before: decoded);
+    await shoot(t, '87-evacuation-sans-plan', escape(evacuation(), plan: false), before: decoded);
+    await shoot(t, '88-lancer-evacuation', SosScreen(key: UniqueKey(), center: EmergencyCenter(EmergencyRepository(EscapeApi())), user: person(role: Role.supervisor), locate: here, showMap: false), before: () async {
+      await tick();
+      await t.ensureVisible(find.byKey(const Key('evacuate')));
+      await t.tap(find.byKey(const Key('evacuate')));
+      await tick();
+      await decoded();
+      await t.tap(find.byKey(const Key('avoid-2')));
+      await tick();
+    });
     await t.pumpWidget(const SizedBox());
     await shoot(t, '81-zone-signalement', NewIncidentScreen(key: UniqueKey(), repository: HeardReports(SiteApi()), locate: false, detector: () async => null, picker: SitePicker(), mySites: const {'s1'}), before: () async {
       await t.tap(find.byKey(const Key('add-photo')));

@@ -9,6 +9,7 @@ import '../../core/icons.dart';
 import '../../core/offline_cache.dart';
 import '../../core/theme.dart';
 import '../sites/site.dart';
+import '../sites/site_board.dart' show PlanMarker;
 
 /// Rouge des urgences et bleu pétrole des exercices : texte blanc lisible dessus.
 const emergencyRed = Color(0xFFD92D45);
@@ -153,6 +154,8 @@ class Emergency {
         lead = (j['can'] as Map?)?['lead'] == true,
         falseAlarm = (j['can'] as Map?)?['falseAlarm'] == true,
         sos = j['type'] == 'sos',
+        evacuate = j['evacuate'] as bool? ?? j['type'] != 'sos',
+        avoid = [for (final a in (j['avoid'] as List? ?? const []).cast<Map<String, dynamic>>()) (label: a['label'] as String? ?? '', at: Offset((a['x'] as num).toDouble(), (a['y'] as num).toDouble()))],
         people = [for (final p in j['people'] as List? ?? const []) RollCallPerson.fromJson(p as Map<String, dynamic>)];
 
   final String id, reference, siteId, siteName, assemblyPoint, phone, message, outcome, comment;
@@ -160,6 +163,12 @@ class Emergency {
 
   /// Quelqu'un a appelé à l'aide ; sinon, un responsable fait évacuer.
   final bool sos;
+
+  /// Tout le monde doit sortir : évacuation, exercice, ou SOS suivi d'une évacuation.
+  final bool evacuate;
+
+  /// Issues à ne pas prendre, à leur place sur le plan.
+  final List<({String label, Offset at})> avoid;
   final EmergencyKind kind;
   final String? startedBy, startedById, closedBy;
   final DateTime startedAt;
@@ -171,9 +180,16 @@ class Emergency {
   final int? completeAfter;
   final List<RollCallPerson> people;
 
+  bool avoids(PlanMarker m) => avoid.any((a) => (a.at - m.at).distance < 2e-4);
+
+  bool sameExits(Emergency o) => avoid.length == o.avoid.length && avoid.every((a) => o.avoid.any((b) => (a.at - b.at).distance < 2e-4));
+
+  /// L'alarme sonne chez ceux qui doivent sortir et n'ont pas répondu, sauf chez celui qui l'a lancée.
+  bool ringsFor(String? userId) => active && evacuate && mine == PersonStatus.waiting && startedById != userId;
+
   int get answered => total - counts[PersonStatus.waiting]!;
   Color get tone => !active ? SafeLensColors.night : drill ? drillBlue : emergencyRed;
-  String get title => drill ? tr('Exercice') : sos ? tr('SOS') : tr('Évacuation');
+  String get title => drill ? tr('Exercice') : evacuate ? tr('Évacuation') : tr('SOS');
 }
 
 DateTime? _date(Object? v) => v is String ? DateTime.parse(v).toLocal() : null;
@@ -201,13 +217,14 @@ class EmergencyRepository {
 
   Future<Emergency> get(String id) async => Emergency.fromJson(await api.get('/emergencies/$id'));
 
-  Future<Emergency> start({required bool sos, String? siteId, Fix? fix, String message = '', bool drill = false, String? clientUuid}) => _post('', {
+  Future<Emergency> start({required bool sos, String? siteId, Fix? fix, String message = '', bool drill = false, String? clientUuid, List<Offset> avoid = const []}) => _post('', {
         'type': sos ? 'sos' : 'evacuation',
         if (siteId != null) 'siteId': siteId,
         ...?fix?.toJson(),
         if (message.isNotEmpty) 'message': message,
         if (drill) 'drill': true,
         if (clientUuid != null) 'clientUuid': clientUuid,
+        if (avoid.isNotEmpty) 'avoid': _spots(avoid),
       });
 
   Future<Emergency> answer(String id, PersonStatus status, {String note = '', Fix? fix}) =>
@@ -219,6 +236,10 @@ class EmergencyRepository {
 
   Future<Emergency> details(String id, {EmergencyKind? kind, String? message}) =>
       _post('/$id/details', {if (kind != null) 'kind': kind.name, if (message != null) 'message': message});
+
+  Future<Emergency> exits(String id, List<Offset> avoid) => _post('/$id/details', {'avoid': _spots(avoid)});
+
+  static List<Map<String, double>> _spots(List<Offset> l) => [for (final o in l) {'x': o.dx, 'y': o.dy}];
 
   Future<Emergency> remind(String id) => _post('/$id/remind', null);
 
@@ -272,6 +293,9 @@ class EmergencyCenter extends ChangeNotifier {
   /// L'écran SOS est ouvert : ne rien afficher par-dessus.
   bool sosOpen = false;
   bool _sending = false, _loading = false, _closed = false;
+
+  /// Alertes dont l'écran est ouvert : il suit la suite de lui-même.
+  final open = <String>{};
 
   /// Réponse choisie mais pas encore reçue par le serveur.
   PersonStatus? unsent(String id) => _answers[id]?.status;
